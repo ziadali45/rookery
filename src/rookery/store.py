@@ -1,0 +1,171 @@
+"""SQLite storage: connections, migrations, transactions, and audit.
+
+One database file per centre. The file is created ``0600`` because it
+holds donor and staff details. Migrations are append-only and applied
+atomically; a gap in the sequence refuses to open rather than guessing.
+Multi-row writes run inside one ``BEGIN IMMEDIATE`` transaction so
+check-then-write rules re-read state inside the lock.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+from rookery.errors import InvalidInputError, StorageError
+from rookery.validation import format_timestamp, require_actor
+
+# Append-only: never edit or renumber a shipped migration.
+MIGRATIONS: tuple[tuple[int, str], ...] = (
+    (
+        1,
+        """
+        CREATE TABLE audit_log (
+            id INTEGER PRIMARY KEY,
+            actor TEXT NOT NULL,
+            action TEXT NOT NULL,
+            entity TEXT NOT NULL,
+            entity_id TEXT NOT NULL,
+            detail TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX audit_log_entity_idx ON audit_log (entity, entity_id);
+        CREATE INDEX audit_log_actor_idx ON audit_log (actor, created_at);
+        """,
+    ),
+)
+
+_SORTABLE_COLUMNS = frozenset({"id", "created_at", "name", "slug"})
+
+
+def check_migration_sequence(migrations: Sequence[tuple[int, str]]) -> None:
+    """Refuse a migration list with gaps, duplicates, or reordering."""
+    expected = 1
+    for version, _sql in migrations:
+        if version != expected:
+            raise StorageError(
+                f"migration sequence is broken: expected {expected}, found {version}"
+            )
+        expected += 1
+
+
+def sort_column(name: str) -> str:
+    """Return an allowlisted ORDER BY identifier or refuse the request."""
+    if name not in _SORTABLE_COLUMNS:
+        raise InvalidInputError(f"cannot sort by {name!r}")
+    return name
+
+
+def json_id_list(ids: Sequence[int]) -> str:
+    """Encode ids as one JSON parameter for ``json_each`` IN-lists."""
+    return json.dumps([int(item) for item in ids])
+
+
+class Store:
+    """A connection wrapper owning migration and transaction policy."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self._transaction_depth = 0
+        existed = path.exists()
+        try:
+            self.connection = sqlite3.connect(path, isolation_level=None)
+        except sqlite3.Error as exc:
+            raise StorageError(f"cannot open database at {path}: {exc}") from exc
+        self.connection.row_factory = sqlite3.Row
+        self.connection.execute("PRAGMA foreign_keys = ON")
+        self.connection.execute("PRAGMA journal_mode = WAL")
+        if not existed and str(path) != ":memory:":
+            os.chmod(path, 0o600)
+        self._migrate()
+
+    @classmethod
+    def in_memory(cls) -> Store:
+        return cls(Path(":memory:"))
+
+    def close(self) -> None:
+        self.connection.close()
+
+    def _migrate(self) -> None:
+        check_migration_sequence(MIGRATIONS)
+        self.connection.execute(
+            "CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)"
+        )
+        row = self.connection.execute("SELECT version FROM schema_version").fetchone()
+        current = int(row["version"]) if row is not None else 0
+        for version, sql in MIGRATIONS:
+            if version <= current:
+                continue
+            try:
+                self.connection.execute("BEGIN IMMEDIATE")
+                self.connection.executescript(sql)
+                if current == 0 and version == MIGRATIONS[0][0]:
+                    self.connection.execute(
+                        "INSERT INTO schema_version (version) VALUES (?)", (version,)
+                    )
+                else:
+                    self.connection.execute(
+                        "UPDATE schema_version SET version = ?", (version,)
+                    )
+                self.connection.execute("COMMIT")
+            except sqlite3.Error as exc:
+                self.connection.execute("ROLLBACK")
+                raise StorageError(f"migration {version} failed: {exc}") from exc
+            current = version
+
+    @property
+    def schema_version(self) -> int:
+        row = self.connection.execute("SELECT version FROM schema_version").fetchone()
+        return int(row["version"]) if row is not None else 0
+
+    @contextmanager
+    def transaction(self) -> Iterator[sqlite3.Connection]:
+        """Run writes atomically; nested calls join the outer transaction."""
+        if self._transaction_depth > 0:
+            self._transaction_depth += 1
+            try:
+                yield self.connection
+            finally:
+                self._transaction_depth -= 1
+            return
+        self.connection.execute("BEGIN IMMEDIATE")
+        self._transaction_depth = 1
+        try:
+            yield self.connection
+        except BaseException:
+            self.connection.execute("ROLLBACK")
+            raise
+        else:
+            self.connection.execute("COMMIT")
+        finally:
+            self._transaction_depth = 0
+
+    def audit(
+        self,
+        *,
+        actor: str,
+        action: str,
+        entity: str,
+        entity_id: str,
+        detail: str = "",
+        now: datetime | None = None,
+    ) -> None:
+        """Record one mutation. Must be called inside the write transaction."""
+        moment = now if now is not None else datetime.now(timezone.utc)
+        self.connection.execute(
+            "INSERT INTO audit_log (actor, action, entity, entity_id, detail, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                require_actor(actor),
+                action,
+                entity,
+                entity_id,
+                detail,
+                format_timestamp(moment),
+            ),
+        )
