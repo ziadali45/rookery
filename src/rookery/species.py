@@ -156,9 +156,7 @@ def list_species(
     return [_from_row(row) for row in rows]
 
 
-def archive_species(
-    store: Store, *, actor: str, slug: str, now: datetime | None = None
-) -> Species:
+def archive_species(store: Store, *, actor: str, slug: str, now: datetime | None = None) -> Species:
     actor = require_actor(actor)
     moment = format_timestamp(now if now is not None else datetime.now(timezone.utc))
     with store.transaction() as conn:

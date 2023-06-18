@@ -47,7 +47,11 @@ def test_invalid_choices_are_refused(store: Store) -> None:
         )
     with pytest.raises(InvalidInputError, match="habitat"):
         create_species(
-            store, actor="ada", name="X", diet_class="herbivore", habitat="cave",
+            store,
+            actor="ada",
+            name="X",
+            diet_class="herbivore",
+            habitat="cave",
             size_class="small",
         )
 
@@ -60,8 +64,12 @@ def test_missing_species_is_not_found(store: Store) -> None:
 def test_list_filters_by_habitat(store: Store) -> None:
     make_kite(store)
     create_species(
-        store, actor="ada", name="Eurasian otter", diet_class="piscivore",
-        habitat="pond", size_class="medium",
+        store,
+        actor="ada",
+        name="Eurasian otter",
+        diet_class="piscivore",
+        habitat="pond",
+        size_class="medium",
     )
     assert [s.slug for s in list_species(store)] == ["eurasian-otter", "red-kite"]
     assert [s.slug for s in list_species(store, habitat="pond")] == ["eurasian-otter"]
