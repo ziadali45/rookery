@@ -1,0 +1,44 @@
+# Architecture
+
+Rookery is layered so that business rules have exactly one home:
+
+1. **Declarations** — choice tuples and state-machine tables declared
+   beside the entity they govern (for example `DIET_CLASSES` in
+   `species.py`).
+2. **Store** — `store.py` owns the SQLite connection, append-only
+   migrations, transaction boundaries, and the audit log. Nothing else
+   opens the database.
+3. **Domain** — one module per entity (`species.py`, and the patient,
+   enclosure, care, and finance modules as they land). Domain functions
+   validate input, enforce cross-entity rules, write inside one
+   `BEGIN IMMEDIATE` transaction, and audit every mutation with the
+   caller's actor name.
+4. **CLI** — `cli.py` parses arguments, calls one domain function, and
+   renders the result through `render.py`. No rules live in the CLI.
+
+## Storage rules
+
+- One SQLite file per centre, created with `0600` permissions.
+- Migrations are append-only, contiguity-checked, and applied atomically.
+  A broken sequence refuses to open instead of guessing.
+- Values are always bound parameters. IN-lists are bound as one JSON
+  parameter read through `json_each`. Identifiers (such as sort columns)
+  pass through a closed allowlist that raises a typed error otherwise.
+- Check-then-write rules re-read state inside the write transaction, so
+  two processes cannot both pass a capacity check against stale data.
+- Nested transaction calls join the outer transaction; there is one
+  commit boundary per multi-row write.
+
+## Errors and exit codes
+
+Every deliberate failure is a typed error with a stable code
+(`invalid_input`, `not_found`, `conflict`, `invalid_transition`,
+`not_permitted`, `storage_error`, `partial_answer`). The CLI maps them
+to exit codes: `0` answered, `1` negative or partial answer, `2`
+unusable input or environment. Invalid input is refused loudly; values
+are never silently clamped, defaulted, or skipped.
+
+## Money
+
+Money is USD cents as integers everywhere. Command-line amounts are
+parsed with `Decimal` and fractional cents are refused.
