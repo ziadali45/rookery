@@ -58,6 +58,24 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX species_habitat_idx ON species (habitat, archived_at);
         """,
     ),
+    (
+        3,
+        """
+        CREATE TABLE enclosures (
+            id INTEGER PRIMARY KEY,
+            slug TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            habitat TEXT NOT NULL,
+            capacity_units INTEGER NOT NULL CHECK (capacity_units > 0),
+            status TEXT NOT NULL DEFAULT 'available'
+                CHECK (status IN ('available', 'maintenance', 'quarantine', 'closed')),
+            location TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX enclosures_habitat_idx ON enclosures (habitat, status);
+        """,
+    ),
 )
 
 _SORTABLE_COLUMNS = frozenset({"id", "created_at", "name", "slug"})
