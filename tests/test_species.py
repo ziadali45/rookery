@@ -2,8 +2,8 @@ import pytest
 
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError
 from rookery.species import (
-    SIZE_CLASSES,
     SIZE_CLASS_UNITS,
+    SIZE_CLASSES,
     archive_species,
     create_species,
     get_species,
