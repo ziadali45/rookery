@@ -13,6 +13,13 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from rookery import __version__
+from rookery.enclosures import (
+    ENCLOSURE_STATUSES,
+    change_enclosure_status,
+    create_enclosure,
+    get_enclosure,
+    list_enclosures,
+)
 from rookery.errors import RookeryError
 from rookery.render import emit, emit_error, emit_rows
 from rookery.species import (
@@ -63,6 +70,30 @@ def build_parser() -> argparse.ArgumentParser:
     archive = species_commands.add_parser("archive", help="archive a species profile")
     archive.add_argument("slug")
     archive.add_argument("--actor", required=True)
+
+    enclosure = commands.add_parser("enclosure", help="manage enclosures")
+    enclosure_commands = enclosure.add_subparsers(dest="enclosure_command", required=True)
+
+    enclosure_add = enclosure_commands.add_parser("add", help="add an enclosure")
+    enclosure_add.add_argument("--actor", required=True)
+    enclosure_add.add_argument("--name", required=True)
+    enclosure_add.add_argument("--habitat", required=True, choices=HABITATS)
+    enclosure_add.add_argument("--capacity-units", required=True, type=int)
+    enclosure_add.add_argument("--location", default="")
+
+    enclosure_list = enclosure_commands.add_parser("list", help="list enclosures")
+    enclosure_list.add_argument("--habitat", choices=HABITATS, default=None)
+    enclosure_list.add_argument("--status", choices=ENCLOSURE_STATUSES, default=None)
+
+    enclosure_show = enclosure_commands.add_parser("show", help="show one enclosure")
+    enclosure_show.add_argument("slug")
+
+    enclosure_status = enclosure_commands.add_parser(
+        "status", help="move an enclosure to a new status"
+    )
+    enclosure_status.add_argument("slug")
+    enclosure_status.add_argument("--actor", required=True)
+    enclosure_status.add_argument("--to", required=True, choices=ENCLOSURE_STATUSES)
 
     return parser
 
@@ -120,6 +151,55 @@ def _run_species(store: Store, args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_enclosure(store: Store, args: argparse.Namespace) -> int:
+    if args.enclosure_command == "add":
+        enclosure = create_enclosure(
+            store,
+            actor=args.actor,
+            name=args.name,
+            habitat=args.habitat,
+            capacity_units=args.capacity_units,
+            location=args.location,
+        )
+        emit(
+            enclosure.to_dict(),
+            as_json=args.json,
+            text=f"added enclosure {enclosure.slug} ({enclosure.name})",
+        )
+        return 0
+    if args.enclosure_command == "list":
+        rows = [
+            enclosure.to_dict()
+            for enclosure in list_enclosures(store, habitat=args.habitat, status=args.status)
+        ]
+        emit_rows(
+            rows,
+            as_json=args.json,
+            columns=["slug", "name", "habitat", "capacity_units", "status"],
+            empty_text="no enclosures yet",
+        )
+        return 0 if rows else 1
+    if args.enclosure_command == "show":
+        enclosure = get_enclosure(store, args.slug)
+        emit(
+            enclosure.to_dict(),
+            as_json=args.json,
+            text=(
+                f"{enclosure.name} ({enclosure.slug})\n"
+                f"  habitat: {enclosure.habitat}  capacity: {enclosure.capacity_units} units"
+                f"  status: {enclosure.status}"
+            ),
+        )
+        return 0
+    enclosure = change_enclosure_status(store, actor=args.actor, slug=args.slug, new_status=args.to)
+    emit(
+        enclosure.to_dict(),
+        as_json=args.json,
+        text=f"enclosure {enclosure.slug} is now {enclosure.status}",
+    )
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -133,6 +213,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 text=f"database ready at {args.db} (schema {store.schema_version})",
             )
             return 0
+        if args.command == "enclosure":
+            return _run_enclosure(store, args)
         return _run_species(store, args)
     except RookeryError as error:
         emit_error(error.code, error.message, as_json=args.json)
