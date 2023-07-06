@@ -30,6 +30,10 @@ SIZE_CLASSES = ("tiny", "small", "medium", "large")
 # Diet classes that hunt other patients if housed with them.
 PREDATOR_DIETS = frozenset({"carnivore", "piscivore"})
 
+# Enclosure capacity a patient of each size class occupies. One home for
+# this table: housing rules and occupancy reports both read it.
+SIZE_CLASS_UNITS = {"tiny": 1, "small": 2, "medium": 4, "large": 8}
+
 
 @dataclass(frozen=True)
 class Species:
