@@ -1,7 +1,7 @@
 """Thin command-line layer: parse, call the domain, format, exit.
 
 No business rules live here. Each command area registers its own parser
-and handler (``cli_species``, ``cli_enclosures``); this
+and handler (``cli_species``, ``cli_enclosures``, ``cli_patients``); this
 module owns the top-level parser, the database handle, and the exit-code
 contract: 0 answered, 1 negative or partial answer, 2 unusable
 input/environment.
@@ -14,7 +14,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from rookery import __version__, cli_enclosures, cli_species
+from rookery import __version__, cli_enclosures, cli_patients, cli_species
 from rookery.errors import RookeryError
 from rookery.render import emit, emit_error
 from rookery.store import Store
@@ -33,6 +33,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("init", help="create or migrate the centre database")
     cli_species.register(commands)
     cli_enclosures.register(commands)
+    cli_patients.register(commands)
     return parser
 
 
@@ -51,6 +52,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         if args.command == "enclosure":
             return cli_enclosures.run(store, args)
+        if args.command == "patient":
+            return cli_patients.run(store, args)
         return cli_species.run(store, args)
     except RookeryError as error:
         emit_error(error.code, error.message, as_json=args.json)
