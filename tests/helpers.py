@@ -1,0 +1,158 @@
+"""Shared test helpers: one home for CLI invocation and seed data.
+
+CLI tests used to repeat the same argument lists in every file, which
+inflated duplication and made flag changes a multi-file edit. Tests now
+call these helpers and state only what differs from the defaults.
+"""
+
+from __future__ import annotations
+
+from rookery.cli import main
+from rookery.enclosures import Enclosure, create_enclosure
+from rookery.patients import Patient, admit_patient
+from rookery.species import Species, create_species
+from rookery.store import Store
+
+
+def run_cli(db: str, *args: str) -> int:
+    return main(["--db", db, *args])
+
+
+def run_cli_json(db: str, *args: str) -> int:
+    return main(["--db", db, "--json", *args])
+
+
+def add_species_cli(
+    db: str,
+    *,
+    name: str = "Red kite",
+    diet_class: str = "carnivore",
+    habitat: str = "aviary",
+    size_class: str = "large",
+    actor: str = "ada",
+    extra: tuple[str, ...] = (),
+) -> int:
+    return run_cli(
+        db,
+        "species",
+        "add",
+        "--actor",
+        actor,
+        "--name",
+        name,
+        "--diet-class",
+        diet_class,
+        "--habitat",
+        habitat,
+        "--size-class",
+        size_class,
+        *extra,
+    )
+
+
+def add_enclosure_cli(
+    db: str,
+    *,
+    name: str = "North Aviary",
+    habitat: str = "aviary",
+    capacity_units: int = 8,
+    actor: str = "ada",
+    extra: tuple[str, ...] = (),
+) -> int:
+    return run_cli(
+        db,
+        "enclosure",
+        "add",
+        "--actor",
+        actor,
+        "--name",
+        name,
+        "--habitat",
+        habitat,
+        "--capacity-units",
+        str(capacity_units),
+        *extra,
+    )
+
+
+def admit_patient_cli(
+    db: str,
+    *,
+    code: str = "kite-001",
+    species: str = "red-kite",
+    name: str = "Kite patient",
+    actor: str = "ada",
+    extra: tuple[str, ...] = (),
+) -> int:
+    return run_cli(
+        db,
+        "patient",
+        "admit",
+        "--actor",
+        actor,
+        "--code",
+        code,
+        "--species",
+        species,
+        "--name",
+        name,
+        *extra,
+    )
+
+
+def make_species(
+    store: Store,
+    *,
+    name: str = "Red kite",
+    diet_class: str = "carnivore",
+    habitat: str = "aviary",
+    size_class: str = "large",
+    actor: str = "ada",
+    solitary: bool = False,
+) -> Species:
+    return create_species(
+        store,
+        actor=actor,
+        name=name,
+        diet_class=diet_class,
+        habitat=habitat,
+        size_class=size_class,
+        solitary=solitary,
+    )
+
+
+def make_enclosure(
+    store: Store,
+    *,
+    name: str = "North Aviary",
+    habitat: str = "aviary",
+    capacity_units: int = 8,
+    actor: str = "ada",
+) -> Enclosure:
+    return create_enclosure(
+        store, actor=actor, name=name, habitat=habitat, capacity_units=capacity_units
+    )
+
+
+def make_patient(
+    store: Store,
+    *,
+    code: str = "kite-001",
+    species_slug: str = "red-kite",
+    name: str = "Kite patient",
+    actor: str = "ada",
+    enclosure_slug: str | None = None,
+) -> Patient:
+    return admit_patient(
+        store,
+        actor=actor,
+        code=code,
+        species_slug=species_slug,
+        name=name,
+        enclosure_slug=enclosure_slug,
+    )
+
+
+def seed_kite_and_aviary(store: Store) -> None:
+    make_species(store)
+    make_enclosure(store)
