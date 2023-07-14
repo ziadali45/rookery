@@ -142,6 +142,7 @@ def make_patient(
     name: str = "Kite patient",
     actor: str = "ada",
     enclosure_slug: str | None = None,
+    quarantined: bool = False,
 ) -> Patient:
     return admit_patient(
         store,
@@ -150,6 +151,7 @@ def make_patient(
         species_slug=species_slug,
         name=name,
         enclosure_slug=enclosure_slug,
+        quarantined=quarantined,
     )
 
 

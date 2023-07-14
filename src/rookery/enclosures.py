@@ -150,7 +150,7 @@ def change_enclosure_status(
     require_choice(new_status, ENCLOSURE_STATUSES, field="status")
     moment = format_timestamp(now if now is not None else datetime.now(timezone.utc))
     with store.transaction() as conn:
-        row = conn.execute("SELECT status FROM enclosures WHERE slug = ?", (slug,)).fetchone()
+        row = conn.execute("SELECT id, status FROM enclosures WHERE slug = ?", (slug,)).fetchone()
         if row is None:
             raise NotFoundError(f"no such enclosure: {slug}")
         current = str(row["status"])
@@ -159,6 +159,32 @@ def change_enclosure_status(
         if new_status not in _ALLOWED_TRANSITIONS[current]:
             raise StateTransitionError(
                 f"enclosure {slug} cannot move from {current} to {new_status}"
+            )
+        occupants = conn.execute(
+            "SELECT quarantined, COUNT(*) AS total FROM patients"
+            " WHERE enclosure_id = ?"
+            " AND status NOT IN ('released', 'deceased', 'transferred')"
+            " GROUP BY quarantined",
+            (int(row["id"]),),
+        ).fetchall()
+        housed = sum(int(occupant["total"]) for occupant in occupants)
+        quarantined_housed = sum(
+            int(occupant["total"]) for occupant in occupants if bool(occupant["quarantined"])
+        )
+        if housed and new_status in ("maintenance", "closed"):
+            raise ConflictError(
+                f"enclosure {slug} still houses {housed} patient(s); "
+                f"move or unhouse them before {new_status}"
+            )
+        if new_status == "quarantine" and housed > quarantined_housed:
+            raise ConflictError(
+                f"enclosure {slug} houses non-quarantined patients; "
+                "it cannot become a quarantine enclosure around them"
+            )
+        if new_status == "available" and quarantined_housed:
+            raise ConflictError(
+                f"enclosure {slug} houses quarantined patients; "
+                "it cannot become available around them"
             )
         conn.execute(
             "UPDATE enclosures SET status = ?, updated_at = ? WHERE slug = ?",
