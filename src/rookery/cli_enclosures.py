@@ -11,6 +11,7 @@ from rookery.enclosures import (
     get_enclosure,
     list_enclosures,
 )
+from rookery.occupancy import list_occupancy, occupancy_for
 from rookery.render import emit, emit_rows
 from rookery.species import HABITATS
 from rookery.store import Store
@@ -38,6 +39,11 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     status.add_argument("slug")
     status.add_argument("--actor", required=True)
     status.add_argument("--to", required=True, choices=ENCLOSURE_STATUSES)
+
+    occupancy = enclosure_commands.add_parser(
+        "occupancy", help="report enclosure occupancy units and patients"
+    )
+    occupancy.add_argument("slug", nargs="?", default=None, help="one enclosure slug")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -80,6 +86,33 @@ def run(store: Store, args: argparse.Namespace) -> int:
             ),
         )
         return 0
+    if args.enclosure_command == "occupancy":
+        if args.slug is not None:
+            entry = occupancy_for(store, args.slug)
+            emit(
+                entry.to_dict(),
+                as_json=args.json,
+                text=(
+                    f"{entry.enclosure_slug}: {entry.occupied_units}/"
+                    f"{entry.capacity_units} units, {entry.patient_count} patient(s)"
+                ),
+            )
+            return 0
+        rows = [entry.to_dict() for entry in list_occupancy(store)]
+        emit_rows(
+            rows,
+            as_json=args.json,
+            columns=[
+                "enclosure_slug",
+                "status",
+                "occupied_units",
+                "capacity_units",
+                "free_units",
+                "patient_count",
+            ],
+            empty_text="no enclosures yet",
+        )
+        return 0 if rows else 1
     enclosure = change_enclosure_status(store, actor=args.actor, slug=args.slug, new_status=args.to)
     emit(
         enclosure.to_dict(),
