@@ -5,6 +5,26 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
+### Added
+
+- Housing rules enforced inside the write transaction on admission,
+  house, and move: capacity units, habitat match, predator/prey and
+  different-predator separation, solitary species housed alone, and
+  quarantine matching, with a patient quarantine flag and CLI commands
+  to house, move, unhouse, and flag or clear quarantine.
+- Enclosure occupancy report (occupied/free units and patient codes)
+  from one grouped query, in the domain layer and the CLI.
+- Shared CLI test helpers and fixtures, replacing repeated argument
+  lists across the CLI test files.
+
+### Changed
+
+- Terminal patient transitions vacate the patient's enclosure in the
+  same transaction, and enclosure status changes are refused while
+  occupants would be stranded by the new status.
+
 ## [0.3.0] - 2026-12-28
 
 ### Added
