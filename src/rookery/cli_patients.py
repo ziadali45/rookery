@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from rookery.housing import house_patient, move_patient, set_quarantine, unhouse_patient
 from rookery.patients import (
     AGE_CLASSES,
     PATIENT_STATUSES,
@@ -33,6 +34,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     admit.add_argument("--found-location", default="")
     admit.add_argument("--condition", default="", help="condition notes on admission")
     admit.add_argument("--enclosure", default=None, help="enclosure slug to house the patient")
+    admit.add_argument("--quarantine", action="store_true", help="admit under quarantine")
     admit.add_argument("--admitted-at", default=None, help="ISO-8601 timestamp with offset")
 
     listing = patient_commands.add_parser("list", help="list patients")
@@ -48,6 +50,28 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     transition.add_argument("--actor", required=True)
     transition.add_argument("--to", required=True, choices=PATIENT_STATUSES)
 
+    for verb, help_text in (
+        ("house", "house an unhoused patient in an enclosure"),
+        ("move", "move a housed patient to another enclosure"),
+    ):
+        command = patient_commands.add_parser(verb, help=help_text)
+        command.add_argument("code")
+        command.add_argument("--actor", required=True)
+        command.add_argument("--enclosure", required=True, help="enclosure slug")
+
+    unhouse = patient_commands.add_parser("unhouse", help="remove a patient from its enclosure")
+    unhouse.add_argument("code")
+    unhouse.add_argument("--actor", required=True)
+
+    quarantine = patient_commands.add_parser(
+        "quarantine", help="flag or clear a patient's quarantine"
+    )
+    quarantine.add_argument("code")
+    quarantine.add_argument("--actor", required=True)
+    quarantine_group = quarantine.add_mutually_exclusive_group(required=True)
+    quarantine_group.add_argument("--on", action="store_true")
+    quarantine_group.add_argument("--off", action="store_true")
+
 
 def run(store: Store, args: argparse.Namespace) -> int:
     if args.patient_command == "admit":
@@ -62,6 +86,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             weight_g=args.weight_g,
             found_location=args.found_location,
             condition_notes=args.condition,
+            quarantined=args.quarantine,
             enclosure_slug=args.enclosure,
             admitted_at=(
                 parse_timestamp(args.admitted_at, field="admitted_at")
@@ -100,8 +125,39 @@ def run(store: Store, args: argparse.Namespace) -> int:
             text=(
                 f"{patient.name} ({patient.code})\n"
                 f"  species: {patient.species_slug}  status: {patient.status}"
+                f"  quarantined: {'yes' if patient.quarantined else 'no'}"
                 f"  enclosure: {patient.enclosure_slug or '-'}\n"
                 f"  admitted: {patient.admitted_at}"
+            ),
+        )
+        return 0
+    if args.patient_command in ("house", "move"):
+        assign = house_patient if args.patient_command == "house" else move_patient
+        state = assign(store, actor=args.actor, code=args.code, enclosure_slug=args.enclosure)
+        patient = get_patient(store, args.code)
+        emit(
+            patient.to_dict(),
+            as_json=args.json,
+            text=f"patient {state.patient_code} housed in {state.enclosure_slug}",
+        )
+        return 0
+    if args.patient_command == "unhouse":
+        state = unhouse_patient(store, actor=args.actor, code=args.code)
+        patient = get_patient(store, args.code)
+        emit(
+            patient.to_dict(),
+            as_json=args.json,
+            text=f"patient {state.patient_code} is no longer housed",
+        )
+        return 0
+    if args.patient_command == "quarantine":
+        state = set_quarantine(store, actor=args.actor, code=args.code, quarantined=args.on)
+        patient = get_patient(store, args.code)
+        emit(
+            patient.to_dict(),
+            as_json=args.json,
+            text=(
+                f"patient {state.patient_code} quarantine {'on' if state.quarantined else 'off'}"
             ),
         )
         return 0

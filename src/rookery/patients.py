@@ -15,9 +15,9 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from rookery.enclosures import get_enclosure
 from rookery.errors import ConflictError, NotFoundError, StateTransitionError
-from rookery.species import SIZE_CLASS_UNITS, get_species
+from rookery.housing import validate_housing
+from rookery.species import get_species
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -60,6 +60,7 @@ class Patient:
     enclosure_slug: str | None
     name: str
     status: str
+    quarantined: bool
     sex: str
     age_class: str
     weight_g: int | None
@@ -85,6 +86,7 @@ class Patient:
             "enclosure_slug": self.enclosure_slug,
             "name": self.name,
             "status": self.status,
+            "quarantined": self.quarantined,
             "sex": self.sex,
             "age_class": self.age_class,
             "weight_g": self.weight_g,
@@ -113,6 +115,7 @@ def _from_row(row: sqlite3.Row) -> Patient:
         enclosure_slug=str(row["enclosure_slug"]) if row["enclosure_slug"] is not None else None,
         name=str(row["name"]),
         status=str(row["status"]),
+        quarantined=bool(row["quarantined"]),
         sex=str(row["sex"]),
         age_class=str(row["age_class"]),
         weight_g=int(row["weight_g"]) if row["weight_g"] is not None else None,
@@ -137,6 +140,7 @@ def admit_patient(
     weight_g: int | None = None,
     found_location: str = "",
     condition_notes: str = "",
+    quarantined: bool = False,
     enclosure_slug: str | None = None,
     admitted_at: datetime | None = None,
     now: datetime | None = None,
@@ -162,31 +166,32 @@ def admit_patient(
             raise ConflictError(f"species is archived and cannot accept patients: {species_slug}")
         enclosure_id: int | None = None
         if enclosure_slug is not None:
-            enclosure = get_enclosure(store, enclosure_slug)
             species = get_species(store, species_slug)
-            if enclosure.status != "available":
-                raise ConflictError(
-                    f"enclosure {enclosure_slug} is {enclosure.status}, not available"
-                )
-            if not enclosure.fits_species(species):
-                raise ConflictError(
-                    f"enclosure {enclosure_slug} does not fit species {species_slug} "
-                    f"({SIZE_CLASS_UNITS[species.size_class]} units, {species.habitat})"
-                )
-            enclosure_id = enclosure.id
+            enclosure_id = validate_housing(
+                conn,
+                patient_code=code,
+                species_slug=species_slug,
+                diet_class=species.diet_class,
+                habitat=species.habitat,
+                size_class=species.size_class,
+                solitary=species.solitary,
+                quarantined=quarantined,
+                enclosure_slug=enclosure_slug,
+            )
         existing = conn.execute("SELECT id FROM patients WHERE code = ?", (code,)).fetchone()
         if existing is not None:
             raise ConflictError(f"patient already exists: {code}")
         conn.execute(
             "INSERT INTO patients"
-            " (code, species_id, enclosure_id, name, status, sex, age_class, weight_g,"
-            "  found_location, condition_notes, admitted_at, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, 'admitted', ?, ?, ?, ?, ?, ?, ?, ?)",
+            " (code, species_id, enclosure_id, name, status, quarantined, sex, age_class,"
+            "  weight_g, found_location, condition_notes, admitted_at, created_at, updated_at)"
+            " VALUES (?, ?, ?, ?, 'admitted', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 code,
                 int(species_row["id"]),
                 enclosure_id,
                 name,
+                int(quarantined),
                 sex,
                 age_class,
                 weight_g,
@@ -258,7 +263,13 @@ def transition_patient(
     moment = now if now is not None else datetime.now(timezone.utc)
     stamp = format_timestamp(moment)
     with store.transaction() as conn:
-        row = conn.execute("SELECT status FROM patients WHERE code = ?", (code,)).fetchone()
+        row = conn.execute(
+            "SELECT patients.status, enclosures.slug AS enclosure_slug"
+            " FROM patients"
+            " LEFT JOIN enclosures ON enclosures.id = patients.enclosure_id"
+            " WHERE patients.code = ?",
+            (code,),
+        ).fetchone()
         if row is None:
             raise NotFoundError(f"no such patient: {code}")
         current = str(row["status"])
@@ -266,17 +277,25 @@ def transition_patient(
             raise StateTransitionError(f"patient {code} is already {new_status}")
         if new_status not in _ALLOWED_TRANSITIONS[current]:
             raise StateTransitionError(f"patient {code} cannot move from {current} to {new_status}")
-        closed_at = stamp if new_status in TERMINAL_STATUSES else None
+        terminal = new_status in TERMINAL_STATUSES
+        closed_at = stamp if terminal else None
+        # A terminal patient no longer occupies an enclosure; vacating in
+        # the same transaction keeps occupancy honest without a second step.
         conn.execute(
-            "UPDATE patients SET status = ?, closed_at = ?, updated_at = ? WHERE code = ?",
-            (new_status, closed_at, stamp, code),
+            "UPDATE patients SET status = ?, closed_at = ?,"
+            " enclosure_id = CASE WHEN ? THEN NULL ELSE enclosure_id END,"
+            " updated_at = ? WHERE code = ?",
+            (new_status, closed_at, int(terminal), stamp, code),
         )
+        detail = f"{current} -> {new_status}"
+        if terminal and row["enclosure_slug"] is not None:
+            detail += f"; vacated {row['enclosure_slug']}"
         store.audit(
             actor=actor,
             action=f"status:{new_status}",
             entity="patient",
             entity_id=code,
-            detail=f"{current} -> {new_status}",
+            detail=detail,
             now=now,
         )
     return get_patient(store, code)
