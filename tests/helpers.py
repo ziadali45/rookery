@@ -7,7 +7,7 @@ call these helpers and state only what differs from the defaults.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 from rookery.cli import main
 from rookery.enclosures import Enclosure, create_enclosure
@@ -112,6 +112,7 @@ def make_species(
     size_class: str = "large",
     actor: str = "ada",
     solitary: bool = False,
+    release_min_weight_g: int | None = None,
 ) -> Species:
     return create_species(
         store,
@@ -121,6 +122,7 @@ def make_species(
         habitat=habitat,
         size_class=size_class,
         solitary=solitary,
+        release_min_weight_g=release_min_weight_g,
     )
 
 
@@ -146,6 +148,8 @@ def make_patient(
     actor: str = "ada",
     enclosure_slug: str | None = None,
     quarantined: bool = False,
+    weight_g: int | None = None,
+    admitted_at: datetime | None = None,
 ) -> Patient:
     return admit_patient(
         store,
@@ -155,6 +159,8 @@ def make_patient(
         name=name,
         enclosure_slug=enclosure_slug,
         quarantined=quarantined,
+        weight_g=weight_g,
+        admitted_at=admitted_at,
     )
 
 
