@@ -103,6 +103,34 @@ def admit_patient_cli(
     )
 
 
+def add_person_cli(
+    db: str,
+    *,
+    name: str = "Vera Vet",
+    email: str = "vera@example.org",
+    role: str = "vet",
+    joined_on: str = "2026-01-05",
+    actor: str = "ada",
+    extra: tuple[str, ...] = (),
+) -> int:
+    return run_cli(
+        db,
+        "people",
+        "add",
+        "--actor",
+        actor,
+        "--name",
+        name,
+        "--email",
+        email,
+        "--role",
+        role,
+        "--joined-on",
+        joined_on,
+        *extra,
+    )
+
+
 def make_species(
     store: Store,
     *,
