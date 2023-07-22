@@ -17,6 +17,7 @@ from rookery.patients import (
 from rookery.render import emit, emit_rows
 from rookery.store import Store
 from rookery.validation import parse_timestamp
+from rookery.weights import list_weights, record_weight, weight_summary
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -71,6 +72,18 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     quarantine_group = quarantine.add_mutually_exclusive_group(required=True)
     quarantine_group.add_argument("--on", action="store_true")
     quarantine_group.add_argument("--off", action="store_true")
+
+    weigh = patient_commands.add_parser("weigh", help="record a weighing")
+    weigh.add_argument("code")
+    weigh.add_argument("--actor", required=True)
+    weigh.add_argument("--weight-g", required=True, type=int)
+    weigh.add_argument("--recorded-at", required=True, help="ISO-8601 timestamp with offset")
+    weigh.add_argument("--note", default="")
+
+    weights = patient_commands.add_parser(
+        "weights", help="show weight history and release-weight status"
+    )
+    weights.add_argument("code")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -158,6 +171,38 @@ def run(store: Store, args: argparse.Namespace) -> int:
             as_json=args.json,
             text=(
                 f"patient {state.patient_code} quarantine {'on' if state.quarantined else 'off'}"
+            ),
+        )
+        return 0
+    if args.patient_command == "weigh":
+        record = record_weight(
+            store,
+            actor=args.actor,
+            patient_code=args.code,
+            weight_g=args.weight_g,
+            recorded_at=parse_timestamp(args.recorded_at, field="recorded_at"),
+            note=args.note,
+        )
+        emit(
+            record.to_dict(),
+            as_json=args.json,
+            text=f"patient {record.patient_code} weighed {record.weight_g}g",
+        )
+        return 0
+    if args.patient_command == "weights":
+        summary = weight_summary(store, args.code)
+        records = [record.to_dict() for record in list_weights(store, args.code)]
+        payload: dict[str, object] = {"summary": summary.to_dict(), "records": records}
+        current = summary.current_weight_g
+        emit(
+            payload,
+            as_json=args.json,
+            text=(
+                f"patient {summary.patient_code} current weight "
+                f"{current if current is not None else '-'}g"
+                f" (admission {summary.admission_weight_g or '-'}g,"
+                f" {summary.record_count} weighings,"
+                f" release weight {summary.release_weight_status})"
             ),
         )
         return 0

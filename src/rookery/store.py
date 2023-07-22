@@ -114,6 +114,53 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX patients_quarantine_idx ON patients (quarantined, status);
         """,
     ),
+    (
+        6,
+        """
+        CREATE TABLE people (
+            id INTEGER PRIMARY KEY,
+            slug TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            email TEXT NOT NULL UNIQUE,
+            role TEXT NOT NULL
+                CHECK (role IN ('keeper', 'vet', 'vet-nurse', 'volunteer', 'coordinator')),
+            status TEXT NOT NULL DEFAULT 'active'
+                CHECK (status IN ('active', 'on-leave', 'left')),
+            joined_on TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX people_role_idx ON people (role, status);
+        CREATE TABLE qualifications (
+            id INTEGER PRIMARY KEY,
+            person_id INTEGER NOT NULL REFERENCES people (id),
+            kind TEXT NOT NULL
+                CHECK (kind IN ('medication', 'anaesthesia', 'handling-raptors',
+                                'handling-mammals', 'first-aid')),
+            issued_on TEXT NOT NULL,
+            expires_on TEXT NOT NULL CHECK (expires_on > issued_on),
+            created_at TEXT NOT NULL,
+            UNIQUE (person_id, kind, issued_on)
+        );
+        CREATE INDEX qualifications_person_idx ON qualifications (person_id, kind, expires_on);
+        """,
+    ),
+    (
+        7,
+        """
+        CREATE TABLE weight_records (
+            id INTEGER PRIMARY KEY,
+            patient_id INTEGER NOT NULL REFERENCES patients (id),
+            weight_g INTEGER NOT NULL CHECK (weight_g > 0),
+            recorded_at TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX weight_records_patient_idx
+            ON weight_records (patient_id, recorded_at, id);
+        """,
+    ),
 )
 
 _SORTABLE_COLUMNS = frozenset({"id", "created_at", "name", "slug"})

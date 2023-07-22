@@ -8,8 +8,9 @@ Rookery is layered so that business rules have exactly one home:
 2. **Store** — `store.py` owns the SQLite connection, append-only
    migrations, transaction boundaries, and the audit log. Nothing else
    opens the database.
-3. **Domain** — one module per entity (`species.py`, and the patient,
-   enclosure, care, and finance modules as they land). Domain functions
+3. **Domain** — one module per entity (`species.py`, `enclosures.py`,
+   `patients.py`, `housing.py`, `people.py`, `weights.py`, and the care
+   and finance modules as they land). Domain functions
    validate input, enforce cross-entity rules, write inside one
    `BEGIN IMMEDIATE` transaction, and audit every mutation with the
    caller's actor name.

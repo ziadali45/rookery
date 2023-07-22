@@ -5,6 +5,21 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-28
+
+### Added
+
+- People (staff and volunteers) with roles, explicit status transitions,
+  and dated qualifications whose validity is derived from issue/expiry
+  dates; expired credentials and people who have left never count as
+  qualified.
+- Append-only patient weight history with current/previous derivation,
+  change from admission and from the previous weighing in grams and
+  basis points, and a release-weight check against the species threshold.
+- CLI commands for people, qualifications, weighing, and weight history.
+- Operator guide (`docs/GUIDE.md`) and an expanded README with install,
+  concepts, and a command reference matching the parser.
+
 ## [0.4.0] - 2026-12-28
 
 ### Added

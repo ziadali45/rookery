@@ -7,9 +7,12 @@ call these helpers and state only what differs from the defaults.
 
 from __future__ import annotations
 
+from datetime import date, datetime
+
 from rookery.cli import main
 from rookery.enclosures import Enclosure, create_enclosure
 from rookery.patients import Patient, admit_patient
+from rookery.people import Person, Qualification, add_person, grant_qualification
 from rookery.species import Species, create_species
 from rookery.store import Store
 
@@ -100,6 +103,34 @@ def admit_patient_cli(
     )
 
 
+def add_person_cli(
+    db: str,
+    *,
+    name: str = "Vera Vet",
+    email: str = "vera@example.org",
+    role: str = "vet",
+    joined_on: str = "2026-01-05",
+    actor: str = "ada",
+    extra: tuple[str, ...] = (),
+) -> int:
+    return run_cli(
+        db,
+        "people",
+        "add",
+        "--actor",
+        actor,
+        "--name",
+        name,
+        "--email",
+        email,
+        "--role",
+        role,
+        "--joined-on",
+        joined_on,
+        *extra,
+    )
+
+
 def make_species(
     store: Store,
     *,
@@ -109,6 +140,7 @@ def make_species(
     size_class: str = "large",
     actor: str = "ada",
     solitary: bool = False,
+    release_min_weight_g: int | None = None,
 ) -> Species:
     return create_species(
         store,
@@ -118,6 +150,7 @@ def make_species(
         habitat=habitat,
         size_class=size_class,
         solitary=solitary,
+        release_min_weight_g=release_min_weight_g,
     )
 
 
@@ -143,6 +176,8 @@ def make_patient(
     actor: str = "ada",
     enclosure_slug: str | None = None,
     quarantined: bool = False,
+    weight_g: int | None = None,
+    admitted_at: datetime | None = None,
 ) -> Patient:
     return admit_patient(
         store,
@@ -152,9 +187,42 @@ def make_patient(
         name=name,
         enclosure_slug=enclosure_slug,
         quarantined=quarantined,
+        weight_g=weight_g,
+        admitted_at=admitted_at,
     )
 
 
 def seed_kite_and_aviary(store: Store) -> None:
     make_species(store)
     make_enclosure(store)
+
+
+def make_person(
+    store: Store,
+    *,
+    name: str = "Vera Vet",
+    email: str = "vera@example.org",
+    role: str = "vet",
+    joined_on: date = date(2026, 1, 5),
+    actor: str = "ada",
+) -> Person:
+    return add_person(store, actor=actor, name=name, email=email, role=role, joined_on=joined_on)
+
+
+def qualify_person(
+    store: Store,
+    *,
+    person_slug: str = "vera-vet",
+    kind: str = "medication",
+    issued_on: date = date(2026, 2, 1),
+    expires_on: date = date(2027, 2, 1),
+    actor: str = "ada",
+) -> Qualification:
+    return grant_qualification(
+        store,
+        actor=actor,
+        person_slug=person_slug,
+        kind=kind,
+        issued_on=issued_on,
+        expires_on=expires_on,
+    )
