@@ -186,6 +186,36 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON examinations (patient_id, examined_at, id);
         """,
     ),
+    (
+        9,
+        """
+        CREATE TABLE care_plans (
+            id INTEGER PRIMARY KEY,
+            patient_id INTEGER NOT NULL REFERENCES patients (id),
+            created_by_id INTEGER NOT NULL REFERENCES people (id),
+            status TEXT NOT NULL DEFAULT 'draft'
+                CHECK (status IN ('draft', 'active', 'completed', 'cancelled')),
+            feeding_instructions TEXT NOT NULL DEFAULT '',
+            starts_on TEXT NOT NULL,
+            ends_on TEXT NOT NULL CHECK (ends_on >= starts_on),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX care_plans_patient_idx ON care_plans (patient_id, status);
+        CREATE TABLE medication_items (
+            id INTEGER PRIMARY KEY,
+            care_plan_id INTEGER NOT NULL REFERENCES care_plans (id),
+            name TEXT NOT NULL,
+            dose_milli_mg_per_kg INTEGER NOT NULL CHECK (dose_milli_mg_per_kg > 0),
+            frequency_hours INTEGER NOT NULL
+                CHECK (frequency_hours BETWEEN 1 AND 168),
+            route TEXT NOT NULL
+                CHECK (route IN ('oral', 'topical', 'injection', 'inhaled', 'ocular')),
+            UNIQUE (care_plan_id, name)
+        );
+        CREATE INDEX medication_items_plan_idx ON medication_items (care_plan_id, id);
+        """,
+    ),
 )
 
 _SORTABLE_COLUMNS = frozenset({"id", "created_at", "name", "slug"})
