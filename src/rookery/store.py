@@ -161,6 +161,31 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON weight_records (patient_id, recorded_at, id);
         """,
     ),
+    (
+        8,
+        """
+        CREATE TABLE examinations (
+            id INTEGER PRIMARY KEY,
+            patient_id INTEGER NOT NULL REFERENCES patients (id),
+            examiner_id INTEGER NOT NULL REFERENCES people (id),
+            examined_at TEXT NOT NULL,
+            findings TEXT NOT NULL,
+            diagnosis TEXT NOT NULL DEFAULT '',
+            prognosis TEXT NOT NULL
+                CHECK (prognosis IN ('guarded', 'fair', 'good', 'excellent')),
+            body_condition INTEGER NOT NULL CHECK (body_condition BETWEEN 1 AND 9),
+            hydration_percent INTEGER
+                CHECK (hydration_percent IS NULL
+                       OR hydration_percent BETWEEN 0 AND 100),
+            temperature_milli_c INTEGER
+                CHECK (temperature_milli_c IS NULL
+                       OR temperature_milli_c BETWEEN 25000 AND 47000),
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX examinations_patient_idx
+            ON examinations (patient_id, examined_at, id);
+        """,
+    ),
 )
 
 _SORTABLE_COLUMNS = frozenset({"id", "created_at", "name", "slug"})
