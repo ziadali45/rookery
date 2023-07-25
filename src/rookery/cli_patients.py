@@ -137,7 +137,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             as_json=args.json,
             text=(
                 f"{patient.name} ({patient.code})\n"
-                f"  species: {patient.species_slug}  status: {patient.status}"
+                f"  species: {patient.species_slug}  status: {patient.status}\n"
                 f"  quarantined: {'yes' if patient.quarantined else 'no'}"
                 f"  enclosure: {patient.enclosure_slug or '-'}\n"
                 f"  admitted: {patient.admitted_at}"

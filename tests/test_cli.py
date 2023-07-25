@@ -40,5 +40,11 @@ def test_archive_via_cli(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     capsys.readouterr()
     assert run_cli(db, "species", "archive", "red-kite", "--actor", "ada") == 0
     assert "archived species red-kite" in capsys.readouterr().out
-    assert run_cli(db, "species", "list") == 0
+    assert run_cli(db, "species", "list") == 1
+    assert "no species yet" in capsys.readouterr().out
+
+
+def test_empty_species_list_exits_one(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    capsys.readouterr()
+    assert run_cli(db, "species", "list") == 1
     assert "no species yet" in capsys.readouterr().out
