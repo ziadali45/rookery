@@ -11,7 +11,7 @@ qualification history) but cannot be granted new qualifications.
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import date, datetime, timezone
 
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StateTransitionError
@@ -55,17 +55,7 @@ class Person:
     updated_at: str
 
     def to_dict(self) -> dict[str, object]:
-        return {
-            "id": self.id,
-            "slug": self.slug,
-            "name": self.name,
-            "email": self.email,
-            "role": self.role,
-            "status": self.status,
-            "joined_on": self.joined_on,
-            "created_at": self.created_at,
-            "updated_at": self.updated_at,
-        }
+        return asdict(self)
 
 
 @dataclass(frozen=True)
@@ -82,14 +72,7 @@ class Qualification:
         return date.fromisoformat(self.issued_on) <= day <= date.fromisoformat(self.expires_on)
 
     def to_dict(self) -> dict[str, object]:
-        return {
-            "id": self.id,
-            "person_slug": self.person_slug,
-            "kind": self.kind,
-            "issued_on": self.issued_on,
-            "expires_on": self.expires_on,
-            "created_at": self.created_at,
-        }
+        return asdict(self)
 
 
 def _person_from_row(row: sqlite3.Row) -> Person:

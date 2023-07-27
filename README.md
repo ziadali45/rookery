@@ -25,6 +25,12 @@ ready — released back where they belong.
   derived from the latest weighing, change from admission and from the
   previous weighing in grams and basis points, and a release-weight
   check (`met` / `not-met` / `unknown`) against the species threshold.
+- **Examinations and care plans** — append-only clinical examinations by
+  active veterinary staff, and draft/active/completed/cancelled care
+  plans with feeding instructions and structured medication items.
+  Activating a plan explicitly supersedes the previous active plan, and
+  doses are computed exactly from the patient's current weight in
+  milli-milligrams; an unknown weight refuses the calculation.
 
 The wider centre workflow — feeding and medication rounds, shifts,
 release assessments, stock batches, and donations and care costs — is
@@ -71,6 +77,16 @@ python -m rookery --db centre.db patient admit --actor ada --code kite-001 \
 python -m rookery --db centre.db patient weigh kite-001 --actor vera-vet \
     --weight-g 1250 --recorded-at 2026-12-21T10:00:00+00:00
 python -m rookery --db centre.db patient weights kite-001
+python -m rookery --db centre.db exam add --actor ada --patient kite-001 \
+    --examiner vera-vet --examined-at 2026-12-21T11:00:00+00:00 \
+    --findings "Wing droop, alert, eating" --prognosis fair \
+    --body-condition 4 --temperature-milli-c 40500
+python -m rookery --db centre.db care-plan create --actor ada \
+    --patient kite-001 --created-by vera-vet \
+    --starts-on 2026-12-21 --ends-on 2026-12-28 \
+    --feeding "Two mice daily" --medication "Meloxicam:500:24:oral"
+python -m rookery --db centre.db care-plan activate 1 --actor ada
+python -m rookery --db centre.db care-plan dose 1
 python -m rookery --db centre.db patient transition kite-001 \
     --actor ada --to stabilising
 python -m rookery --db centre.db enclosure occupancy
@@ -111,6 +127,9 @@ Global options: `--db PATH` (default `rookery.db`), `--json`,
 | `patient weigh` / `weights` | Record a weighing; weight history and summary |
 | `people add` / `list` / `show` / `status` | Staff and volunteers |
 | `people qualify` / `qualifications` | Dated qualifications and validity |
+| `exam add` / `list` | Append-only clinical examinations |
+| `care-plan create` / `list` / `show` | Care plans with medication items |
+| `care-plan activate` / `complete` / `cancel` / `dose` | Plan lifecycle and exact doses |
 
 Run any command with `--help` for its exact flags.
 

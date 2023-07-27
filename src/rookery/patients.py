@@ -12,7 +12,7 @@ kept here.
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import ConflictError, NotFoundError, StateTransitionError
@@ -79,24 +79,7 @@ class Patient:
         return tuple(sorted(_ALLOWED_TRANSITIONS[self.status]))
 
     def to_dict(self) -> dict[str, object]:
-        return {
-            "id": self.id,
-            "code": self.code,
-            "species_slug": self.species_slug,
-            "enclosure_slug": self.enclosure_slug,
-            "name": self.name,
-            "status": self.status,
-            "quarantined": self.quarantined,
-            "sex": self.sex,
-            "age_class": self.age_class,
-            "weight_g": self.weight_g,
-            "found_location": self.found_location,
-            "condition_notes": self.condition_notes,
-            "admitted_at": self.admitted_at,
-            "closed_at": self.closed_at,
-            "created_at": self.created_at,
-            "updated_at": self.updated_at,
-        }
+        return asdict(self)
 
 
 _SELECT = (
@@ -218,6 +201,18 @@ def get_patient(store: Store, code: str) -> Patient:
     if row is None:
         raise NotFoundError(f"no such patient: {code}")
     return _from_row(row)
+
+
+def require_patient_id(store: Store, code: str) -> int:
+    """Patient id for ``code``, or a typed not-found error.
+
+    One home for the existence check every patient-scoped listing needs,
+    so the error message and code never drift between modules.
+    """
+    row = store.connection.execute("SELECT id FROM patients WHERE code = ?", (code,)).fetchone()
+    if row is None:
+        raise NotFoundError(f"no such patient: {code}")
+    return int(row["id"])
 
 
 def list_patients(
