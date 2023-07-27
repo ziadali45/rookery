@@ -60,7 +60,31 @@ weighing, reports change from admission and from the previous weighing
 in grams and basis points, and states the release-weight check against
 the species threshold as `met`, `not-met`, or `unknown`.
 
-## 5. Move the patient through care
+## 5. Examine the patient and plan care
+
+```bash
+python -m rookery --db centre.db exam add --actor ada --patient kite-001 \
+    --examiner vera-vet --examined-at 2026-12-21T11:00:00+00:00 \
+    --findings "Wing droop, alert, eating" --prognosis fair \
+    --body-condition 4 --temperature-milli-c 40500
+python -m rookery --db centre.db exam list kite-001
+python -m rookery --db centre.db care-plan create --actor ada \
+    --patient kite-001 --created-by vera-vet \
+    --starts-on 2026-12-21 --ends-on 2026-12-28 \
+    --feeding "Two mice daily" --medication "Meloxicam:500:24:oral"
+python -m rookery --db centre.db care-plan activate 1 --actor ada
+python -m rookery --db centre.db care-plan dose 1
+```
+
+Only an active vet or vet-nurse may examine. A care plan author must be
+an active vet or vet-nurse, or hold a medication qualification valid on
+the plan's start date. Medication rates are milli-milligrams per
+kilogram (`500` is 0.5 mg/kg); the dose command multiplies the rate by
+the patient's current derived weight with exact integer arithmetic and
+refuses when that weight is unknown. Activating a plan completes the
+previously active plan for the same patient in the same transaction.
+
+## 6. Move the patient through care
 
 ```bash
 python -m rookery --db centre.db patient transition kite-001 \
