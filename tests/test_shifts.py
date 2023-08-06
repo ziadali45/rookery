@@ -5,7 +5,7 @@ import pytest
 from helpers import make_person
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError
 from rookery.people import change_person_status
-from rookery.shifts import Shift, get_shift, schedule_shift
+from rookery.shifts import Shift, get_shift, list_shifts, schedule_shift
 from rookery.store import Store
 
 START = datetime(2026, 12, 22, 8, tzinfo=timezone.utc)
@@ -72,3 +72,21 @@ def test_inactive_person_cannot_take_shift(store: Store) -> None:
     change_person_status(store, actor="ada", slug="vera-vet", new_status="on-leave")
     with pytest.raises(ConflictError):
         schedule(store)
+
+
+def test_list_shifts_filters(store: Store) -> None:
+    make_person(store)
+    schedule(store)
+    schedule(
+        store,
+        starts_at=datetime(2026, 12, 23, 8, tzinfo=timezone.utc),
+        ends_at=datetime(2026, 12, 23, 12, tzinfo=timezone.utc),
+    )
+    assert [s.id for s in list_shifts(store)] == [1, 2]
+    assert [s.id for s in list_shifts(store, on_date="2026-12-23")] == [2]
+    assert list_shifts(store, person_slug="nobody") == []
+    assert [s.id for s in list_shifts(store, status="scheduled")] == [1, 2]
+    with pytest.raises(InvalidInputError):
+        list_shifts(store, on_date="23-12-2026")
+    with pytest.raises(InvalidInputError):
+        list_shifts(store, status="done")

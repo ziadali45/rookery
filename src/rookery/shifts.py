@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError
 from rookery.people import ROLES
 from rookery.store import Store
-from rookery.validation import format_timestamp, require_actor, require_choice
+from rookery.validation import format_timestamp, parse_date, require_actor, require_choice
 
 SHIFT_STATUSES = ("scheduled", "cancelled")
 MAX_SHIFT_LENGTH = timedelta(hours=16)
@@ -121,3 +121,27 @@ def schedule_shift(
             now=now,
         )
     return get_shift(store, shift_id)
+
+
+def list_shifts(
+    store: Store,
+    *,
+    person_slug: str | None = None,
+    on_date: str | None = None,
+    status: str | None = None,
+) -> list[Shift]:
+    """Shifts filtered by person, start date (UTC), and status."""
+    if status is not None:
+        require_choice(status, SHIFT_STATUSES, field="status")
+    if on_date is not None:
+        # Validate the date shape; the prefix match below does the rest.
+        parse_date(on_date, field="date")
+    rows = store.connection.execute(
+        f"{_SELECT}"
+        " WHERE (? IS NULL OR people.slug = ?)"
+        " AND (? IS NULL OR substr(shifts.starts_at, 1, 10) = ?)"
+        " AND (? IS NULL OR shifts.status = ?)"
+        " ORDER BY shifts.starts_at, shifts.id",
+        (person_slug, person_slug, on_date, on_date, status, status),
+    ).fetchall()
+    return [_from_row(row) for row in rows]
