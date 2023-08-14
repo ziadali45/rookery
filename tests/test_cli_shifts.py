@@ -50,3 +50,17 @@ def test_shift_overlap_and_naive_timestamp_exit_codes(
         == 2
     )
     assert "invalid_input" in capsys.readouterr().err
+
+
+def test_shift_cancel_and_coverage_exit_codes(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    window = ("--starts-at", "2026-12-22T08:00:00+00:00", "--ends-at", "2026-12-22T16:00:00+00:00")
+    capsys.readouterr()
+    assert run_cli(db, "shift", "coverage", *window) == 1
+    assert "understaffed: keeper, clinician, coordinator" in capsys.readouterr().out
+    assert add_person_cli(db) == 0
+    assert add_shift_cli(db) == 0
+    capsys.readouterr()
+    assert run_cli(db, "shift", "cancel", "1", "--actor", "ada", "--reason", "Sick") == 0
+    assert "cancelled shift 1" in capsys.readouterr().out
+    assert run_cli_json(db, "shift", "coverage", *window) == 1
+    assert json.loads(capsys.readouterr().out)["clinicians"] == 0
