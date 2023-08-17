@@ -1,9 +1,14 @@
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pytest
 
 from helpers import make_patient, make_species, seed_active_care_plan
-from rookery.care_tasks import generate_care_tasks, get_care_task
+from rookery.care_tasks import (
+    generate_care_tasks,
+    get_care_task,
+    list_care_tasks,
+    overdue_care_tasks,
+)
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError
 from rookery.store import Store
 
@@ -51,3 +56,17 @@ def test_generate_without_active_plan_conflicts(store: Store) -> None:
 def test_missing_task_not_found(store: Store) -> None:
     with pytest.raises(NotFoundError):
         get_care_task(store, 99)
+
+
+def test_list_and_overdue_tasks(store: Store) -> None:
+    seed_active_care_plan(store)
+    generate(store)
+    assert [t.id for t in list_care_tasks(store, patient_code="kite-001")] == [1, 2, 3, 4]
+    assert [t.id for t in list_care_tasks(store, due_on=TO)] == [3, 4]
+    assert list_care_tasks(store, status="done") == []
+    moment = datetime(2026, 12, 22, 9, tzinfo=timezone.utc)
+    assert [t.id for t in overdue_care_tasks(store, now=moment)] == [1, 2, 3, 4]
+    early = datetime(2026, 12, 21, 7, tzinfo=timezone.utc)
+    assert overdue_care_tasks(store, now=early) == []
+    with pytest.raises(InvalidInputError):
+        list_care_tasks(store, status="missed-ish")
