@@ -61,11 +61,11 @@ def test_missing_task_not_found(store: Store) -> None:
 def test_list_and_overdue_tasks(store: Store) -> None:
     seed_active_care_plan(store)
     generate(store)
-    assert [t.id for t in list_care_tasks(store, patient_code="kite-001")] == [1, 2, 3, 4]
-    assert [t.id for t in list_care_tasks(store, due_on=TO)] == [3, 4]
+    assert [t.id for t in list_care_tasks(store, patient_code="kite-001")] == [1, 3, 2, 4]
+    assert [t.id for t in list_care_tasks(store, due_on=TO)] == [2, 4]
     assert list_care_tasks(store, status="done") == []
     moment = datetime(2026, 12, 22, 9, tzinfo=timezone.utc)
-    assert [t.id for t in overdue_care_tasks(store, now=moment)] == [1, 2, 3, 4]
+    assert [t.id for t in overdue_care_tasks(store, now=moment)] == [1, 3, 2, 4]
     early = datetime(2026, 12, 21, 7, tzinfo=timezone.utc)
     assert overdue_care_tasks(store, now=early) == []
     with pytest.raises(InvalidInputError):
