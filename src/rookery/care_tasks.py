@@ -16,9 +16,17 @@ from dataclasses import asdict, dataclass
 from datetime import date, datetime, time, timedelta, timezone
 
 from rookery.care_plans import active_care_plan
-from rookery.errors import ConflictError, InvalidInputError, NotFoundError
+from rookery.errors import (
+    ConflictError,
+    InvalidInputError,
+    NotFoundError,
+    PermissionRuleError,
+    StateTransitionError,
+)
+from rookery.medications import dose_milli_mg
 from rookery.store import Store
 from rookery.validation import format_timestamp, require_actor
+from rookery.weights import weight_summary
 
 TASK_KINDS = ("feeding", "medication")
 TASK_STATUSES = ("pending", "done", "skipped")
@@ -227,3 +235,81 @@ def overdue_care_tasks(store: Store, *, now: datetime | None = None) -> list[Car
         (moment,),
     ).fetchall()
     return [_from_row(row) for row in rows]
+
+
+def complete_care_task(
+    store: Store,
+    *,
+    actor: str,
+    task_id: int,
+    completed_by_slug: str,
+    completed_at: datetime | None = None,
+    now: datetime | None = None,
+) -> CareTask:
+    """Complete a pending task, snapshotting dose and weight for medication.
+
+    Medication tasks require an active vet, vet-nurse, or a medication
+    qualification valid on the task's due date. The dose is computed from
+    the current derived weight and stored, so later weighings never
+    rewrite what was actually given.
+    """
+    actor = require_actor(actor)
+    moment = completed_at if completed_at is not None else datetime.now(timezone.utc)
+    stamp = format_timestamp(moment)
+    with store.transaction() as conn:
+        task = conn.execute(
+            "SELECT care_tasks.*, patients.code AS patient_code,"
+            " medication_items.dose_milli_mg_per_kg AS dose_rate"
+            " FROM care_tasks JOIN patients ON patients.id = care_tasks.patient_id"
+            " LEFT JOIN medication_items"
+            "   ON medication_items.id = care_tasks.medication_item_id"
+            " WHERE care_tasks.id = ?",
+            (task_id,),
+        ).fetchone()
+        if task is None:
+            raise NotFoundError(f"no such care task: {task_id}")
+        if str(task["status"]) != "pending":
+            raise StateTransitionError(f"care task {task_id} is already {task['status']}")
+        person = conn.execute(
+            "SELECT id, role, status FROM people WHERE slug = ?", (completed_by_slug,)
+        ).fetchone()
+        if person is None:
+            raise NotFoundError(f"no such person: {completed_by_slug}")
+        if str(person["status"]) != "active":
+            raise PermissionRuleError(f"person {completed_by_slug} is not active")
+        dose: int | None = None
+        weight: int | None = None
+        if str(task["kind"]) == "medication":
+            due_date = str(task["due_at"])[:10]
+            qualified = conn.execute(
+                "SELECT COUNT(*) AS total FROM qualifications WHERE person_id = ?"
+                " AND kind = 'medication' AND issued_on <= ? AND expires_on >= ?",
+                (int(person["id"]), due_date, due_date),
+            ).fetchone()
+            if str(person["role"]) not in ("vet", "vet-nurse") and int(qualified["total"]) == 0:
+                raise PermissionRuleError(
+                    f"{completed_by_slug} may not give medication on {due_date}:"
+                    " vet, vet-nurse, or a valid medication qualification required"
+                )
+            weight = weight_summary(store, str(task["patient_code"])).current_weight_g
+            if weight is None:
+                raise ConflictError(
+                    f"current weight of patient {task['patient_code']} is unknown;"
+                    " weigh the patient before dosing"
+                )
+            dose = dose_milli_mg(int(task["dose_rate"]), weight)
+        conn.execute(
+            "UPDATE care_tasks SET status = 'done', completed_by_id = ?,"
+            " completed_at = ?, dose_milli_mg = ?, weight_g = ?, updated_at = ?"
+            " WHERE id = ?",
+            (int(person["id"]), stamp, dose, weight, stamp, task_id),
+        )
+        store.audit(
+            actor=actor,
+            action="round:complete",
+            entity="patient",
+            entity_id=str(task["patient_code"]),
+            detail=f"task={task_id} by {completed_by_slug} dose_milli_mg={dose}",
+            now=now,
+        )
+    return get_care_task(store, task_id)
