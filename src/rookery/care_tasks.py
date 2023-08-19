@@ -25,7 +25,7 @@ from rookery.errors import (
 )
 from rookery.medications import dose_milli_mg
 from rookery.store import Store
-from rookery.validation import format_timestamp, require_actor
+from rookery.validation import format_timestamp, require_actor, require_name
 from rookery.weights import weight_summary
 
 TASK_KINDS = ("feeding", "medication")
@@ -310,6 +310,43 @@ def complete_care_task(
             entity="patient",
             entity_id=str(task["patient_code"]),
             detail=f"task={task_id} by {completed_by_slug} dose_milli_mg={dose}",
+            now=now,
+        )
+    return get_care_task(store, task_id)
+
+
+def skip_care_task(
+    store: Store, *, actor: str, task_id: int, reason: str, now: datetime | None = None
+) -> CareTask:
+    """Skip a pending task with a required, audited reason.
+
+    Skipping is a clinical decision (patient refused food, dose held on
+    veterinary advice), so the reason is part of the record, never blank.
+    """
+    actor = require_actor(actor)
+    reason = require_name(reason, field="skip reason")
+    stamp = format_timestamp(now if now is not None else datetime.now(timezone.utc))
+    with store.transaction() as conn:
+        task = conn.execute(
+            "SELECT care_tasks.status, patients.code AS patient_code FROM care_tasks"
+            " JOIN patients ON patients.id = care_tasks.patient_id WHERE care_tasks.id = ?",
+            (task_id,),
+        ).fetchone()
+        if task is None:
+            raise NotFoundError(f"no such care task: {task_id}")
+        if str(task["status"]) != "pending":
+            raise StateTransitionError(f"care task {task_id} is already {task['status']}")
+        conn.execute(
+            "UPDATE care_tasks SET status = 'skipped', skip_reason = ?, updated_at = ?"
+            " WHERE id = ?",
+            (reason, stamp, task_id),
+        )
+        store.audit(
+            actor=actor,
+            action="round:skip",
+            entity="patient",
+            entity_id=str(task["patient_code"]),
+            detail=f"task={task_id} reason={reason}",
             now=now,
         )
     return get_care_task(store, task_id)

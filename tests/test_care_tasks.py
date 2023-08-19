@@ -9,6 +9,7 @@ from rookery.care_tasks import (
     get_care_task,
     list_care_tasks,
     overdue_care_tasks,
+    skip_care_task,
 )
 from rookery.errors import (
     ConflictError,
@@ -100,3 +101,16 @@ def test_complete_medication_requires_qualification(store: Store) -> None:
     feeding = complete_care_task(store, actor="ada", task_id=1, completed_by_slug="ken-keeper")
     assert feeding.status == "done"
     assert feeding.dose_milli_mg is None
+
+
+def test_skip_task_requires_reason_and_pending_state(store: Store) -> None:
+    seed_active_care_plan(store)
+    generate(store)
+    with pytest.raises(InvalidInputError):
+        skip_care_task(store, actor="ada", task_id=1, reason=" ")
+    skipped = skip_care_task(store, actor="ada", task_id=1, reason="Refused food")
+    assert (skipped.status, skipped.skip_reason) == ("skipped", "Refused food")
+    with pytest.raises(StateTransitionError):
+        skip_care_task(store, actor="ada", task_id=1, reason="Again")
+    with pytest.raises(NotFoundError):
+        skip_care_task(store, actor="ada", task_id=99, reason="Ghost")
