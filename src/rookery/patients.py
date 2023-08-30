@@ -215,6 +215,22 @@ def require_patient_id(store: Store, code: str) -> int:
     return int(row["id"])
 
 
+def require_open_patient(conn: sqlite3.Connection, code: str) -> sqlite3.Row:
+    """Patient row inside a write transaction, refusing terminal records.
+
+    One home for the closed-record rule every clinical write shares, so
+    examinations, weights, and care plans refuse identically.
+    """
+    row: sqlite3.Row | None = conn.execute(
+        "SELECT id, status, admitted_at FROM patients WHERE code = ?", (code,)
+    ).fetchone()
+    if row is None:
+        raise NotFoundError(f"no such patient: {code}")
+    if str(row["status"]) in TERMINAL_STATUSES:
+        raise StateTransitionError(f"patient {code} is {row['status']}; the record is closed")
+    return row
+
+
 def list_patients(
     store: Store,
     *,
