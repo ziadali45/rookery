@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.render import emit, emit_rows
+from rookery.render import emit_record, emit_records
 from rookery.species import (
     DIET_CLASSES,
     HABITATS,
@@ -58,30 +58,20 @@ def run(store: Store, args: argparse.Namespace) -> int:
             solitary=args.solitary,
             release_min_weight_g=args.release_min_weight_g,
         )
-        emit(
-            species.to_dict(),
-            as_json=args.json,
-            text=f"added species {species.slug} ({species.name})",
+        return emit_record(
+            species, as_json=args.json, text=f"added species {species.slug} ({species.name})"
         )
-        return 0
     if args.species_command == "list":
-        rows = [
-            species.to_dict()
-            for species in list_species(
-                store, habitat=args.habitat, include_archived=args.include_archived
-            )
-        ]
-        emit_rows(
-            rows,
+        return emit_records(
+            list_species(store, habitat=args.habitat, include_archived=args.include_archived),
             as_json=args.json,
             columns=["slug", "name", "diet_class", "habitat", "size_class", "protected"],
             empty_text="no species yet",
         )
-        return 0 if rows else 1
     if args.species_command == "show":
         species = get_species(store, args.slug)
-        emit(
-            species.to_dict(),
+        return emit_record(
+            species,
             as_json=args.json,
             text=(
                 f"{species.name} ({species.slug})\n"
@@ -91,7 +81,5 @@ def run(store: Store, args: argparse.Namespace) -> int:
                 f"  solitary: {'yes' if species.solitary else 'no'}"
             ),
         )
-        return 0
     species = archive_species(store, actor=args.actor, slug=args.slug)
-    emit(species.to_dict(), as_json=args.json, text=f"archived species {species.slug}")
-    return 0
+    return emit_record(species, as_json=args.json, text=f"archived species {species.slug}")
