@@ -10,11 +10,11 @@ new patient.
 
 from __future__ import annotations
 
-import sqlite3
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import ConflictError, NotFoundError, StateTransitionError
+from rookery.records import row_record
 from rookery.species import HABITATS, SIZE_CLASS_UNITS, Species
 from rookery.store import Store
 from rookery.validation import (
@@ -65,20 +65,6 @@ class Enclosure:
         return SIZE_CLASS_UNITS[species.size_class] <= self.capacity_units
 
 
-def _from_row(row: sqlite3.Row) -> Enclosure:
-    return Enclosure(
-        id=int(row["id"]),
-        slug=str(row["slug"]),
-        name=str(row["name"]),
-        habitat=str(row["habitat"]),
-        capacity_units=int(row["capacity_units"]),
-        status=str(row["status"]),
-        location=str(row["location"]),
-        created_at=str(row["created_at"]),
-        updated_at=str(row["updated_at"]),
-    )
-
-
 def create_enclosure(
     store: Store,
     *,
@@ -113,7 +99,7 @@ def get_enclosure(store: Store, slug: str) -> Enclosure:
     row = store.connection.execute("SELECT * FROM enclosures WHERE slug = ?", (slug,)).fetchone()
     if row is None:
         raise NotFoundError(f"no such enclosure: {slug}")
-    return _from_row(row)
+    return row_record(Enclosure, row)
 
 
 def list_enclosures(
@@ -130,7 +116,7 @@ def list_enclosures(
         " ORDER BY name, id",
         (habitat, habitat, status, status),
     ).fetchall()
-    return [_from_row(row) for row in rows]
+    return [row_record(Enclosure, row) for row in rows]
 
 
 def change_enclosure_status(
