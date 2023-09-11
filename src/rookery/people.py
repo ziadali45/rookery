@@ -10,11 +10,11 @@ qualification history) but cannot be granted new qualifications.
 
 from __future__ import annotations
 
-import sqlite3
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timezone
 
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StateTransitionError
+from rookery.records import row_record
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -75,31 +75,6 @@ class Qualification:
         return asdict(self)
 
 
-def _person_from_row(row: sqlite3.Row) -> Person:
-    return Person(
-        id=int(row["id"]),
-        slug=str(row["slug"]),
-        name=str(row["name"]),
-        email=str(row["email"]),
-        role=str(row["role"]),
-        status=str(row["status"]),
-        joined_on=str(row["joined_on"]),
-        created_at=str(row["created_at"]),
-        updated_at=str(row["updated_at"]),
-    )
-
-
-def _qualification_from_row(row: sqlite3.Row) -> Qualification:
-    return Qualification(
-        id=int(row["id"]),
-        person_slug=str(row["person_slug"]),
-        kind=str(row["kind"]),
-        issued_on=str(row["issued_on"]),
-        expires_on=str(row["expires_on"]),
-        created_at=str(row["created_at"]),
-    )
-
-
 def add_person(
     store: Store,
     *,
@@ -146,7 +121,7 @@ def get_person(store: Store, slug: str) -> Person:
     row = store.connection.execute("SELECT * FROM people WHERE slug = ?", (slug,)).fetchone()
     if row is None:
         raise NotFoundError(f"no such person: {slug}")
-    return _person_from_row(row)
+    return row_record(Person, row)
 
 
 def list_people(
@@ -163,7 +138,7 @@ def list_people(
         " ORDER BY name, id",
         (role, role, status, status),
     ).fetchall()
-    return [_person_from_row(row) for row in rows]
+    return [row_record(Person, row) for row in rows]
 
 
 def change_person_status(
@@ -251,7 +226,7 @@ def grant_qualification(
         " JOIN people ON people.id = qualifications.person_id WHERE qualifications.id = ?",
         (qualification_id,),
     ).fetchone()
-    return _qualification_from_row(row)
+    return row_record(Qualification, row)
 
 
 def list_qualifications(store: Store, person_slug: str) -> list[Qualification]:
@@ -262,7 +237,7 @@ def list_qualifications(store: Store, person_slug: str) -> list[Qualification]:
         " WHERE people.slug = ? ORDER BY qualifications.kind, qualifications.issued_on",
         (person_slug,),
     ).fetchall()
-    return [_qualification_from_row(row) for row in rows]
+    return [row_record(Qualification, row) for row in rows]
 
 
 def is_qualified_on(store: Store, person_slug: str, kind: str, day: date) -> bool:
