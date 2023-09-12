@@ -281,6 +281,41 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX stock_items_kind_idx ON stock_items (kind, slug);
         """,
     ),
+    (
+        13,
+        """
+        CREATE TABLE stock_batches (
+            id INTEGER PRIMARY KEY,
+            item_id INTEGER NOT NULL REFERENCES stock_items (id),
+            lot_code TEXT NOT NULL,
+            quantity_milli INTEGER NOT NULL CHECK (quantity_milli > 0),
+            received_on TEXT NOT NULL,
+            expiry_on TEXT NOT NULL CHECK (expiry_on > received_on),
+            unit_cost_cents INTEGER NOT NULL CHECK (unit_cost_cents >= 0),
+            supplier TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            UNIQUE (item_id, lot_code)
+        );
+        CREATE INDEX stock_batches_item_idx
+            ON stock_batches (item_id, expiry_on, received_on, id);
+        CREATE TABLE stock_movements (
+            id INTEGER PRIMARY KEY,
+            batch_id INTEGER NOT NULL REFERENCES stock_batches (id),
+            kind TEXT NOT NULL
+                CHECK (kind IN ('receive', 'issue', 'waste', 'adjust')),
+            delta_milli INTEGER NOT NULL CHECK (delta_milli != 0),
+            reason TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL,
+            patient_id INTEGER REFERENCES patients (id),
+            occurred_on TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX stock_movements_batch_idx
+            ON stock_movements (batch_id, occurred_on, id);
+        CREATE INDEX stock_movements_patient_idx
+            ON stock_movements (patient_id, occurred_on, id);
+        """,
+    ),
 )
 
 _SORTABLE_COLUMNS = frozenset({"id", "created_at", "name", "slug"})
