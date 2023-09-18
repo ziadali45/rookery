@@ -6,7 +6,7 @@ import argparse
 
 from rookery.coverage import coverage_report
 from rookery.people import ROLES
-from rookery.render import emit, emit_rows
+from rookery.render import emit_record, emit_records
 from rookery.shifts import SHIFT_STATUSES, cancel_shift, list_shifts, schedule_shift
 from rookery.store import Store
 from rookery.validation import parse_timestamp
@@ -44,19 +44,14 @@ def run(store: Store, args: argparse.Namespace) -> int:
             starts_at=parse_timestamp(args.starts_at, field="starts_at"),
             ends_at=parse_timestamp(args.ends_at, field="ends_at"),
         )
-        emit(
-            shift.to_dict(),
-            as_json=args.json,
-            text=(
-                f"scheduled shift {shift.id} for {shift.person_slug}"
-                f" ({shift.role}) {shift.starts_at} to {shift.ends_at}"
-            ),
+        text = (
+            f"scheduled shift {shift.id} for {shift.person_slug}"
+            f" ({shift.role}) {shift.starts_at} to {shift.ends_at}"
         )
-        return 0
+        return emit_record(shift, as_json=args.json, text=text)
     if args.shift_command == "cancel":
         shift = cancel_shift(store, actor=args.actor, shift_id=args.shift_id, reason=args.reason)
-        emit(shift.to_dict(), as_json=args.json, text=f"cancelled shift {shift.id}")
-        return 0
+        return emit_record(shift, as_json=args.json, text=f"cancelled shift {shift.id}")
     if args.shift_command == "coverage":
         report = coverage_report(
             store,
@@ -64,27 +59,17 @@ def run(store: Store, args: argparse.Namespace) -> int:
             ends_at=parse_timestamp(args.ends_at, field="ends_at"),
         )
         missing = ", ".join(report.understaffed_roles) or "none"
-        emit(
-            report.to_dict(),
-            as_json=args.json,
-            text=(
-                f"keepers {report.keepers}/{report.required_keepers},"
-                f" clinicians {report.clinicians}/{report.required_clinicians},"
-                f" coordinators {report.coordinators}/{report.required_coordinators};"
-                f" understaffed: {missing}"
-            ),
+        text = (
+            f"keepers {report.keepers}/{report.required_keepers},"
+            f" clinicians {report.clinicians}/{report.required_clinicians},"
+            f" coordinators {report.coordinators}/{report.required_coordinators};"
+            f" understaffed: {missing}"
         )
+        emit_record(report, as_json=args.json, text=text)
         return 1 if report.is_understaffed else 0
-    rows = [
-        shift.to_dict()
-        for shift in list_shifts(
-            store, person_slug=args.person, on_date=args.date, status=args.status
-        )
-    ]
-    emit_rows(
-        rows,
+    return emit_records(
+        list_shifts(store, person_slug=args.person, on_date=args.date, status=args.status),
         as_json=args.json,
         columns=["id", "person_slug", "role", "starts_at", "ends_at", "status"],
         empty_text="no shifts yet",
     )
-    return 0 if rows else 1

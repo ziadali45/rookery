@@ -12,7 +12,7 @@ from rookery.enclosures import (
     list_enclosures,
 )
 from rookery.occupancy import list_occupancy, occupancy_for
-from rookery.render import emit, emit_rows
+from rookery.render import emit_record, emit_records
 from rookery.species import HABITATS
 from rookery.store import Store
 
@@ -56,51 +56,33 @@ def run(store: Store, args: argparse.Namespace) -> int:
             capacity_units=args.capacity_units,
             location=args.location,
         )
-        emit(
-            enclosure.to_dict(),
-            as_json=args.json,
-            text=f"added enclosure {enclosure.slug} ({enclosure.name})",
-        )
-        return 0
+        text = f"added enclosure {enclosure.slug} ({enclosure.name})"
+        return emit_record(enclosure, as_json=args.json, text=text)
     if args.enclosure_command == "list":
-        rows = [
-            enclosure.to_dict()
-            for enclosure in list_enclosures(store, habitat=args.habitat, status=args.status)
-        ]
-        emit_rows(
-            rows,
+        return emit_records(
+            list_enclosures(store, habitat=args.habitat, status=args.status),
             as_json=args.json,
             columns=["slug", "name", "habitat", "capacity_units", "status"],
             empty_text="no enclosures yet",
         )
-        return 0 if rows else 1
     if args.enclosure_command == "show":
         enclosure = get_enclosure(store, args.slug)
-        emit(
-            enclosure.to_dict(),
-            as_json=args.json,
-            text=(
-                f"{enclosure.name} ({enclosure.slug})\n"
-                f"  habitat: {enclosure.habitat}  capacity: {enclosure.capacity_units} units\n"
-                f"  status: {enclosure.status}"
-            ),
+        text = (
+            f"{enclosure.name} ({enclosure.slug})\n"
+            f"  habitat: {enclosure.habitat}  capacity: {enclosure.capacity_units} units\n"
+            f"  status: {enclosure.status}"
         )
-        return 0
+        return emit_record(enclosure, as_json=args.json, text=text)
     if args.enclosure_command == "occupancy":
         if args.slug is not None:
             entry = occupancy_for(store, args.slug)
-            emit(
-                entry.to_dict(),
-                as_json=args.json,
-                text=(
-                    f"{entry.enclosure_slug}: {entry.occupied_units}/"
-                    f"{entry.capacity_units} units, {entry.patient_count} patient(s)"
-                ),
+            text = (
+                f"{entry.enclosure_slug}: {entry.occupied_units}/"
+                f"{entry.capacity_units} units, {entry.patient_count} patient(s)"
             )
-            return 0
-        rows = [entry.to_dict() for entry in list_occupancy(store)]
-        emit_rows(
-            rows,
+            return emit_record(entry, as_json=args.json, text=text)
+        return emit_records(
+            list_occupancy(store),
             as_json=args.json,
             columns=[
                 "enclosure_slug",
@@ -112,11 +94,6 @@ def run(store: Store, args: argparse.Namespace) -> int:
             ],
             empty_text="no enclosures yet",
         )
-        return 0 if rows else 1
     enclosure = change_enclosure_status(store, actor=args.actor, slug=args.slug, new_status=args.to)
-    emit(
-        enclosure.to_dict(),
-        as_json=args.json,
-        text=f"enclosure {enclosure.slug} is now {enclosure.status}",
-    )
-    return 0
+    text = f"enclosure {enclosure.slug} is now {enclosure.status}"
+    return emit_record(enclosure, as_json=args.json, text=text)
