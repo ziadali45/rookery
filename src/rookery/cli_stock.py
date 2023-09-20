@@ -7,6 +7,13 @@ import argparse
 from rookery.render import emit_record, emit_records
 from rookery.stock_batches import list_batches, receive_batch
 from rookery.stock_items import STOCK_KINDS, STOCK_UNITS, create_stock_item, list_stock_items
+from rookery.stock_movements import (
+    MOVEMENT_KINDS,
+    adjust_stock,
+    issue_stock,
+    list_movements,
+    waste_stock,
+)
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -40,6 +47,31 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     batch_list = batch_commands.add_parser("list", help="list batches, soonest expiry first")
     batch_list.add_argument("--item", default=None)
 
+    issue = stock_commands.add_parser("issue", help="issue stock FEFO, never partial")
+    issue.add_argument("--actor", required=True)
+    issue.add_argument("--item", required=True)
+    issue.add_argument("--quantity-milli", required=True, type=int)
+    issue.add_argument("--on", required=True, help="issue date YYYY-MM-DD")
+    issue.add_argument("--patient", default=None)
+    issue.add_argument("--reason", default="")
+    waste = stock_commands.add_parser("waste", help="dispose of batch stock with a reason")
+    waste.add_argument("batch_id", type=int)
+    waste.add_argument("--actor", required=True)
+    waste.add_argument("--quantity-milli", required=True, type=int)
+    waste.add_argument("--reason", required=True)
+    waste.add_argument("--on", required=True, help="waste date YYYY-MM-DD")
+    adjust = stock_commands.add_parser("adjust", help="correct a batch balance by a signed delta")
+    adjust.add_argument("batch_id", type=int)
+    adjust.add_argument("--actor", required=True)
+    adjust.add_argument("--delta-milli", required=True, type=int)
+    adjust.add_argument("--reason", required=True)
+    adjust.add_argument("--on", required=True, help="adjustment date YYYY-MM-DD")
+    movements = stock_commands.add_parser("movements", help="list append-only stock movements")
+    movements.add_argument("--item", default=None)
+    movements.add_argument("--batch-id", type=int, default=None)
+    movements.add_argument("--kind", choices=MOVEMENT_KINDS, default=None)
+    movements.add_argument("--limit", type=int, default=100)
+
 
 def run(store: Store, args: argparse.Namespace) -> int:
     if args.stock_command == "item":
@@ -60,6 +92,50 @@ def run(store: Store, args: argparse.Namespace) -> int:
             as_json=args.json,
             columns=["slug", "name", "kind", "unit", "reorder_threshold_milli"],
             empty_text="no stock items yet",
+        )
+    if args.stock_command == "issue":
+        result = issue_stock(
+            store,
+            actor=args.actor,
+            item_slug=args.item,
+            quantity_milli=args.quantity_milli,
+            occurred_on=parse_date(args.on, field="on"),
+            patient_code=args.patient,
+            reason=args.reason,
+        )
+        lots = ", ".join(f"{a.lot_code}:{a.quantity_milli}" for a in result.allocations)
+        text = f"issued {result.quantity_milli} milli-units of {result.item_slug} ({lots})"
+        return emit_record(result, as_json=args.json, text=text)
+    if args.stock_command in ("waste", "adjust"):
+        on = parse_date(args.on, field="on")
+        if args.stock_command == "waste":
+            movement = waste_stock(
+                store,
+                actor=args.actor,
+                batch_id=args.batch_id,
+                quantity_milli=args.quantity_milli,
+                reason=args.reason,
+                occurred_on=on,
+            )
+        else:
+            movement = adjust_stock(
+                store,
+                actor=args.actor,
+                batch_id=args.batch_id,
+                delta_milli=args.delta_milli,
+                reason=args.reason,
+                occurred_on=on,
+            )
+        text = f"{movement.kind} {movement.delta_milli} milli-units on lot {movement.lot_code}"
+        return emit_record(movement, as_json=args.json, text=text)
+    if args.stock_command == "movements":
+        return emit_records(
+            list_movements(
+                store, item_slug=args.item, batch_id=args.batch_id, kind=args.kind, limit=args.limit
+            ),
+            as_json=args.json,
+            columns=["id", "item_slug", "lot_code", "kind", "delta_milli", "occurred_on"],
+            empty_text="no stock movements yet",
         )
     if args.batch_command == "receive":
         batch = receive_batch(
