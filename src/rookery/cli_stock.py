@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date
 
 from rookery.render import emit_record, emit_records
 from rookery.stock_batches import list_batches, receive_batch
@@ -14,6 +15,7 @@ from rookery.stock_movements import (
     list_movements,
     waste_stock,
 )
+from rookery.stock_reports import expiry_report, item_balances, low_stock, stock_valuation
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -71,6 +73,16 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     movements.add_argument("--batch-id", type=int, default=None)
     movements.add_argument("--kind", choices=MOVEMENT_KINDS, default=None)
     movements.add_argument("--limit", type=int, default=100)
+    for name, help_text in (
+        ("balance", "balance per item, usable vs expired"),
+        ("low", "items at or below their reorder threshold"),
+        ("value", "stock value in cents, usable vs expired"),
+    ):
+        report = stock_commands.add_parser(name, help=help_text)
+        report.add_argument("--as-of", default=None, help="YYYY-MM-DD; default today")
+    expiry = stock_commands.add_parser("expiry", help="expired and expiring batches")
+    expiry.add_argument("--as-of", default=None, help="YYYY-MM-DD; default today")
+    expiry.add_argument("--within-days", type=int, default=30)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -137,6 +149,44 @@ def run(store: Store, args: argparse.Namespace) -> int:
             columns=["id", "item_slug", "lot_code", "kind", "delta_milli", "occurred_on"],
             empty_text="no stock movements yet",
         )
+    if args.stock_command in ("balance", "low", "expiry", "value"):
+        as_of = parse_date(args.as_of, field="as_of") if args.as_of else date.today()
+        if args.stock_command == "value":
+            value = stock_valuation(store, as_of=as_of)
+            text = (
+                f"usable {value.usable_value_cents} cents, expired"
+                f" {value.expired_value_cents} cents, total {value.total_value_cents} cents"
+            )
+            emit_record(value, as_json=args.json, text=text)
+            return 0 if value.items else 1
+        if args.stock_command == "expiry":
+            code = emit_records(
+                expiry_report(store, as_of=as_of, within_days=args.within_days),
+                as_json=args.json,
+                columns=["item_slug", "lot_code", "balance_milli", "expiry_on", "status"],
+                empty_text="nothing expired or expiring soon",
+            )
+            return 1 - code  # findings are the negative answer
+        rows = (
+            item_balances(store, as_of=as_of)
+            if args.stock_command == "balance"
+            else low_stock(store, as_of=as_of)
+        )
+        code = emit_records(
+            rows,
+            as_json=args.json,
+            columns=[
+                "item_slug",
+                "unit",
+                "usable_milli",
+                "expired_milli",
+                "reorder_threshold_milli",
+            ],
+            empty_text="no stock items yet"
+            if args.stock_command == "balance"
+            else "nothing below its reorder threshold",
+        )
+        return code if args.stock_command == "balance" else 1 - code
     if args.batch_command == "receive":
         batch = receive_batch(
             store,
