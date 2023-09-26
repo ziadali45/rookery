@@ -15,7 +15,7 @@ from rookery.care_plans import (
 from rookery.errors import InvalidInputError
 from rookery.examinations import PROGNOSES, list_examinations, record_examination
 from rookery.medications import MedicationInstruction
-from rookery.render import emit, emit_rows
+from rookery.render import emit_record, emit_records
 from rookery.store import Store
 from rookery.validation import parse_date, parse_timestamp
 
@@ -101,23 +101,17 @@ def _run_exam(store: Store, args: argparse.Namespace) -> int:
             hydration_percent=args.hydration_percent,
             temperature_milli_c=args.temperature_milli_c,
         )
-        emit(
-            examination.to_dict(),
-            as_json=args.json,
-            text=(
-                f"recorded examination {examination.id} for {examination.patient_code}"
-                f" by {examination.examiner_slug} (prognosis {examination.prognosis})"
-            ),
+        text = (
+            f"recorded examination {examination.id} for {examination.patient_code}"
+            f" by {examination.examiner_slug} (prognosis {examination.prognosis})"
         )
-        return 0
-    rows = [item.to_dict() for item in list_examinations(store, args.patient)]
-    emit_rows(
-        rows,
+        return emit_record(examination, as_json=args.json, text=text)
+    return emit_records(
+        list_examinations(store, args.patient),
         as_json=args.json,
         columns=["id", "examined_at", "examiner_slug", "prognosis", "body_condition"],
         empty_text="no examinations yet",
     )
-    return 0 if rows else 1
 
 
 def _run_care_plan(store: Store, args: argparse.Namespace) -> int:
@@ -132,60 +126,37 @@ def _run_care_plan(store: Store, args: argparse.Namespace) -> int:
             feeding_instructions=args.feeding,
             medications=[_parse_medication(text) for text in args.medication],
         )
-        emit(
-            plan.to_dict(),
-            as_json=args.json,
-            text=f"created care plan {plan.id} for {plan.patient_code} ({plan.status})",
-        )
-        return 0
+        text = f"created care plan {plan.id} for {plan.patient_code} ({plan.status})"
+        return emit_record(plan, as_json=args.json, text=text)
     if args.care_plan_command == "list":
-        rows = [plan.to_dict() for plan in list_care_plans(store, args.patient, status=args.status)]
-        emit_rows(
-            rows,
+        return emit_records(
+            list_care_plans(store, args.patient, status=args.status),
             as_json=args.json,
             columns=["id", "status", "starts_on", "ends_on", "created_by_slug"],
             empty_text="no care plans yet",
         )
-        return 0 if rows else 1
     if args.care_plan_command == "show":
         plan = get_care_plan(store, args.plan_id)
-        emit(
-            plan.to_dict(),
-            as_json=args.json,
-            text=(
-                f"care plan {plan.id} for {plan.patient_code} ({plan.status})\n"
-                f"  {plan.starts_on} to {plan.ends_on} by {plan.created_by_slug}\n"
-                f"  medications: {len(plan.medications)}"
-            ),
+        text = (
+            f"care plan {plan.id} for {plan.patient_code} ({plan.status})\n"
+            f"  {plan.starts_on} to {plan.ends_on} by {plan.created_by_slug}\n"
+            f"  medications: {len(plan.medications)}"
         )
-        return 0
+        return emit_record(plan, as_json=args.json, text=text)
     if args.care_plan_command == "dose":
-        rows = [dose.to_dict() for dose in plan_doses(store, args.plan_id)]
-        emit_rows(
-            rows,
+        return emit_records(
+            plan_doses(store, args.plan_id),
             as_json=args.json,
-            columns=[
-                "medication_name",
-                "weight_g",
-                "dose_milli_mg",
-                "frequency_hours",
-                "route",
-            ],
+            columns=["medication_name", "weight_g", "dose_milli_mg", "frequency_hours", "route"],
             empty_text="no medications in this plan",
         )
-        return 0 if rows else 1
     target = {
         "activate": "active",
         "complete": "completed",
         "cancel": "cancelled",
     }[args.care_plan_command]
     plan = transition_care_plan(store, actor=args.actor, plan_id=args.plan_id, new_status=target)
-    emit(
-        plan.to_dict(),
-        as_json=args.json,
-        text=f"care plan {plan.id} is now {plan.status}",
-    )
-    return 0
+    return emit_record(plan, as_json=args.json, text=f"care plan {plan.id} is now {plan.status}")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
