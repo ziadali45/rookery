@@ -10,11 +10,11 @@ movement, and the audit entry in one transaction.
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import date, datetime, timezone
 
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError
-from rookery.records import row_record
+from rookery.records import DictRecord, row_record
 from rookery.stock_items import require_stock_item_id
 from rookery.store import Store
 from rookery.validation import (
@@ -38,7 +38,7 @@ _GROUP = " GROUP BY stock_batches.id"
 
 
 @dataclass(frozen=True)
-class StockBatch:
+class StockBatch(DictRecord):
     id: int
     item_id: int
     item_slug: str
@@ -50,9 +50,6 @@ class StockBatch:
     unit_cost_cents: int
     supplier: str
     created_at: str
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
 
     def is_expired_on(self, day: date) -> bool:
         """Expired once the expiry date has passed; that day still counts."""

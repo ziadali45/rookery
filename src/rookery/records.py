@@ -11,10 +11,17 @@ from __future__ import annotations
 
 import sqlite3
 import types
-from dataclasses import fields, is_dataclass
+from dataclasses import asdict, fields, is_dataclass
 from typing import TypeVar, Union, get_args, get_origin, get_type_hints
 
 T = TypeVar("T")
+
+
+class DictRecord:
+    """Base for frozen dataclass records rendered as plain dicts."""
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)  # type: ignore[call-overload,no-any-return]
 
 
 def _convert(value: object, annotation: object) -> object:

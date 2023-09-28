@@ -3,11 +3,11 @@ from dataclasses import dataclass
 
 import pytest
 
-from rookery.records import row_record
+from rookery.records import DictRecord, row_record
 
 
 @dataclass(frozen=True)
-class _Stub:
+class _Stub(DictRecord):
     id: int
     slug: str
     protected: bool
@@ -38,6 +38,16 @@ def test_row_record_keeps_optional_values() -> None:
     assert record.protected is False
     assert record.weight_g is None
     assert record.archived_at == "2026-12-28T00:00:00Z"
+
+
+def test_dict_record_renders_fields() -> None:
+    assert _Stub(7, "red-kite", True, 1200, None).to_dict() == {
+        "id": 7,
+        "slug": "red-kite",
+        "protected": True,
+        "weight_g": 1200,
+        "archived_at": None,
+    }
 
 
 def test_row_record_refuses_non_dataclass() -> None:

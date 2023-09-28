@@ -8,11 +8,11 @@ so partial issues never need floating point.
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import ConflictError, NotFoundError
-from rookery.records import row_record
+from rookery.records import DictRecord, row_record
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -28,7 +28,7 @@ STOCK_UNITS = ("gram", "millilitre", "tablet", "item")
 
 
 @dataclass(frozen=True)
-class StockItem:
+class StockItem(DictRecord):
     id: int
     slug: str
     name: str
@@ -37,9 +37,6 @@ class StockItem:
     reorder_threshold_milli: int
     created_at: str
     updated_at: str
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
 
 
 def create_stock_item(
