@@ -12,12 +12,12 @@ kept here.
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import ConflictError, NotFoundError, StateTransitionError
 from rookery.housing import validate_housing
-from rookery.records import row_record
+from rookery.records import DictRecord, row_record
 from rookery.species import get_species
 from rookery.store import Store
 from rookery.validation import (
@@ -54,7 +54,7 @@ _ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
 
 
 @dataclass(frozen=True)
-class Patient:
+class Patient(DictRecord):
     id: int
     code: str
     species_slug: str
@@ -78,9 +78,6 @@ class Patient:
 
     def allowed_transitions(self) -> tuple[str, ...]:
         return tuple(sorted(_ALLOWED_TRANSITIONS[self.status]))
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
 
 
 _SELECT = (
