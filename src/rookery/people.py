@@ -10,11 +10,11 @@ qualification history) but cannot be granted new qualifications.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import date, datetime, timezone
 
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StateTransitionError
-from rookery.records import row_record
+from rookery.records import DictRecord, row_record
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -43,7 +43,7 @@ _ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
 
 
 @dataclass(frozen=True)
-class Person:
+class Person(DictRecord):
     id: int
     slug: str
     name: str
@@ -54,12 +54,9 @@ class Person:
     created_at: str
     updated_at: str
 
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
-
 
 @dataclass(frozen=True)
-class Qualification:
+class Qualification(DictRecord):
     id: int
     person_slug: str
     kind: str
@@ -70,9 +67,6 @@ class Qualification:
     def is_valid_on(self, day: date) -> bool:
         """Valid on the issue day and the expiry day, not outside them."""
         return date.fromisoformat(self.issued_on) <= day <= date.fromisoformat(self.expires_on)
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
 
 
 def add_person(

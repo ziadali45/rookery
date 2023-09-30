@@ -10,12 +10,12 @@ weighing it was based on.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import InvalidInputError, NotFoundError
 from rookery.patients import require_open_patient, require_patient_id
-from rookery.records import row_record
+from rookery.records import DictRecord, row_record
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -28,7 +28,7 @@ RELEASE_WEIGHT_STATUSES = ("met", "not-met", "unknown")
 
 
 @dataclass(frozen=True)
-class WeightRecord:
+class WeightRecord(DictRecord):
     id: int
     patient_code: str
     weight_g: int
@@ -37,12 +37,9 @@ class WeightRecord:
     note: str
     created_at: str
 
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
-
 
 @dataclass(frozen=True)
-class WeightSummary:
+class WeightSummary(DictRecord):
     patient_code: str
     admission_weight_g: int | None
     current_weight_g: int | None
@@ -54,9 +51,6 @@ class WeightSummary:
     record_count: int
     release_min_weight_g: int | None
     release_weight_status: str
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
 
 
 def _basis_points(change_g: int, base_g: int) -> int:
