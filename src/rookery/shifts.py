@@ -10,8 +10,7 @@ people alike, so the limit is a rule, not a guideline.
 
 from __future__ import annotations
 
-import sqlite3
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from rookery.errors import (
@@ -21,6 +20,7 @@ from rookery.errors import (
     StateTransitionError,
 )
 from rookery.people import ROLES
+from rookery.records import DictRecord, row_record
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -35,7 +35,7 @@ MAX_SHIFT_LENGTH = timedelta(hours=16)
 
 
 @dataclass(frozen=True)
-class Shift:
+class Shift(DictRecord):
     id: int
     person_slug: str
     role: str
@@ -46,9 +46,6 @@ class Shift:
     created_at: str
     updated_at: str
 
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
-
 
 _SELECT = (
     "SELECT shifts.*, people.slug AS person_slug FROM shifts"
@@ -56,25 +53,11 @@ _SELECT = (
 )
 
 
-def _from_row(row: sqlite3.Row) -> Shift:
-    return Shift(
-        id=int(row["id"]),
-        person_slug=str(row["person_slug"]),
-        role=str(row["role"]),
-        starts_at=str(row["starts_at"]),
-        ends_at=str(row["ends_at"]),
-        status=str(row["status"]),
-        cancel_reason=str(row["cancel_reason"]),
-        created_at=str(row["created_at"]),
-        updated_at=str(row["updated_at"]),
-    )
-
-
 def get_shift(store: Store, shift_id: int) -> Shift:
     row = store.connection.execute(f"{_SELECT} WHERE shifts.id = ?", (shift_id,)).fetchone()
     if row is None:
         raise NotFoundError(f"no such shift: {shift_id}")
-    return _from_row(row)
+    return row_record(Shift, row)
 
 
 def schedule_shift(
@@ -155,7 +138,7 @@ def list_shifts(
         " ORDER BY shifts.starts_at, shifts.id",
         (person_slug, person_slug, on_date, on_date, status, status),
     ).fetchall()
-    return [_from_row(row) for row in rows]
+    return [row_record(Shift, row) for row in rows]
 
 
 def cancel_shift(

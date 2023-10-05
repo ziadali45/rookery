@@ -14,7 +14,7 @@ from rookery.patients import (
     list_patients,
     transition_patient,
 )
-from rookery.render import emit, emit_rows
+from rookery.render import emit, emit_record, emit_records
 from rookery.store import Store
 from rookery.validation import parse_timestamp
 from rookery.weights import list_weights, record_weight, weight_summary
@@ -107,73 +107,43 @@ def run(store: Store, args: argparse.Namespace) -> int:
                 else None
             ),
         )
-        emit(
-            patient.to_dict(),
-            as_json=args.json,
-            text=f"admitted patient {patient.code} ({patient.name}, {patient.species_slug})",
-        )
-        return 0
+        text = f"admitted patient {patient.code} ({patient.name}, {patient.species_slug})"
+        return emit_record(patient, as_json=args.json, text=text)
     if args.patient_command == "list":
-        rows = [
-            patient.to_dict()
-            for patient in list_patients(
-                store,
-                status=args.status,
-                species_slug=args.species,
-                enclosure_slug=args.enclosure,
-            )
-        ]
-        emit_rows(
-            rows,
+        return emit_records(
+            list_patients(
+                store, status=args.status, species_slug=args.species, enclosure_slug=args.enclosure
+            ),
             as_json=args.json,
             columns=["code", "name", "species_slug", "status", "enclosure_slug"],
             empty_text="no patients yet",
         )
-        return 0 if rows else 1
     if args.patient_command == "show":
         patient = get_patient(store, args.code)
-        emit(
-            patient.to_dict(),
-            as_json=args.json,
-            text=(
-                f"{patient.name} ({patient.code})\n"
-                f"  species: {patient.species_slug}  status: {patient.status}\n"
-                f"  quarantined: {'yes' if patient.quarantined else 'no'}"
-                f"  enclosure: {patient.enclosure_slug or '-'}\n"
-                f"  admitted: {patient.admitted_at}"
-            ),
+        text = (
+            f"{patient.name} ({patient.code})\n"
+            f"  species: {patient.species_slug}  status: {patient.status}\n"
+            f"  quarantined: {'yes' if patient.quarantined else 'no'}"
+            f"  enclosure: {patient.enclosure_slug or '-'}\n"
+            f"  admitted: {patient.admitted_at}"
         )
-        return 0
+        return emit_record(patient, as_json=args.json, text=text)
     if args.patient_command in ("house", "move"):
         assign = house_patient if args.patient_command == "house" else move_patient
         state = assign(store, actor=args.actor, code=args.code, enclosure_slug=args.enclosure)
         patient = get_patient(store, args.code)
-        emit(
-            patient.to_dict(),
-            as_json=args.json,
-            text=f"patient {state.patient_code} housed in {state.enclosure_slug}",
-        )
-        return 0
+        text = f"patient {state.patient_code} housed in {state.enclosure_slug}"
+        return emit_record(patient, as_json=args.json, text=text)
     if args.patient_command == "unhouse":
         state = unhouse_patient(store, actor=args.actor, code=args.code)
         patient = get_patient(store, args.code)
-        emit(
-            patient.to_dict(),
-            as_json=args.json,
-            text=f"patient {state.patient_code} is no longer housed",
-        )
-        return 0
+        text = f"patient {state.patient_code} is no longer housed"
+        return emit_record(patient, as_json=args.json, text=text)
     if args.patient_command == "quarantine":
         state = set_quarantine(store, actor=args.actor, code=args.code, quarantined=args.on)
         patient = get_patient(store, args.code)
-        emit(
-            patient.to_dict(),
-            as_json=args.json,
-            text=(
-                f"patient {state.patient_code} quarantine {'on' if state.quarantined else 'off'}"
-            ),
-        )
-        return 0
+        text = f"patient {state.patient_code} quarantine {'on' if state.quarantined else 'off'}"
+        return emit_record(patient, as_json=args.json, text=text)
     if args.patient_command == "weigh":
         record = record_weight(
             store,
@@ -183,12 +153,8 @@ def run(store: Store, args: argparse.Namespace) -> int:
             recorded_at=parse_timestamp(args.recorded_at, field="recorded_at"),
             note=args.note,
         )
-        emit(
-            record.to_dict(),
-            as_json=args.json,
-            text=f"patient {record.patient_code} weighed {record.weight_g}g",
-        )
-        return 0
+        text = f"patient {record.patient_code} weighed {record.weight_g}g"
+        return emit_record(record, as_json=args.json, text=text)
     if args.patient_command == "weights":
         summary = weight_summary(store, args.code)
         records = [record.to_dict() for record in list_weights(store, args.code)]
@@ -207,9 +173,5 @@ def run(store: Store, args: argparse.Namespace) -> int:
         )
         return 0
     patient = transition_patient(store, actor=args.actor, code=args.code, new_status=args.to)
-    emit(
-        patient.to_dict(),
-        as_json=args.json,
-        text=f"patient {patient.code} is now {patient.status}",
-    )
-    return 0
+    text = f"patient {patient.code} is now {patient.status}"
+    return emit_record(patient, as_json=args.json, text=text)

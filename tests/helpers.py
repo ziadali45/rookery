@@ -16,6 +16,8 @@ from rookery.medications import MedicationInstruction
 from rookery.patients import Patient, admit_patient
 from rookery.people import Person, Qualification, add_person, grant_qualification
 from rookery.species import Species, create_species
+from rookery.stock_batches import StockBatch, receive_batch
+from rookery.stock_items import StockItem, create_stock_item
 from rookery.store import Store
 
 
@@ -291,6 +293,90 @@ def add_shift_cli(db: str, *extra: str) -> int:
         "2026-12-22T08:00:00+00:00",
         "--ends-at",
         "2026-12-22T16:00:00+00:00",
+        *extra,
+    )
+
+
+def make_stock_item(
+    store: Store,
+    *,
+    name: str = "Meloxicam",
+    kind: str = "medicine",
+    unit: str = "millilitre",
+    reorder_threshold_milli: int = 0,
+    actor: str = "ada",
+) -> StockItem:
+    return create_stock_item(
+        store,
+        actor=actor,
+        name=name,
+        kind=kind,
+        unit=unit,
+        reorder_threshold_milli=reorder_threshold_milli,
+    )
+
+
+def receive_stock(
+    store: Store,
+    *,
+    item_slug: str = "meloxicam",
+    lot_code: str = "lot-a",
+    quantity_milli: int = 10_000,
+    received_on: date = date(2026, 12, 1),
+    expiry_on: date = date(2027, 6, 1),
+    unit_cost_cents: int = 250,
+    actor: str = "ada",
+) -> StockBatch:
+    return receive_batch(
+        store,
+        actor=actor,
+        item_slug=item_slug,
+        lot_code=lot_code,
+        quantity_milli=quantity_milli,
+        received_on=received_on,
+        expiry_on=expiry_on,
+        unit_cost_cents=unit_cost_cents,
+    )
+
+
+def add_stock_item_cli(db: str, *extra: str) -> int:
+    return run_cli(
+        db,
+        "stock",
+        "item",
+        "add",
+        "--actor",
+        "ada",
+        "--name",
+        "Meloxicam",
+        "--kind",
+        "medicine",
+        "--unit",
+        "millilitre",
+        *extra,
+    )
+
+
+def receive_batch_cli(db: str, *extra: str) -> int:
+    return run_cli(
+        db,
+        "stock",
+        "batch",
+        "receive",
+        "--actor",
+        "ada",
+        "--item",
+        "meloxicam",
+        "--lot-code",
+        "lot-a",
+        "--quantity-milli",
+        "10000",
+        "--received-on",
+        "2026-12-01",
+        "--expiry-on",
+        "2027-06-01",
+        "--unit-cost-cents",
+        "250",
         *extra,
     )
 

@@ -5,7 +5,13 @@ from pathlib import Path
 import pytest
 
 from rookery.errors import InvalidInputError, StorageError
+from rookery.migrations import MIGRATIONS as MIGRATION_TABLE
 from rookery.store import MIGRATIONS, Store, check_migration_sequence, json_id_list, sort_column
+
+
+def test_migrations_live_in_their_own_module() -> None:
+    assert MIGRATIONS is MIGRATION_TABLE
+    assert [version for version, _sql in MIGRATIONS] == list(range(1, len(MIGRATIONS) + 1))
 
 
 def test_fresh_database_migrates_to_latest(tmp_path: Path) -> None:

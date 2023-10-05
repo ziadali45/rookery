@@ -12,7 +12,7 @@ from rookery.care_tasks import (
     overdue_care_tasks,
     skip_care_task,
 )
-from rookery.render import emit, emit_rows
+from rookery.render import emit_record, emit_records, emit_rows
 from rookery.store import Store
 from rookery.validation import parse_date, parse_timestamp
 
@@ -53,15 +53,11 @@ def run(store: Store, args: argparse.Namespace) -> int:
             from_date=parse_date(args.from_date, field="from_date"),
             to_date=parse_date(args.to_date, field="to_date"),
         )
-        emit(
-            result.to_dict(),
-            as_json=args.json,
-            text=(
-                f"generated {result.created} care tasks for {result.patient_code}"
-                f" ({result.already_existed} already existed)"
-            ),
+        text = (
+            f"generated {result.created} care tasks for {result.patient_code}"
+            f" ({result.already_existed} already existed)"
         )
-        return 0
+        return emit_record(result, as_json=args.json, text=text)
     if args.round_command == "complete":
         task = complete_care_task(
             store,
@@ -71,26 +67,24 @@ def run(store: Store, args: argparse.Namespace) -> int:
             completed_at=parse_timestamp(args.at, field="at") if args.at else None,
         )
         dose = f" dose {task.dose_milli_mg} milli-mg" if task.dose_milli_mg else ""
-        emit(task.to_dict(), as_json=args.json, text=f"completed task {task.id}{dose}")
-        return 0
+        return emit_record(task, as_json=args.json, text=f"completed task {task.id}{dose}")
     if args.round_command == "skip":
         task = skip_care_task(store, actor=args.actor, task_id=args.task_id, reason=args.reason)
-        emit(task.to_dict(), as_json=args.json, text=f"skipped task {task.id}")
-        return 0
+        return emit_record(task, as_json=args.json, text=f"skipped task {task.id}")
     if args.round_command == "overdue":
         now = parse_timestamp(args.now, field="now") if args.now else None
         rows = [task.to_dict() for task in overdue_care_tasks(store, now=now)]
         emit_rows(rows, as_json=args.json, columns=_COLUMNS, empty_text="no overdue tasks")
         # Overdue work is a negative answer, never a quiet success.
         return 1 if rows else 0
-    rows = [
-        task.to_dict()
-        for task in list_care_tasks(
+    return emit_records(
+        list_care_tasks(
             store,
             patient_code=args.patient,
             status=args.status,
             due_on=parse_date(args.date, field="date") if args.date else None,
-        )
-    ]
-    emit_rows(rows, as_json=args.json, columns=_COLUMNS, empty_text="no care tasks yet")
-    return 0 if rows else 1
+        ),
+        as_json=args.json,
+        columns=_COLUMNS,
+        empty_text="no care tasks yet",
+    )

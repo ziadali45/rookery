@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import date, datetime, timezone
 
 from rookery.errors import (
@@ -32,6 +32,7 @@ from rookery.medications import (
     validate_medications,
 )
 from rookery.patients import TERMINAL_STATUSES, require_open_patient, require_patient_id
+from rookery.records import DictRecord
 from rookery.store import Store, json_id_list
 from rookery.validation import format_timestamp, require_actor, require_choice
 from rookery.weights import weight_summary
@@ -48,7 +49,7 @@ _ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
 
 
 @dataclass(frozen=True)
-class CarePlan:
+class CarePlan(DictRecord):
     id: int
     patient_code: str
     created_by_slug: str
@@ -59,9 +60,6 @@ class CarePlan:
     medications: tuple[MedicationItem, ...]
     created_at: str
     updated_at: str
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
 
 
 def _plan_from_rows(plan_row: sqlite3.Row, item_rows: Sequence[sqlite3.Row]) -> CarePlan:

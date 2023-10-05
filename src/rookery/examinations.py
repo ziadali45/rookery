@@ -9,12 +9,12 @@ exact integers end to end.
 
 from __future__ import annotations
 
-import sqlite3
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import InvalidInputError, NotFoundError, PermissionRuleError
 from rookery.patients import require_open_patient, require_patient_id
+from rookery.records import DictRecord, row_record
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -29,7 +29,7 @@ EXAMINER_ROLES = frozenset({"vet", "vet-nurse"})
 
 
 @dataclass(frozen=True)
-class Examination:
+class Examination(DictRecord):
     id: int
     patient_code: str
     examiner_slug: str
@@ -42,9 +42,6 @@ class Examination:
     temperature_milli_c: int | None
     created_at: str
 
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
-
 
 _SELECT = (
     "SELECT examinations.*, patients.code AS patient_code,"
@@ -52,26 +49,6 @@ _SELECT = (
     " JOIN patients ON patients.id = examinations.patient_id"
     " JOIN people ON people.id = examinations.examiner_id"
 )
-
-
-def _from_row(row: sqlite3.Row) -> Examination:
-    return Examination(
-        id=int(row["id"]),
-        patient_code=str(row["patient_code"]),
-        examiner_slug=str(row["examiner_slug"]),
-        examined_at=str(row["examined_at"]),
-        findings=str(row["findings"]),
-        diagnosis=str(row["diagnosis"]),
-        prognosis=str(row["prognosis"]),
-        body_condition=int(row["body_condition"]),
-        hydration_percent=(
-            int(row["hydration_percent"]) if row["hydration_percent"] is not None else None
-        ),
-        temperature_milli_c=(
-            int(row["temperature_milli_c"]) if row["temperature_milli_c"] is not None else None
-        ),
-        created_at=str(row["created_at"]),
-    )
 
 
 def _require_range(value: int, *, field: str, low: int, high: int) -> None:
@@ -153,7 +130,7 @@ def record_examination(
     row = store.connection.execute(
         f"{_SELECT} WHERE examinations.id = ?", (examination_id,)
     ).fetchone()
-    return _from_row(row)
+    return row_record(Examination, row)
 
 
 def list_examinations(store: Store, patient_code: str) -> list[Examination]:
@@ -162,7 +139,7 @@ def list_examinations(store: Store, patient_code: str) -> list[Examination]:
         f"{_SELECT} WHERE patients.code = ? ORDER BY examinations.examined_at, examinations.id",
         (patient_code,),
     ).fetchall()
-    return [_from_row(row) for row in rows]
+    return [row_record(Examination, row) for row in rows]
 
 
 def latest_examination(store: Store, patient_code: str) -> Examination | None:

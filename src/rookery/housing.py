@@ -18,10 +18,11 @@ cannot both win. The rules, in order:
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import ConflictError, NotFoundError, StateTransitionError
+from rookery.records import DictRecord
 from rookery.species import PREDATOR_DIETS, SIZE_CLASS_UNITS
 from rookery.store import Store
 from rookery.validation import format_timestamp, require_actor
@@ -30,13 +31,10 @@ TERMINAL = ("released", "deceased", "transferred")
 
 
 @dataclass(frozen=True)
-class HousingState:
+class HousingState(DictRecord):
     patient_code: str
     enclosure_slug: str | None
     quarantined: bool
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
 
 
 def validate_housing(

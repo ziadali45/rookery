@@ -9,6 +9,13 @@ from __future__ import annotations
 import json
 import sys
 from collections.abc import Mapping, Sequence
+from typing import Protocol
+
+
+class Record(Protocol):
+    """A domain record that can render itself as a plain mapping."""
+
+    def to_dict(self) -> dict[str, object]: ...
 
 
 def emit(payload: Mapping[str, object], *, as_json: bool, text: str) -> None:
@@ -39,6 +46,21 @@ def emit_rows(
     print("  ".join("-" * widths[column] for column in columns))
     for row in rows:
         print("  ".join(_cell(row.get(column)).ljust(widths[column]) for column in columns))
+
+
+def emit_record(record: Record, *, as_json: bool, text: str) -> int:
+    """Emit one record and report success; the common CLI ending."""
+    emit(record.to_dict(), as_json=as_json, text=text)
+    return 0
+
+
+def emit_records(
+    records: Sequence[Record], *, as_json: bool, columns: Sequence[str], empty_text: str
+) -> int:
+    """Emit records as rows; an empty list is a negative answer (1)."""
+    rows = [record.to_dict() for record in records]
+    emit_rows(rows, as_json=as_json, columns=columns, empty_text=empty_text)
+    return 0 if rows else 1
 
 
 def _cell(value: object) -> str:
