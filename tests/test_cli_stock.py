@@ -1,8 +1,13 @@
-import json
-
 import pytest
 
-from helpers import add_stock_item_cli, receive_batch_cli, run_cli, run_cli_json
+from helpers import (
+    add_stock_item_cli,
+    json_out,
+    json_rows,
+    receive_batch_cli,
+    run_cli,
+    run_cli_json,
+)
 
 
 def test_stock_item_and_batch_round_trip(db: str, capsys: pytest.CaptureFixture[str]) -> None:
@@ -14,7 +19,7 @@ def test_stock_item_and_batch_round_trip(db: str, capsys: pytest.CaptureFixture[
     assert run_cli(db, "stock", "item", "list") == 0
     assert "meloxicam" in capsys.readouterr().out
     assert run_cli_json(db, "stock", "batch", "list") == 0
-    rows = json.loads(capsys.readouterr().out)["rows"]
+    rows = json_rows(capsys)
     assert rows[0]["balance_milli"] == 10_000
     assert rows[0]["expiry_on"] == "2027-06-01"
 
@@ -85,7 +90,7 @@ def test_stock_issue_waste_adjust_movements(db: str, capsys: pytest.CaptureFixtu
         "2026-12-10",
     ]
     assert run_cli_json(db, *adjust) == 0
-    assert json.loads(capsys.readouterr().out)["delta_milli"] == -100
+    assert json_out(capsys)["delta_milli"] == -100
     assert run_cli(db, "stock", "movements", "--kind", "issue") == 0
     assert "issue" in capsys.readouterr().out
     assert run_cli(db, "stock", "movements", "--item", "ghost") == 1
@@ -121,7 +126,7 @@ def test_stock_reports_cli(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert receive_batch_cli(db) == 0
     capsys.readouterr()
     assert run_cli_json(db, "stock", "balance", "--as-of", "2026-12-10") == 0
-    assert json.loads(capsys.readouterr().out)["rows"][0]["usable_milli"] == 10_000
+    assert json_rows(capsys)[0]["usable_milli"] == 10_000
     assert run_cli(db, "stock", "low", "--as-of", "2026-12-10") == 1
     assert "meloxicam" in capsys.readouterr().out
     assert run_cli(db, "stock", "expiry", "--as-of", "2027-05-20") == 1

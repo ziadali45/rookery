@@ -7,7 +7,11 @@ call these helpers and state only what differs from the defaults.
 
 from __future__ import annotations
 
+import json
 from datetime import date, datetime, timezone
+from typing import Any
+
+import pytest
 
 from rookery.care_plans import CarePlan, create_care_plan, transition_care_plan
 from rookery.cli import main
@@ -27,6 +31,16 @@ def run_cli(db: str, *args: str) -> int:
 
 def run_cli_json(db: str, *args: str) -> int:
     return main(["--db", db, "--json", *args])
+
+
+def json_out(capsys: pytest.CaptureFixture[str]) -> Any:
+    """Parse the JSON document a CLI command just printed."""
+    return json.loads(capsys.readouterr().out)
+
+
+def json_rows(capsys: pytest.CaptureFixture[str]) -> Any:
+    """Parse the ``rows`` list a JSON list command just printed."""
+    return json_out(capsys)["rows"]
 
 
 def add_species_cli(
