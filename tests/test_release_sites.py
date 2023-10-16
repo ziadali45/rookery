@@ -1,7 +1,12 @@
 import pytest
 
-from rookery.errors import ConflictError, InvalidInputError, NotFoundError
-from rookery.release_sites import create_release_site, get_release_site, list_release_sites
+from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StateTransitionError
+from rookery.release_sites import (
+    create_release_site,
+    get_release_site,
+    list_release_sites,
+    retire_release_site,
+)
 from rookery.store import Store
 
 
@@ -64,3 +69,14 @@ def test_release_site_duplicate_and_missing(store: Store) -> None:
         get_release_site(store, "nowhere")
     with pytest.raises(InvalidInputError, match="habitat"):
         create_release_site(store, actor="ada", name="Odd", habitat="desert")
+
+
+def test_retire_release_site(store: Store) -> None:
+    create_release_site(store, actor="ada", name="Moor Edge", habitat="grassland")
+    retired = retire_release_site(store, actor="ada", slug="moor-edge")
+    assert retired.status == "retired"
+    assert list_release_sites(store, status="active") == []
+    with pytest.raises(StateTransitionError, match="already retired"):
+        retire_release_site(store, actor="ada", slug="moor-edge")
+    with pytest.raises(NotFoundError):
+        retire_release_site(store, actor="ada", slug="nowhere")

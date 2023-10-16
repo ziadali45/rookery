@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from rookery.errors import ConflictError, InvalidInputError, NotFoundError
+from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StateTransitionError
 from rookery.records import DictRecord, row_record
 from rookery.species import HABITATS
 from rookery.store import Store
@@ -113,3 +113,22 @@ def list_release_sites(
         (habitat, habitat, status, status),
     ).fetchall()
     return [row_record(ReleaseSite, row) for row in rows]
+
+
+def retire_release_site(
+    store: Store, *, actor: str, slug: str, now: datetime | None = None
+) -> ReleaseSite:
+    actor = require_actor(actor)
+    stamp = format_timestamp(now if now is not None else datetime.now(timezone.utc))
+    with store.transaction() as conn:
+        row = conn.execute("SELECT status FROM release_sites WHERE slug = ?", (slug,)).fetchone()
+        if row is None:
+            raise NotFoundError(f"no such release site: {slug}")
+        if str(row["status"]) == "retired":
+            raise StateTransitionError(f"release site is already retired: {slug}")
+        conn.execute(
+            "UPDATE release_sites SET status = 'retired', updated_at = ? WHERE slug = ?",
+            (stamp, slug),
+        )
+        store.audit(actor=actor, action="retire", entity="release_site", entity_id=slug, now=now)
+    return get_release_site(store, slug)
