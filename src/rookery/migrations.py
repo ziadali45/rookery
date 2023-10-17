@@ -325,4 +325,37 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX release_sites_habitat_idx ON release_sites (habitat, status);
         """,
     ),
+    (
+        15,
+        """
+        CREATE TABLE release_assessments (
+            id INTEGER PRIMARY KEY,
+            patient_id INTEGER NOT NULL REFERENCES patients (id),
+            assessor_id INTEGER NOT NULL REFERENCES people (id),
+            site_id INTEGER REFERENCES release_sites (id),
+            assessed_on TEXT NOT NULL,
+            expires_on TEXT NOT NULL CHECK (expires_on >= assessed_on),
+            overall TEXT NOT NULL CHECK (overall IN ('passed', 'failed')),
+            notes TEXT NOT NULL DEFAULT '',
+            signed_by_id INTEGER REFERENCES people (id),
+            signed_at TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX release_assessments_patient_idx
+            ON release_assessments (patient_id, assessed_on, id);
+        CREATE TABLE release_criteria (
+            id INTEGER PRIMARY KEY,
+            assessment_id INTEGER NOT NULL REFERENCES release_assessments (id),
+            criterion TEXT NOT NULL
+                CHECK (criterion IN ('weight', 'mobility', 'feeding',
+                                     'predator-awareness', 'habitat', 'quarantine')),
+            result TEXT NOT NULL CHECK (result IN ('pass', 'fail', 'na')),
+            evidence TEXT NOT NULL DEFAULT '',
+            UNIQUE (assessment_id, criterion)
+        );
+        CREATE INDEX release_criteria_assessment_idx
+            ON release_criteria (assessment_id, criterion);
+        """,
+    ),
 )
