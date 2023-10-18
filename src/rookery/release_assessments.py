@@ -81,3 +81,39 @@ def validate_manual_criteria(criteria: tuple[CriterionInput, ...]) -> tuple[Crit
 def derive_overall(criteria: tuple[ReleaseCriterion, ...]) -> str:
     """Passed only when nothing failed; ``na`` never blocks or passes alone."""
     return "failed" if any(item.result == "fail" for item in criteria) else "passed"
+
+
+def derived_criteria(
+    *,
+    weight_status: str,
+    current_weight_g: int | None,
+    release_min_weight_g: int | None,
+    species_habitat: str,
+    site_habitat: str | None,
+    quarantined: bool,
+) -> tuple[ReleaseCriterion, ...]:
+    """Weight, habitat, and quarantine results from existing records."""
+    if weight_status == "met":
+        weight = ReleaseCriterion(
+            "weight", "pass", f"current {current_weight_g}g meets minimum {release_min_weight_g}g"
+        )
+    elif weight_status == "not-met":
+        weight = ReleaseCriterion(
+            "weight", "fail", f"current {current_weight_g}g below minimum {release_min_weight_g}g"
+        )
+    else:
+        weight = ReleaseCriterion("weight", "na", "no species minimum or no recorded weight")
+    if site_habitat is None:
+        habitat = ReleaseCriterion("habitat", "na", "no release site chosen yet")
+    elif site_habitat == species_habitat:
+        habitat = ReleaseCriterion("habitat", "pass", f"site habitat {site_habitat} matches")
+    else:
+        habitat = ReleaseCriterion(
+            "habitat", "fail", f"site habitat {site_habitat} is not {species_habitat}"
+        )
+    quarantine = (
+        ReleaseCriterion("quarantine", "fail", "patient is still quarantined")
+        if quarantined
+        else ReleaseCriterion("quarantine", "pass", "not quarantined")
+    )
+    return weight, habitat, quarantine
