@@ -17,7 +17,7 @@ from rookery.care_plans import CarePlan, create_care_plan, transition_care_plan
 from rookery.cli import main
 from rookery.enclosures import Enclosure, create_enclosure
 from rookery.medications import MedicationInstruction
-from rookery.patients import Patient, admit_patient
+from rookery.patients import Patient, admit_patient, transition_patient
 from rookery.people import Person, Qualification, add_person, grant_qualification
 from rookery.species import Species, create_species
 from rookery.stock_batches import StockBatch, receive_batch
@@ -419,3 +419,20 @@ def seed_active_care_plan(store: Store, *, weight_g: int | None = 1000) -> CareP
         ),
     )
     return transition_care_plan(store, actor="ada", plan_id=plan.id, new_status="active")
+
+
+def seed_ready_patient(
+    store: Store, *, weight_g: int | None = 1300, release_min_weight_g: int | None = 1200
+) -> Patient:
+    """Species, two vets, and a patient walked to ready-for-release."""
+    make_species(store, release_min_weight_g=release_min_weight_g)
+    make_person(store)
+    make_person(store, name="Victor Vet", email="victor@example.org")
+    patient = make_patient(
+        store,
+        weight_g=weight_g,
+        admitted_at=datetime(2026, 12, 20, 9, 0, tzinfo=timezone.utc),
+    )
+    for status in ("stabilising", "in-care", "ready-for-release"):
+        patient = transition_patient(store, actor="ada", code=patient.code, new_status=status)
+    return patient
