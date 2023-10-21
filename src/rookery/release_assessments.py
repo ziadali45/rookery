@@ -12,10 +12,14 @@ off by a second vet and stays valid for fourteen days.
 
 from __future__ import annotations
 
+import json
+import sqlite3
 from dataclasses import dataclass
 
-from rookery.errors import InvalidInputError
+from rookery.errors import InvalidInputError, NotFoundError
+from rookery.patients import require_patient_id
 from rookery.records import DictRecord
+from rookery.store import Store
 from rookery.validation import require_choice
 
 MANUAL_CRITERIA = ("mobility", "feeding", "predator-awareness")
@@ -117,3 +121,69 @@ def derived_criteria(
         else ReleaseCriterion("quarantine", "pass", "not quarantined")
     )
     return weight, habitat, quarantine
+
+
+_SELECT = (
+    "SELECT release_assessments.*, patients.code AS patient_code,"
+    " assessor.slug AS assessor_slug, release_sites.slug AS site_slug,"
+    " signer.slug AS signed_by_slug FROM release_assessments"
+    " JOIN patients ON patients.id = release_assessments.patient_id"
+    " JOIN people assessor ON assessor.id = release_assessments.assessor_id"
+    " LEFT JOIN release_sites ON release_sites.id = release_assessments.site_id"
+    " LEFT JOIN people signer ON signer.id = release_assessments.signed_by_id"
+)
+
+
+def _with_criteria(store: Store, rows: list[sqlite3.Row]) -> list[ReleaseAssessment]:
+    # One batched criteria query for every assessment, never one per row.
+    if not rows:
+        return []
+    ids = [int(row["id"]) for row in rows]
+    criteria_rows = store.connection.execute(
+        "SELECT assessment_id, criterion, result, evidence FROM release_criteria"
+        " WHERE assessment_id IN (SELECT value FROM json_each(?))"
+        " ORDER BY assessment_id, id",
+        (json.dumps(ids),),
+    ).fetchall()
+    by_assessment: dict[int, list[ReleaseCriterion]] = {identifier: [] for identifier in ids}
+    for row in criteria_rows:
+        by_assessment[int(row["assessment_id"])].append(
+            ReleaseCriterion(str(row["criterion"]), str(row["result"]), str(row["evidence"]))
+        )
+    return [
+        ReleaseAssessment(
+            id=int(row["id"]),
+            patient_code=str(row["patient_code"]),
+            assessor_slug=str(row["assessor_slug"]),
+            site_slug=str(row["site_slug"]) if row["site_slug"] is not None else None,
+            assessed_on=str(row["assessed_on"]),
+            expires_on=str(row["expires_on"]),
+            overall=str(row["overall"]),
+            notes=str(row["notes"]),
+            signed_by_slug=str(row["signed_by_slug"]) if row["signed_by_slug"] else None,
+            signed_at=str(row["signed_at"]) if row["signed_at"] is not None else None,
+            criteria=tuple(by_assessment[int(row["id"])]),
+            created_at=str(row["created_at"]),
+            updated_at=str(row["updated_at"]),
+        )
+        for row in rows
+    ]
+
+
+def get_release_assessment(store: Store, assessment_id: int) -> ReleaseAssessment:
+    row = store.connection.execute(
+        f"{_SELECT} WHERE release_assessments.id = ?", (assessment_id,)
+    ).fetchone()
+    if row is None:
+        raise NotFoundError(f"no such release assessment: {assessment_id}")
+    return _with_criteria(store, [row])[0]
+
+
+def list_release_assessments(store: Store, patient_code: str) -> list[ReleaseAssessment]:
+    require_patient_id(store, patient_code)
+    rows = store.connection.execute(
+        f"{_SELECT} WHERE patients.code = ?"
+        " ORDER BY release_assessments.assessed_on, release_assessments.id",
+        (patient_code,),
+    ).fetchall()
+    return _with_criteria(store, list(rows))
