@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 
 from helpers import seed_ready_patient
@@ -5,12 +7,14 @@ from rookery.errors import InvalidInputError, NotFoundError
 from rookery.release_assessments import (
     CriterionInput,
     ReleaseCriterion,
+    assess_release,
     derive_overall,
     derived_criteria,
     get_release_assessment,
     list_release_assessments,
     validate_manual_criteria,
 )
+from rookery.release_sites import create_release_site
 from rookery.store import Store
 
 PASSING = (
@@ -82,3 +86,46 @@ def test_assessment_reads_before_any_exist(store: Store) -> None:
         get_release_assessment(store, 99)
     with pytest.raises(NotFoundError, match="no such patient"):
         list_release_assessments(store, "ghost-001")
+
+
+def test_assess_release_passes_with_derived_criteria(store: Store) -> None:
+    seed_ready_patient(store)
+    create_release_site(store, actor="ada", name="High Aviary", habitat="aviary")
+    assessment = assess_release(
+        store,
+        actor="ada",
+        patient_code="kite-001",
+        assessor_slug="vera-vet",
+        assessed_on=date(2026, 12, 27),
+        criteria=PASSING,
+        site_slug="high-aviary",
+    )
+    assert assessment.overall == "passed"
+    assert assessment.expires_on == "2027-01-10"
+    assert assessment.signed_by_slug is None
+    results = {item.criterion: item.result for item in assessment.criteria}
+    assert results == {
+        "weight": "pass",
+        "habitat": "pass",
+        "quarantine": "pass",
+        "mobility": "pass",
+        "feeding": "pass",
+        "predator-awareness": "na",
+    }
+    assert list_release_assessments(store, "kite-001") == [assessment]
+
+
+def test_assess_release_fails_underweight(store: Store) -> None:
+    seed_ready_patient(store, weight_g=900)
+    assessment = assess_release(
+        store,
+        actor="ada",
+        patient_code="kite-001",
+        assessor_slug="vera-vet",
+        assessed_on=date(2026, 12, 27),
+        criteria=PASSING,
+    )
+    assert assessment.overall == "failed"
+    weight = next(item for item in assessment.criteria if item.criterion == "weight")
+    assert weight.result == "fail"
+    assert "900g below minimum 1200g" in weight.evidence
