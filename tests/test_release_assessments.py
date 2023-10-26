@@ -2,8 +2,13 @@ from datetime import date
 
 import pytest
 
-from helpers import seed_ready_patient
-from rookery.errors import InvalidInputError, NotFoundError
+from helpers import make_patient, make_person, make_species, seed_ready_patient
+from rookery.errors import (
+    InvalidInputError,
+    NotFoundError,
+    PermissionRuleError,
+    StateTransitionError,
+)
 from rookery.release_assessments import (
     CriterionInput,
     ReleaseCriterion,
@@ -129,3 +134,41 @@ def test_assess_release_fails_underweight(store: Store) -> None:
     weight = next(item for item in assessment.criteria if item.criterion == "weight")
     assert weight.result == "fail"
     assert "900g below minimum 1200g" in weight.evidence
+
+
+def test_assess_release_refusals(store: Store) -> None:
+    make_species(store)
+    make_person(store, name="Kev Keeper", email="kev@example.org", role="keeper")
+    make_patient(store)
+    with pytest.raises(StateTransitionError, match="only ready-for-release"):
+        assess_release(
+            store,
+            actor="ada",
+            patient_code="kite-001",
+            assessor_slug="kev-keeper",
+            assessed_on=date(2026, 12, 27),
+            criteria=PASSING,
+        )
+
+
+def test_assess_release_requires_active_vet(store: Store) -> None:
+    seed_ready_patient(store)
+    make_person(store, name="Kev Keeper", email="kev@example.org", role="keeper")
+    with pytest.raises(PermissionRuleError, match="must be an active vet"):
+        assess_release(
+            store,
+            actor="ada",
+            patient_code="kite-001",
+            assessor_slug="kev-keeper",
+            assessed_on=date(2026, 12, 27),
+            criteria=PASSING,
+        )
+    with pytest.raises(InvalidInputError, match="in the future"):
+        assess_release(
+            store,
+            actor="ada",
+            patient_code="kite-001",
+            assessor_slug="vera-vet",
+            assessed_on=date(2999, 1, 1),
+            criteria=PASSING,
+        )
