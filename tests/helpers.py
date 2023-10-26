@@ -19,6 +19,7 @@ from rookery.enclosures import Enclosure, create_enclosure
 from rookery.medications import MedicationInstruction
 from rookery.patients import Patient, admit_patient, transition_patient
 from rookery.people import Person, Qualification, add_person, grant_qualification
+from rookery.release_assessments import CriterionInput, ReleaseAssessment, assess_release
 from rookery.species import Species, create_species
 from rookery.stock_batches import StockBatch, receive_batch
 from rookery.stock_items import StockItem, create_stock_item
@@ -436,3 +437,29 @@ def seed_ready_patient(
     for status in ("stabilising", "in-care", "ready-for-release"):
         patient = transition_patient(store, actor="ada", code=patient.code, new_status=status)
     return patient
+
+
+PASSING_CRITERIA = (
+    CriterionInput("mobility", "pass", "strong flight"),
+    CriterionInput("feeding", "pass"),
+    CriterionInput("predator-awareness", "na"),
+)
+
+
+def assess_kite(
+    store: Store,
+    *,
+    assessor_slug: str = "vera-vet",
+    assessed_on: date = date(2026, 12, 27),
+    criteria: tuple[CriterionInput, ...] = PASSING_CRITERIA,
+    site_slug: str | None = None,
+) -> ReleaseAssessment:
+    return assess_release(
+        store,
+        actor="ada",
+        patient_code="kite-001",
+        assessor_slug=assessor_slug,
+        assessed_on=assessed_on,
+        criteria=criteria,
+        site_slug=site_slug,
+    )
