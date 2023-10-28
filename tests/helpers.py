@@ -19,7 +19,8 @@ from rookery.enclosures import Enclosure, create_enclosure
 from rookery.medications import MedicationInstruction
 from rookery.patients import Patient, admit_patient, transition_patient
 from rookery.people import Person, Qualification, add_person, grant_qualification
-from rookery.release_assessments import CriterionInput, ReleaseAssessment, assess_release
+from rookery.release_assessments import ReleaseAssessment, assess_release
+from rookery.release_criteria import CriterionInput
 from rookery.species import Species, create_species
 from rookery.stock_batches import StockBatch, receive_batch
 from rookery.stock_items import StockItem, create_stock_item
