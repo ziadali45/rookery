@@ -141,12 +141,13 @@ def test_list_and_count_filters(store: Store) -> None:
 
 def test_full_journey_to_release(store: Store) -> None:
     admit_kite(store)
-    for status in ("stabilising", "in-care", "ready-for-release", "released"):
+    for status in ("stabilising", "in-care", "ready-for-release"):
         patient = transition_patient(store, actor="bo", code="kite-001", new_status=status)
         assert patient.status == status
-    assert patient.is_terminal is True
-    assert patient.closed_at is not None
-    assert patient.allowed_transitions() == ()
+    # Release itself is gated on a signed-off assessment; see release gate tests.
+    with pytest.raises(StateTransitionError, match="no current passed, signed-off"):
+        transition_patient(store, actor="bo", code="kite-001", new_status="released")
+    assert get_patient(store, "kite-001").status == "ready-for-release"
 
 
 def test_release_requires_ready_and_no_skipping_stabilising(store: Store) -> None:

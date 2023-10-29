@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from rookery.errors import ConflictError, NotFoundError, StateTransitionError
 from rookery.housing import validate_housing
 from rookery.records import DictRecord, row_record
+from rookery.release_gate import require_release_clearance
 from rookery.species import get_species
 from rookery.store import Store
 from rookery.validation import (
@@ -252,7 +253,7 @@ def transition_patient(
     stamp = format_timestamp(moment)
     with store.transaction() as conn:
         row = conn.execute(
-            "SELECT patients.status, enclosures.slug AS enclosure_slug"
+            "SELECT patients.id, patients.status, enclosures.slug AS enclosure_slug"
             " FROM patients"
             " LEFT JOIN enclosures ON enclosures.id = patients.enclosure_id"
             " WHERE patients.code = ?",
@@ -265,6 +266,11 @@ def transition_patient(
             raise StateTransitionError(f"patient {code} is already {new_status}")
         if new_status not in _ALLOWED_TRANSITIONS[current]:
             raise StateTransitionError(f"patient {code} cannot move from {current} to {new_status}")
+        assessment_id: int | None = None
+        if new_status == "released":
+            assessment_id = require_release_clearance(
+                conn, patient_id=int(row["id"]), patient_code=code, on=moment.date()
+            )
         terminal = new_status in TERMINAL_STATUSES
         closed_at = stamp if terminal else None
         # A terminal patient no longer occupies an enclosure; vacating in
@@ -276,6 +282,8 @@ def transition_patient(
             (new_status, closed_at, int(terminal), stamp, code),
         )
         detail = f"{current} -> {new_status}"
+        if assessment_id is not None:
+            detail += f"; assessment {assessment_id}"
         if terminal and row["enclosure_slug"] is not None:
             detail += f"; vacated {row['enclosure_slug']}"
         store.audit(
