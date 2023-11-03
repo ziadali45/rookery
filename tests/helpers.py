@@ -19,7 +19,7 @@ from rookery.enclosures import Enclosure, create_enclosure
 from rookery.medications import MedicationInstruction
 from rookery.patients import Patient, admit_patient, transition_patient
 from rookery.people import Person, Qualification, add_person, grant_qualification
-from rookery.release_assessments import ReleaseAssessment, assess_release
+from rookery.release_assessments import ReleaseAssessment, assess_release, sign_off_assessment
 from rookery.release_criteria import CriterionInput
 from rookery.species import Species, create_species
 from rookery.stock_batches import StockBatch, receive_batch
@@ -463,4 +463,17 @@ def assess_kite(
         assessed_on=assessed_on,
         criteria=criteria,
         site_slug=site_slug,
+    )
+
+
+def seed_released_patient(store: Store) -> Patient:
+    """Ready patient assessed, signed off, and released on 2026-12-28."""
+    seed_ready_patient(store)
+    assessment = assess_kite(store)
+    moment = datetime(2026, 12, 28, 9, 0, tzinfo=timezone.utc)
+    sign_off_assessment(
+        store, actor="ada", assessment_id=assessment.id, signer_slug="victor-vet", now=moment
+    )
+    return transition_patient(
+        store, actor="ada", code="kite-001", new_status="released", now=moment
     )
