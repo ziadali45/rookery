@@ -1,0 +1,61 @@
+"""Release commands for the CLI: parse, call the domain, format."""
+
+from __future__ import annotations
+
+import argparse
+
+from rookery.release_sites import (
+    SITE_STATUSES,
+    create_release_site,
+    list_release_sites,
+    retire_release_site,
+)
+from rookery.render import emit_record, emit_records
+from rookery.species import HABITATS
+from rookery.store import Store
+
+
+def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    release = commands.add_parser("release", help="release assessments, sites, and sightings")
+    release_commands = release.add_subparsers(dest="release_command", required=True)
+
+    site = release_commands.add_parser("site", help="manage release sites")
+    site_commands = site.add_subparsers(dest="site_command", required=True)
+    site_add = site_commands.add_parser("add", help="add a release site")
+    site_add.add_argument("--actor", required=True)
+    site_add.add_argument("--name", required=True)
+    site_add.add_argument("--habitat", required=True, choices=HABITATS)
+    site_add.add_argument("--latitude-microdeg", type=int, default=None)
+    site_add.add_argument("--longitude-microdeg", type=int, default=None)
+    site_add.add_argument("--suitability-notes", default="")
+    site_list = site_commands.add_parser("list", help="list release sites")
+    site_list.add_argument("--habitat", choices=HABITATS, default=None)
+    site_list.add_argument("--status", choices=SITE_STATUSES, default=None)
+    site_retire = site_commands.add_parser("retire", help="retire a release site")
+    site_retire.add_argument("slug")
+    site_retire.add_argument("--actor", required=True)
+
+
+def run(store: Store, args: argparse.Namespace) -> int:
+    if args.site_command == "add":
+        site = create_release_site(
+            store,
+            actor=args.actor,
+            name=args.name,
+            habitat=args.habitat,
+            latitude_microdeg=args.latitude_microdeg,
+            longitude_microdeg=args.longitude_microdeg,
+            suitability_notes=args.suitability_notes,
+        )
+        return emit_record(
+            site, as_json=args.json, text=f"added release site {site.slug} ({site.habitat})"
+        )
+    if args.site_command == "retire":
+        site = retire_release_site(store, actor=args.actor, slug=args.slug)
+        return emit_record(site, as_json=args.json, text=f"retired release site {site.slug}")
+    return emit_records(
+        list_release_sites(store, habitat=args.habitat, status=args.status),
+        as_json=args.json,
+        columns=["slug", "name", "habitat", "status"],
+        empty_text="no release sites yet",
+    )
