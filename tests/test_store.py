@@ -24,7 +24,7 @@ def test_fresh_database_migrates_to_latest(tmp_path: Path) -> None:
                 "SELECT name FROM sqlite_master WHERE type = 'table'"
             )
         }
-        assert {"release_sites", "release_assessments", "sightings"} <= tables
+        assert {"release_sites", "sightings", "donors", "donations"} <= tables
     finally:
         store.close()
 
