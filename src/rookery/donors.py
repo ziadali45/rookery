@@ -59,3 +59,8 @@ def get_donor(store: Store, slug: str) -> Donor:
     if row is None:
         raise NotFoundError(f"no such donor: {slug}")
     return row_record(Donor, row)
+
+
+def list_donors(store: Store) -> list[Donor]:
+    rows = store.connection.execute("SELECT * FROM donors ORDER BY name, id").fetchall()
+    return [row_record(Donor, row) for row in rows]
