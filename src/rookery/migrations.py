@@ -405,4 +405,21 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX donations_date_idx ON donations (donated_on, id);
         """,
     ),
+    (
+        18,
+        """
+        CREATE TABLE donation_reversals (
+            id INTEGER PRIMARY KEY,
+            donation_id INTEGER NOT NULL REFERENCES donations (id),
+            kind TEXT NOT NULL CHECK (kind IN ('void', 'refund')),
+            amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+            reason TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            reversed_on TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX donation_reversals_donation_idx
+            ON donation_reversals (donation_id, reversed_on, id);
+        """,
+    ),
 )
