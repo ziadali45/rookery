@@ -9,10 +9,13 @@ reports can never disagree with the history.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date, datetime, timezone
 
-from rookery.errors import NotFoundError
+from rookery.errors import ConflictError, InvalidInputError, NotFoundError
+from rookery.money import require_positive
 from rookery.records import DictRecord, row_record
 from rookery.store import Store
+from rookery.validation import format_timestamp, require_actor, require_choice, require_slug
 
 DONATION_METHODS = ("cash", "card", "transfer", "cheque", "other")
 REVERSAL_KINDS = ("void", "refund")
@@ -67,3 +70,64 @@ def list_donations(
         (donor_slug, donor_slug, fund, fund),
     ).fetchall()
     return [row_record(Donation, row) for row in rows]
+
+
+def record_donation(
+    store: Store,
+    *,
+    actor: str,
+    receipt_code: str,
+    amount_cents: int,
+    method: str,
+    donated_on: date,
+    donor_slug: str | None = None,
+    fund: str | None = None,
+    notes: str = "",
+    now: datetime | None = None,
+) -> Donation:
+    actor = require_actor(actor)
+    receipt_code = require_slug(receipt_code, field="receipt code")
+    require_positive(amount_cents, field="amount_cents")
+    require_choice(method, DONATION_METHODS, field="method")
+    if fund is not None:
+        fund = require_slug(fund, field="fund")
+    moment = now if now is not None else datetime.now(timezone.utc)
+    if donated_on > moment.date():
+        raise InvalidInputError(f"donated_on is in the future: {donated_on}")
+    stamp = format_timestamp(moment)
+    with store.transaction() as conn:
+        donor_id: int | None = None
+        if donor_slug is not None:
+            donor = conn.execute("SELECT id FROM donors WHERE slug = ?", (donor_slug,)).fetchone()
+            if donor is None:
+                raise NotFoundError(f"no such donor: {donor_slug}")
+            donor_id = int(donor["id"])
+        existing = conn.execute(
+            "SELECT id FROM donations WHERE receipt_code = ?", (receipt_code,)
+        ).fetchone()
+        if existing is not None:
+            raise ConflictError(f"donation already exists: {receipt_code}")
+        conn.execute(
+            "INSERT INTO donations"
+            " (receipt_code, donor_id, amount_cents, method, fund, donated_on, notes, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                receipt_code,
+                donor_id,
+                amount_cents,
+                method,
+                fund,
+                donated_on.isoformat(),
+                notes.strip(),
+                stamp,
+            ),
+        )
+        store.audit(
+            actor=actor,
+            action="donate",
+            entity="donation",
+            entity_id=receipt_code,
+            detail=f"{amount_cents} cents via {method} fund={fund or 'general'}",
+            now=now,
+        )
+    return get_donation(store, receipt_code)
