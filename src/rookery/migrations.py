@@ -422,4 +422,24 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON donation_reversals (donation_id, reversed_on, id);
         """,
     ),
+    (
+        19,
+        """
+        CREATE TABLE costs (
+            id INTEGER PRIMARY KEY,
+            category TEXT NOT NULL
+                CHECK (category IN ('food', 'medicine', 'veterinary', 'facilities',
+                                    'transport', 'staff', 'other')),
+            amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+            patient_id INTEGER REFERENCES patients (id),
+            supplier TEXT NOT NULL DEFAULT '',
+            description TEXT NOT NULL DEFAULT '',
+            incurred_on TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX costs_category_idx ON costs (category, incurred_on, id);
+        CREATE INDEX costs_patient_idx ON costs (patient_id, incurred_on, id);
+        CREATE INDEX costs_date_idx ON costs (incurred_on, id);
+        """,
+    ),
 )
