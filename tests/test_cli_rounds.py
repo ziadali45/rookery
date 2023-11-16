@@ -1,11 +1,11 @@
-import json
-
 import pytest
 
 from helpers import (
     add_person_cli,
     admit_patient_cli,
     create_care_plan_cli,
+    json_out,
+    json_rows,
     run_cli,
     run_cli_json,
 )
@@ -45,7 +45,7 @@ def test_round_generate_list_and_idempotent(
     assert generate(plan_db) == 0
     assert "generated 0 care tasks" in capsys.readouterr().out
     assert run_cli_json(plan_db, "round", "list", "--patient", "kite-001") == 0
-    assert len(json.loads(capsys.readouterr().out)["rows"]) == 4
+    assert len(json_rows(capsys)) == 4
 
 
 def test_round_overdue_is_negative_answer(plan_db: str, capsys: pytest.CaptureFixture[str]) -> None:
@@ -73,4 +73,4 @@ def test_round_complete_and_skip(plan_db: str, capsys: pytest.CaptureFixture[str
     assert "invalid_transition" in capsys.readouterr().err
     skip = ("round", "skip", "1", "--actor", "ada", "--reason", "Refused food")
     assert run_cli_json(plan_db, *skip) == 0
-    assert json.loads(capsys.readouterr().out)["skip_reason"] == "Refused food"
+    assert json_out(capsys)["skip_reason"] == "Refused food"

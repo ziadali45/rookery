@@ -1,5 +1,3 @@
-import json
-
 import pytest
 
 from helpers import (
@@ -7,6 +5,8 @@ from helpers import (
     add_person_cli,
     admit_patient_cli,
     create_care_plan_cli,
+    json_out,
+    json_rows,
     run_cli,
     run_cli_json,
 )
@@ -32,7 +32,7 @@ def test_exam_round_trip(care_db: str, capsys: pytest.CaptureFixture[str]) -> No
     assert run_cli(care_db, "exam", "list", "kite-001") == 0
     assert "vera-vet" in capsys.readouterr().out
     assert run_cli_json(care_db, "exam", "list", "kite-001") == 0
-    rows = json.loads(capsys.readouterr().out)["rows"]
+    rows = json_rows(capsys)
     assert rows[0]["temperature_milli_c"] == 40500
     assert rows[0]["prognosis"] == "fair"
 
@@ -60,11 +60,11 @@ def test_care_plan_lifecycle_and_dose(care_db: str, capsys: pytest.CaptureFixtur
     assert run_cli(care_db, "care-plan", "activate", "1", "--actor", "ada") == 0
     assert "care plan 1 is now active" in capsys.readouterr().out
     assert run_cli_json(care_db, "care-plan", "show", "1") == 0
-    payload = json.loads(capsys.readouterr().out)
+    payload = json_out(capsys)
     assert payload["status"] == "active"
     assert payload["medications"][0]["name"] == "Meloxicam"
     assert run_cli_json(care_db, "care-plan", "dose", "1") == 0
-    assert json.loads(capsys.readouterr().out)["rows"] == [
+    assert json_rows(capsys) == [
         {
             "medication_name": "Meloxicam",
             "weight_g": 1000,

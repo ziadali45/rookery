@@ -59,10 +59,13 @@ def test_transition_flow_and_refused_release(
     transition = ("patient", "transition", "kite-001", "--actor", "bo", "--to")
     assert run_cli(patient_db, *transition, "released") == 1
     assert "invalid_transition" in capsys.readouterr().err
-    for status in ("stabilising", "in-care", "ready-for-release", "released"):
+    for status in ("stabilising", "in-care", "ready-for-release"):
         assert run_cli(patient_db, *transition, status) == 0
         assert f"now {status}" in capsys.readouterr().out
-    assert run_cli(patient_db, "patient", "list", "--status", "released") == 0
+    # No signed-off assessment yet, so the release gate refuses.
+    assert run_cli(patient_db, *transition, "released") == 1
+    assert "signed-off" in capsys.readouterr().err
+    assert run_cli(patient_db, "patient", "list", "--status", "ready-for-release") == 0
     assert "kite-001" in capsys.readouterr().out
 
 

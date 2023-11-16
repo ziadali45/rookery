@@ -10,10 +10,17 @@ qualification history) but cannot be granted new qualifications.
 
 from __future__ import annotations
 
+import sqlite3
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 
-from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StateTransitionError
+from rookery.errors import (
+    ConflictError,
+    InvalidInputError,
+    NotFoundError,
+    PermissionRuleError,
+    StateTransitionError,
+)
 from rookery.records import DictRecord, row_record
 from rookery.store import Store
 from rookery.validation import (
@@ -253,3 +260,22 @@ def is_qualified_on(store: Store, person_slug: str, kind: str, day: date) -> boo
         (person_slug, kind, day.isoformat(), day.isoformat()),
     ).fetchone()
     return int(row["total"]) > 0
+
+
+def require_active_person(
+    conn: sqlite3.Connection, slug: str, *, roles: frozenset[str], label: str
+) -> sqlite3.Row:
+    """Person row inside a write transaction, active and in ``roles``.
+
+    One home for the staffing rule examinations, assessments, and
+    sign-offs share, so the refusal never drifts between modules.
+    """
+    row: sqlite3.Row | None = conn.execute(
+        "SELECT id, role, status FROM people WHERE slug = ?", (slug,)
+    ).fetchone()
+    if row is None:
+        raise NotFoundError(f"no such person: {slug}")
+    if str(row["status"]) != "active" or str(row["role"]) not in roles:
+        allowed = " or ".join(sorted(roles))
+        raise PermissionRuleError(f"{label} {slug} must be an active {allowed}")
+    return row
