@@ -2,9 +2,16 @@ from datetime import date
 
 import pytest
 
+from helpers import make_patient, make_species
+from rookery.costs import record_cost
 from rookery.donations import record_donation, reverse_donation
 from rookery.errors import InvalidInputError
-from rookery.finance_reports import donations_by_fund, donations_by_month
+from rookery.finance_reports import (
+    costs_by_category,
+    costs_by_patient,
+    donations_by_fund,
+    donations_by_month,
+)
 from rookery.store import Store
 
 
@@ -59,3 +66,32 @@ def test_donation_report_period_filter(store: Store) -> None:
     assert [(row.group_key, row.donation_count) for row in rows] == [("2026-12", 1)]
     with pytest.raises(InvalidInputError, match="before start"):
         donations_by_month(store, start=date(2026, 12, 31), end=date(2026, 12, 1))
+
+
+def test_costs_by_category_and_patient(store: Store) -> None:
+    make_species(store)
+    make_patient(store)
+    record_cost(
+        store,
+        actor="ada",
+        category="medicine",
+        amount_cents=1250,
+        incurred_on=date(2026, 12, 5),
+        patient_code="kite-001",
+    )
+    record_cost(
+        store, actor="ada", category="medicine", amount_cents=750, incurred_on=date(2026, 12, 6)
+    )
+    record_cost(
+        store, actor="ada", category="food", amount_cents=3000, incurred_on=date(2026, 12, 6)
+    )
+    by_category = costs_by_category(store)
+    assert [(row.group_key, row.cost_count, row.total_cents) for row in by_category] == [
+        ("food", 1, 3000),
+        ("medicine", 2, 2000),
+    ]
+    by_patient = costs_by_patient(store)
+    assert [(row.group_key, row.total_cents) for row in by_patient] == [
+        ("general", 3750),
+        ("kite-001", 1250),
+    ]
