@@ -18,6 +18,7 @@ from rookery import (
     __version__,
     cli_care,
     cli_enclosures,
+    cli_finance,
     cli_patients,
     cli_people,
     cli_release,
@@ -50,6 +51,7 @@ def build_parser() -> argparse.ArgumentParser:
     cli_shifts.register(commands)
     cli_rounds.register(commands)
     cli_release.register(commands)
+    cli_finance.register(commands)
     cli_stock.register(commands)
     return parser
 
@@ -81,6 +83,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cli_rounds.run(store, args)
         if args.command == "release":
             return cli_release.run(store, args)
+        if args.command in ("donor", "donate", "cost"):
+            return cli_finance.run(store, args)
         if args.command == "stock":
             return cli_stock.run(store, args)
         return cli_species.run(store, args)
