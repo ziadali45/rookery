@@ -65,3 +65,14 @@ def test_donate_void_cli(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert "exceeds remaining" in capsys.readouterr().err
     assert run_cli(db, *void, "--amount", "10.00") == 0
     assert "reversed: net 0.00" in capsys.readouterr().out
+
+
+def test_donate_report_cli(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert run_cli(db, "donate", "report") == 1
+    assert "no donations in period" in capsys.readouterr().out
+    assert run_cli(db, *DONATE_ADD, "--amount", "10.00", "--fund", "aviary") == 0
+    capsys.readouterr()
+    assert run_cli_json(db, "donate", "report", "--by", "fund") == 0
+    rows = json_rows(capsys)
+    assert [(row["group_key"], row["net_cents"]) for row in rows] == [("aviary", 1000)]
+    assert run_cli(db, "donate", "report", "--from", "2027-01-01") == 1

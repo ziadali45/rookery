@@ -16,6 +16,7 @@ from rookery.donations import (
     reverse_donation,
 )
 from rookery.donors import create_donor, list_donors
+from rookery.finance_reports import donations_by_fund, donations_by_month
 from rookery.money import format_cents, parse_cents
 from rookery.render import emit_record, emit_records
 from rookery.store import Store
@@ -53,6 +54,10 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     donate_void.add_argument("--amount", required=True, help="decimal amount to reverse")
     donate_void.add_argument("--reason", required=True)
     donate_void.add_argument("--on", required=True, help="reversal date YYYY-MM-DD")
+    donate_report = donate_commands.add_parser("report", help="donation totals by month or fund")
+    donate_report.add_argument("--by", choices=("month", "fund"), default="month")
+    donate_report.add_argument("--from", dest="start", default=None, help="YYYY-MM-DD")
+    donate_report.add_argument("--to", dest="end", default=None, help="YYYY-MM-DD")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -89,6 +94,20 @@ def run(store: Store, args: argparse.Namespace) -> int:
                 f" net {format_cents(donation.net_cents)}"
             )
             return emit_record(donation, as_json=args.json, text=text)
+        if args.donate_command == "report":
+            start = parse_date(args.start, field="from") if args.start else None
+            end = parse_date(args.end, field="to") if args.end else None
+            rows = (
+                donations_by_month(store, start=start, end=end)
+                if args.by == "month"
+                else donations_by_fund(store, start=start, end=end)
+            )
+            return emit_records(
+                rows,
+                as_json=args.json,
+                columns=["group_key", "donation_count", "gross_cents", "net_cents"],
+                empty_text="no donations in period",
+            )
         return emit_records(
             list_donations(store, donor_slug=args.donor, fund=args.fund),
             as_json=args.json,
