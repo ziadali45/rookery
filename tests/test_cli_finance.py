@@ -43,3 +43,25 @@ def test_donate_add_and_list_cli(db: str, capsys: pytest.CaptureFixture[str]) ->
     assert "from anonymous" in capsys.readouterr().out
     assert run_cli_json(db, "donate", "list", "--donor", "moor-trust") == 0
     assert [row["receipt_code"] for row in json_rows(capsys)] == ["rcpt-001"]
+
+
+def test_donate_void_cli(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert run_cli(db, *DONATE_ADD, "--amount", "10.00") == 0
+    capsys.readouterr()
+    void = (
+        "donate",
+        "void",
+        "rcpt-001",
+        "--actor",
+        "ada",
+        "--kind",
+        "refund",
+        "--reason",
+        "donor asked",
+        "--on",
+        "2026-12-21",
+    )
+    assert run_cli(db, *void, "--amount", "11.00") == 1
+    assert "exceeds remaining" in capsys.readouterr().err
+    assert run_cli(db, *void, "--amount", "10.00") == 0
+    assert "reversed: net 0.00" in capsys.readouterr().out
