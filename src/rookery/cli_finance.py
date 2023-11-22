@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 
+from rookery.costs import COST_CATEGORIES, list_costs, record_cost
 from rookery.donations import (
     DONATION_METHODS,
     REVERSAL_KINDS,
@@ -59,8 +60,42 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     donate_report.add_argument("--from", dest="start", default=None, help="YYYY-MM-DD")
     donate_report.add_argument("--to", dest="end", default=None, help="YYYY-MM-DD")
 
+    cost = commands.add_parser("cost", help="record and report care costs")
+    cost_commands = cost.add_subparsers(dest="cost_command", required=True)
+    cost_add = cost_commands.add_parser("add", help="record a cost")
+    cost_add.add_argument("--actor", required=True)
+    cost_add.add_argument("--category", required=True, choices=COST_CATEGORIES)
+    cost_add.add_argument("--amount", required=True, help="decimal amount, e.g. 12.50")
+    cost_add.add_argument("--on", required=True, help="incurred date YYYY-MM-DD")
+    cost_add.add_argument("--patient", default=None)
+    cost_add.add_argument("--supplier", default="")
+    cost_add.add_argument("--description", default="")
+    cost_list = cost_commands.add_parser("list", help="list costs")
+    cost_list.add_argument("--category", choices=COST_CATEGORIES, default=None)
+    cost_list.add_argument("--patient", default=None)
+
 
 def run(store: Store, args: argparse.Namespace) -> int:
+    if args.command == "cost":
+        if args.cost_command == "add":
+            cost = record_cost(
+                store,
+                actor=args.actor,
+                category=args.category,
+                amount_cents=parse_cents(args.amount),
+                incurred_on=parse_date(args.on, field="on"),
+                patient_code=args.patient,
+                supplier=args.supplier,
+                description=args.description,
+            )
+            text = f"cost {cost.id}: {cost.category} {format_cents(cost.amount_cents)}"
+            return emit_record(cost, as_json=args.json, text=text)
+        return emit_records(
+            list_costs(store, category=args.category, patient_code=args.patient),
+            as_json=args.json,
+            columns=["id", "category", "amount_cents", "patient_code", "incurred_on"],
+            empty_text="no costs yet",
+        )
     if args.command == "donate":
         if args.donate_command == "add":
             donation = record_donation(
