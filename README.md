@@ -46,10 +46,22 @@ ready — released back where they belong.
   outright rather than issuing partially; balances, expiry, low-stock,
   and valuation reports derive from the movement ledger.
 
-The wider centre workflow — release assessments and donations and care
-costs — is being built area by area on the same foundations. Every
-mutation is audited with a named actor, in the same transaction as the
-change.
+- **Release assessments** — a ready-for-release patient is assessed by
+  an active vet against a checklist: mobility, independent feeding, and
+  predator awareness are judged with evidence, while weight, habitat
+  match with the chosen release site, and quarantine are derived from
+  records and cannot be asserted. A passed assessment needs sign-off
+  by a second, different vet, stays valid fourteen days, and gates the
+  `released` transition itself; post-release sightings are append-only.
+- **Donations and care costs** — donors (anonymous giving needs no
+  donor record), exact-cent donations with optional restricted funds,
+  void/refund reversals that never edit the original row, and costs
+  attributed to a patient or the centre generally. Reports total
+  donations by month and fund, costs by category and patient, and the
+  net position, all net of reversals.
+
+Every mutation is audited with a named actor, in the same transaction
+as the change.
 
 Rookery keeps one local SQLite database, speaks both human-readable text
 and JSON, and fails loudly on invalid input instead of silently
@@ -121,6 +133,31 @@ python -m rookery --db centre.db stock balance --as-of 2026-12-21
 python -m rookery --db centre.db stock value --as-of 2026-12-21
 python -m rookery --db centre.db patient transition kite-001 \
     --actor ada --to stabilising
+python -m rookery --db centre.db patient transition kite-001 \
+    --actor ada --to in-care
+python -m rookery --db centre.db patient transition kite-001 \
+    --actor ada --to ready-for-release
+python -m rookery --db centre.db people add --actor ada --name "Victor Vet" \
+    --email victor@example.org --role vet --joined-on 2026-01-05
+python -m rookery --db centre.db release site add --actor ada \
+    --name "High Aviary" --habitat aviary
+python -m rookery --db centre.db release assess --actor ada \
+    --patient kite-001 --assessor vera-vet --assessed-on 2026-12-27 \
+    --site high-aviary \
+    --criterion "mobility=pass:strong flight" \
+    --criterion "feeding=pass" \
+    --criterion "predator-awareness=na"
+python -m rookery --db centre.db release sign 1 --actor ada --signer victor-vet
+python -m rookery --db centre.db patient transition kite-001 \
+    --actor ada --to released
+python -m rookery --db centre.db donor add --actor ada --name "Moor Trust"
+python -m rookery --db centre.db donate add --actor ada --receipt rcpt-001 \
+    --amount 250.00 --method transfer --on 2026-12-20 \
+    --donor moor-trust --fund aviary
+python -m rookery --db centre.db cost add --actor ada --category medicine \
+    --amount 12.50 --on 2026-12-21 --patient kite-001
+python -m rookery --db centre.db donate report --by fund
+python -m rookery --db centre.db cost report --by net
 python -m rookery --db centre.db enclosure occupancy
 python -m rookery --db centre.db patient list
 ```
@@ -169,6 +206,12 @@ Global options: `--db PATH` (default `rookery.db`), `--json`,
 | `stock batch receive` / `list` | Dated lots, soonest expiry first |
 | `stock issue` / `waste` / `adjust` / `movements` | FEFO issue and the movement ledger |
 | `stock balance` / `expiry` / `low` / `value` | Stock reports as of a date |
+| `release site add` / `list` / `retire` | Release sites with exact coordinates |
+| `release assess` / `sign` / `list` | Checklist assessment and second-vet sign-off |
+| `release sighting add` / `list` | Post-release sightings |
+| `donor add` / `list` | Donor records |
+| `donate add` / `list` / `void` / `report` | Donations, reversals, totals by month/fund |
+| `cost add` / `list` / `report` | Care costs, totals, and net position (`--by net`) |
 
 Run any command with `--help` for its exact flags.
 
