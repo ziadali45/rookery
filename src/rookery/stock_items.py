@@ -9,18 +9,18 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 
 from rookery.errors import ConflictError, NotFoundError
 from rookery.records import DictRecord, row_record
 from rookery.store import Store
 from rookery.validation import (
-    format_timestamp,
     require_actor,
     require_choice,
     require_name,
     require_non_negative_int,
     slugify,
+    stamp_now,
 )
 
 STOCK_KINDS = ("food", "medicine", "consumable")
@@ -55,7 +55,7 @@ def create_stock_item(
     require_choice(unit, STOCK_UNITS, field="unit")
     require_non_negative_int(reorder_threshold_milli, field="reorder_threshold_milli")
     slug = slugify(name)
-    stamp = format_timestamp(now if now is not None else datetime.now(timezone.utc))
+    stamp = stamp_now(now)
     with store.transaction() as conn:
         if conn.execute("SELECT id FROM stock_items WHERE slug = ?", (slug,)).fetchone():
             raise ConflictError(f"stock item already exists: {slug}")

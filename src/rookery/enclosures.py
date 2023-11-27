@@ -11,19 +11,19 @@ new patient.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 
 from rookery.errors import ConflictError, NotFoundError, StateTransitionError
 from rookery.records import DictRecord, row_record
 from rookery.species import HABITATS, SIZE_CLASS_UNITS, Species
 from rookery.store import Store
 from rookery.validation import (
-    format_timestamp,
     require_actor,
     require_choice,
     require_name,
     require_positive_int,
     slugify,
+    stamp_now,
 )
 
 ENCLOSURE_STATUSES = ("available", "maintenance", "quarantine", "closed")
@@ -77,7 +77,7 @@ def create_enclosure(
     require_choice(habitat, HABITATS, field="habitat")
     require_positive_int(capacity_units, field="capacity_units")
     slug = slugify(name)
-    moment = format_timestamp(now if now is not None else datetime.now(timezone.utc))
+    moment = stamp_now(now)
     with store.transaction() as conn:
         existing = conn.execute("SELECT id FROM enclosures WHERE slug = ?", (slug,)).fetchone()
         if existing is not None:
@@ -121,7 +121,7 @@ def change_enclosure_status(
 ) -> Enclosure:
     actor = require_actor(actor)
     require_choice(new_status, ENCLOSURE_STATUSES, field="status")
-    moment = format_timestamp(now if now is not None else datetime.now(timezone.utc))
+    moment = stamp_now(now)
     with store.transaction() as conn:
         row = conn.execute("SELECT id, status FROM enclosures WHERE slug = ?", (slug,)).fetchone()
         if row is None:
