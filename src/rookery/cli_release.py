@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from rookery.cli_common import add_actor
 from rookery.errors import InvalidInputError
 from rookery.release_assessments import (
     assess_release,
@@ -31,7 +32,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     site = release_commands.add_parser("site", help="manage release sites")
     site_commands = site.add_subparsers(dest="site_command", required=True)
     site_add = site_commands.add_parser("add", help="add a release site")
-    site_add.add_argument("--actor", required=True)
+    add_actor(site_add)
     site_add.add_argument("--name", required=True)
     site_add.add_argument("--habitat", required=True, choices=HABITATS)
     site_add.add_argument("--latitude-microdeg", type=int, default=None)
@@ -42,10 +43,10 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     site_list.add_argument("--status", choices=SITE_STATUSES, default=None)
     site_retire = site_commands.add_parser("retire", help="retire a release site")
     site_retire.add_argument("slug")
-    site_retire.add_argument("--actor", required=True)
+    add_actor(site_retire)
 
     assess = release_commands.add_parser("assess", help="assess a ready patient for release")
-    assess.add_argument("--actor", required=True)
+    add_actor(assess)
     assess.add_argument("--patient", required=True)
     assess.add_argument("--assessor", required=True)
     assess.add_argument("--assessed-on", required=True, help="YYYY-MM-DD")
@@ -59,7 +60,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     assess.add_argument("--notes", default="")
     sign = release_commands.add_parser("sign", help="second-vet sign-off of an assessment")
     sign.add_argument("assessment_id", type=int)
-    sign.add_argument("--actor", required=True)
+    add_actor(sign)
     sign.add_argument("--signer", required=True)
     listing = release_commands.add_parser("list", help="list assessments for a patient")
     listing.add_argument("patient")
@@ -67,7 +68,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     sighting = release_commands.add_parser("sighting", help="post-release sightings")
     sighting_commands = sighting.add_subparsers(dest="sighting_command", required=True)
     sighting_add = sighting_commands.add_parser("add", help="record a sighting")
-    sighting_add.add_argument("--actor", required=True)
+    add_actor(sighting_add)
     sighting_add.add_argument("--patient", required=True)
     sighting_add.add_argument("--seen-at", required=True, help="ISO timestamp with offset")
     sighting_add.add_argument("--observer", required=True)

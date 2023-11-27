@@ -19,7 +19,6 @@ from datetime import date, datetime, timedelta, timezone
 
 from rookery.errors import (
     ConflictError,
-    InvalidInputError,
     NotFoundError,
     PermissionRuleError,
     StateTransitionError,
@@ -36,7 +35,7 @@ from rookery.release_criteria import (
     validate_manual_criteria,
 )
 from rookery.store import Store
-from rookery.validation import format_timestamp, require_actor
+from rookery.validation import format_timestamp, require_actor, require_not_future_date
 from rookery.weights import weight_summary
 
 
@@ -138,8 +137,7 @@ def assess_release(
     actor = require_actor(actor)
     manual = validate_manual_criteria(criteria)
     moment = now if now is not None else datetime.now(timezone.utc)
-    if assessed_on > moment.date():
-        raise InvalidInputError(f"assessed_on is in the future: {assessed_on}")
+    require_not_future_date(assessed_on, moment, field="assessed_on")
     stamp = format_timestamp(moment)
     expires_on = assessed_on + timedelta(days=ASSESSMENT_VALID_DAYS)
     with store.transaction() as conn:

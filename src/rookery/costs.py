@@ -10,12 +10,17 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 
-from rookery.errors import InvalidInputError, NotFoundError
+from rookery.errors import NotFoundError
 from rookery.money import require_positive
 from rookery.patients import require_patient_id
 from rookery.records import DictRecord, row_record
 from rookery.store import Store
-from rookery.validation import format_timestamp, require_actor, require_choice
+from rookery.validation import (
+    format_timestamp,
+    require_actor,
+    require_choice,
+    require_not_future_date,
+)
 
 COST_CATEGORIES = (
     "food",
@@ -78,8 +83,7 @@ def record_cost(
     require_choice(category, COST_CATEGORIES, field="category")
     require_positive(amount_cents, field="amount_cents")
     moment = now if now is not None else datetime.now(timezone.utc)
-    if incurred_on > moment.date():
-        raise InvalidInputError(f"incurred_on is in the future: {incurred_on}")
+    require_not_future_date(incurred_on, moment, field="incurred_on")
     stamp = format_timestamp(moment)
     with store.transaction() as conn:
         patient_id: int | None = None
