@@ -103,3 +103,18 @@ def require_non_negative_int(value: int, *, field: str) -> int:
     if value < 0:
         raise InvalidInputError(f"{field} must not be negative: {value}")
     return value
+
+
+def require_not_future_date(day: date, moment: datetime, *, field: str) -> date:
+    """Refuse a business date after today; never silently clamp it."""
+    if day > moment.date():
+        raise InvalidInputError(f"{field} is in the future: {day}")
+    return day
+
+
+def require_not_future_timestamp(moment_value: datetime, moment: datetime, *, field: str) -> str:
+    """Refuse a timestamp after now, returning its stored UTC stamp."""
+    stamp = format_timestamp(moment_value)
+    if moment_value > moment:
+        raise InvalidInputError(f"{field} is in the future: {stamp}")
+    return stamp
