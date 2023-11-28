@@ -12,19 +12,67 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sqlite3
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from rookery.errors import InvalidInputError, StorageError
+from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StorageError
 from rookery.migrations import MIGRATIONS
 from rookery.validation import format_timestamp, require_actor
 
-__all__ = ["MIGRATIONS", "Store", "check_migration_sequence", "json_id_list", "sort_column"]
+__all__ = [
+    "MIGRATIONS",
+    "TABLES",
+    "Store",
+    "check_migration_sequence",
+    "fetch_by_slug",
+    "insert_row",
+    "json_id_list",
+    "require_slug_free",
+    "sort_column",
+]
 
 _SORTABLE_COLUMNS = frozenset({"id", "created_at", "name", "slug"})
+
+# Every table the schema defines, in foreign-key dependency order.
+# Identifiers reach SQL only through this closed allowlist; values are
+# always bound parameters.
+TABLES = (
+    "audit_log",
+    "species",
+    "enclosures",
+    "people",
+    "qualifications",
+    "patients",
+    "weight_records",
+    "examinations",
+    "care_plans",
+    "medication_items",
+    "shifts",
+    "care_tasks",
+    "stock_items",
+    "stock_batches",
+    "stock_movements",
+    "release_sites",
+    "release_assessments",
+    "release_criteria",
+    "sightings",
+    "donors",
+    "donations",
+    "donation_reversals",
+    "costs",
+)
+
+_IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
+def _table(name: str) -> str:
+    if name not in TABLES:
+        raise InvalidInputError(f"unknown table: {name!r}")
+    return name
 
 
 def check_migration_sequence(migrations: Sequence[tuple[int, str]]) -> None:
@@ -48,6 +96,44 @@ def sort_column(name: str) -> str:
 def json_id_list(ids: Sequence[int]) -> str:
     """Encode ids as one JSON parameter for ``json_each`` IN-lists."""
     return json.dumps([int(item) for item in ids])
+
+
+def insert_row(conn: sqlite3.Connection, table: str, values: Mapping[str, object]) -> int:
+    """Insert one row from a column mapping; return its row id.
+
+    The table must be allowlisted and every column a plain identifier,
+    so no caller text can reach the SQL; values stay bound parameters.
+    This is the one home for the insert shape every domain repeats.
+    """
+    columns = list(values)
+    for column in columns:
+        if not _IDENTIFIER_RE.match(column):
+            raise InvalidInputError(f"invalid column name: {column!r}")
+    if not columns:
+        raise InvalidInputError("cannot insert a row with no columns")
+    placeholders = ", ".join("?" for _ in columns)
+    cursor = conn.execute(
+        f"INSERT INTO {_table(table)} ({', '.join(columns)}) VALUES ({placeholders})",
+        tuple(values[column] for column in columns),
+    )
+    return int(cursor.lastrowid or 0)
+
+
+def require_slug_free(conn: sqlite3.Connection, table: str, slug: str, *, label: str) -> None:
+    """Refuse a slug already taken in ``table`` (checked inside the lock)."""
+    row = conn.execute(f"SELECT id FROM {_table(table)} WHERE slug = ?", (slug,)).fetchone()
+    if row is not None:
+        raise ConflictError(f"{label} already exists: {slug}")
+
+
+def fetch_by_slug(conn: sqlite3.Connection, table: str, slug: str, *, label: str) -> sqlite3.Row:
+    """Fetch one row by slug or raise the shared not-found error."""
+    row: sqlite3.Row | None = conn.execute(
+        f"SELECT * FROM {_table(table)} WHERE slug = ?", (slug,)
+    ).fetchone()
+    if row is None:
+        raise NotFoundError(f"no such {label}: {slug}")
+    return row
 
 
 class Store:
