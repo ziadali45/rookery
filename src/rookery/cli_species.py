@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from rookery.cli_common import SubParsers, add_actor, add_command, add_group
 from rookery.render import emit_record, emit_records
 from rookery.species import (
     DIET_CLASSES,
@@ -17,12 +18,10 @@ from rookery.species import (
 from rookery.store import Store
 
 
-def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    species = commands.add_parser("species", help="manage species profiles")
-    species_commands = species.add_subparsers(dest="species_command", required=True)
+def register(commands: SubParsers) -> None:
+    species_commands = add_group(commands, "species", "manage species profiles")
 
-    add = species_commands.add_parser("add", help="add a species profile")
-    add.add_argument("--actor", required=True, help="name recorded in the audit trail")
+    add = add_command(species_commands, "add", "add a species profile", actor=True)
     add.add_argument("--name", required=True)
     add.add_argument("--scientific-name", default="")
     add.add_argument("--diet-class", required=True, choices=DIET_CLASSES)
@@ -32,16 +31,16 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     add.add_argument("--solitary", action="store_true")
     add.add_argument("--release-min-weight-g", type=int, default=None)
 
-    listing = species_commands.add_parser("list", help="list species profiles")
+    listing = add_command(species_commands, "list", "list species profiles")
     listing.add_argument("--habitat", choices=HABITATS, default=None)
     listing.add_argument("--include-archived", action="store_true")
 
-    show = species_commands.add_parser("show", help="show one species profile")
+    show = add_command(species_commands, "show", "show one species profile")
     show.add_argument("slug")
 
-    archive = species_commands.add_parser("archive", help="archive a species profile")
+    archive = add_command(species_commands, "archive", "archive a species profile")
     archive.add_argument("slug")
-    archive.add_argument("--actor", required=True)
+    add_actor(archive)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
