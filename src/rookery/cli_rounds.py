@@ -12,6 +12,7 @@ from rookery.care_tasks import (
     overdue_care_tasks,
     skip_care_task,
 )
+from rookery.cli_common import SubParsers, add_actor, add_command, add_group
 from rookery.render import emit_record, emit_records, emit_rows
 from rookery.store import Store
 from rookery.validation import parse_date, parse_timestamp
@@ -19,28 +20,28 @@ from rookery.validation import parse_date, parse_timestamp
 _COLUMNS = ["id", "patient_code", "kind", "title", "due_at", "status"]
 
 
-def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    round_parser = commands.add_parser("round", help="feeding and medication rounds")
-    round_commands = round_parser.add_subparsers(dest="round_command", required=True)
-    generate = round_commands.add_parser("generate", help="generate tasks from the active plan")
-    generate.add_argument("--actor", required=True)
+def register(commands: SubParsers) -> None:
+    round_commands = add_group(commands, "round", "feeding and medication rounds")
+    generate = add_command(
+        round_commands, "generate", "generate tasks from the active plan", actor=True
+    )
     generate.add_argument("--patient", required=True)
     generate.add_argument("--from-date", required=True, help="YYYY-MM-DD")
     generate.add_argument("--to-date", required=True, help="YYYY-MM-DD")
-    listing = round_commands.add_parser("list", help="list care tasks")
+    listing = add_command(round_commands, "list", "list care tasks")
     listing.add_argument("--patient", default=None)
     listing.add_argument("--status", choices=(*TASK_STATUSES, "missed"), default=None)
     listing.add_argument("--date", default=None, help="due date YYYY-MM-DD (UTC)")
-    overdue = round_commands.add_parser("overdue", help="list overdue pending tasks")
+    overdue = add_command(round_commands, "overdue", "list overdue pending tasks")
     overdue.add_argument("--now", default=None, help="ISO-8601 with offset; default now")
-    complete = round_commands.add_parser("complete", help="complete a care task")
+    complete = add_command(round_commands, "complete", "complete a care task")
     complete.add_argument("task_id", type=int)
-    complete.add_argument("--actor", required=True)
+    add_actor(complete)
     complete.add_argument("--by", required=True, help="person who did the task")
     complete.add_argument("--at", default=None, help="ISO-8601 with offset; default now")
-    skip = round_commands.add_parser("skip", help="skip a care task with a reason")
+    skip = add_command(round_commands, "skip", "skip a care task with a reason")
     skip.add_argument("task_id", type=int)
-    skip.add_argument("--actor", required=True)
+    add_actor(skip)
     skip.add_argument("--reason", required=True)
 
 
