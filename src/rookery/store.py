@@ -25,6 +25,7 @@ from rookery.observability import log_mutation
 from rookery.validation import format_timestamp, require_actor
 
 __all__ = [
+    "BUILD_SCHEMA_VERSION",
     "MIGRATIONS",
     "TABLES",
     "Store",
@@ -68,6 +69,8 @@ TABLES = (
 )
 
 _IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+
+BUILD_SCHEMA_VERSION = MIGRATIONS[-1][0]
 
 
 def _table(name: str) -> str:
@@ -143,17 +146,22 @@ class Store:
     def __init__(self, path: Path) -> None:
         self.path = path
         self._transaction_depth = 0
-        existed = path.exists()
         try:
             self.connection = sqlite3.connect(path, isolation_level=None)
         except sqlite3.Error as exc:
             raise StorageError(f"cannot open database at {path}: {exc}") from exc
         self.connection.row_factory = sqlite3.Row
-        self.connection.execute("PRAGMA foreign_keys = ON")
-        self.connection.execute("PRAGMA journal_mode = WAL")
-        if not existed and str(path) != ":memory:":
-            os.chmod(path, 0o600)
-        self._migrate()
+        try:
+            self.connection.execute("PRAGMA foreign_keys = ON")
+            self.connection.execute("PRAGMA journal_mode = WAL")
+            if str(path) != ":memory:" and os.name == "posix":
+                # Tighten an existing loose file too: it holds donor and
+                # staff details whoever created it.
+                os.chmod(path, 0o600)
+            self._migrate()
+        except BaseException:
+            self.connection.close()
+            raise
 
     @classmethod
     def in_memory(cls) -> Store:
@@ -169,6 +177,11 @@ class Store:
         )
         row = self.connection.execute("SELECT version FROM schema_version").fetchone()
         current = int(row["version"]) if row is not None else 0
+        if current > BUILD_SCHEMA_VERSION:
+            raise StorageError(
+                f"database schema {current} is newer than this build "
+                f"({BUILD_SCHEMA_VERSION}); upgrade rookery instead of guessing"
+            )
         for version, sql in MIGRATIONS:
             if version <= current:
                 continue

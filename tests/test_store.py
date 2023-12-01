@@ -44,6 +44,19 @@ def test_database_file_is_private(tmp_path: Path) -> None:
     store = Store(path)
     store.close()
     assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
+    os.chmod(path, 0o644)
+    reopened = Store(path)
+    reopened.close()
+    assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
+
+
+def test_newer_schema_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "centre.db"
+    store = Store(path)
+    store.connection.execute("UPDATE schema_version SET version = 999")
+    store.close()
+    with pytest.raises(StorageError, match="newer than this build"):
+        Store(path)
 
 
 def test_reopening_keeps_data_and_version(tmp_path: Path) -> None:
