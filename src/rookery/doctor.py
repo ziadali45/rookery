@@ -11,10 +11,12 @@ import os
 import sqlite3
 import stat
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from rookery.records import DictRecord
 from rookery.store import BUILD_SCHEMA_VERSION
+from rookery.validation import current_moment, format_timestamp, require_positive_int
 
 
 @dataclass(frozen=True)
@@ -51,8 +53,12 @@ def _connect_readonly(path: Path) -> sqlite3.Connection:
     return conn
 
 
-def inspect_database(path: Path) -> DoctorReport:
-    """Structural checks: existence, permissions, integrity, schema."""
+def inspect_database(
+    path: Path, *, now: datetime | None = None, within_days: int = 30
+) -> DoctorReport:
+    """Structural plus operational checks; never writes to the file."""
+    require_positive_int(within_days, field="within_days")
+    moment = current_moment(now)
     findings: list[Finding] = []
     if not path.exists():
         findings.append(Finding("exists", "unusable", f"no database at {path}"))
@@ -72,7 +78,7 @@ def inspect_database(path: Path) -> DoctorReport:
         findings.append(Finding("open", "unusable", f"cannot open database: {exc}"))
         return DoctorReport(str(path), tuple(findings))
     try:
-        findings.extend(_structural_findings(conn))
+        findings.extend(_structural_findings(conn, moment=moment, within_days=within_days))
     except sqlite3.Error as exc:
         findings.append(Finding("read", "unusable", f"database is not readable: {exc}"))
     finally:
@@ -80,7 +86,9 @@ def inspect_database(path: Path) -> DoctorReport:
     return DoctorReport(str(path), tuple(findings))
 
 
-def _structural_findings(conn: sqlite3.Connection) -> list[Finding]:
+def _structural_findings(
+    conn: sqlite3.Connection, *, moment: datetime, within_days: int
+) -> list[Finding]:
     findings: list[Finding] = []
     integrity = [str(row[0]) for row in conn.execute("PRAGMA integrity_check")]
     if integrity == ["ok"]:
@@ -117,7 +125,55 @@ def _structural_findings(conn: sqlite3.Connection) -> list[Finding]:
     else:
         findings.append(Finding("schema", "ok", f"schema {version}"))
     findings.extend(_orphan_findings(conn))
+    findings.extend(_operational_findings(conn, moment=moment, within_days=within_days))
     return findings
+
+
+def _count_finding(name: str, count: int, label: str) -> Finding:
+    if count:
+        return Finding(name, "warn", f"{count} {label}")
+    return Finding(name, "ok", f"no {label}")
+
+
+def _operational_findings(
+    conn: sqlite3.Connection, *, moment: datetime, within_days: int
+) -> list[Finding]:
+    today = moment.date()
+    horizon = (today + timedelta(days=within_days)).isoformat()
+    overdue = int(
+        conn.execute(
+            "SELECT COUNT(*) FROM care_tasks WHERE status = 'pending' AND due_at < ?",
+            (format_timestamp(moment),),
+        ).fetchone()[0]
+    )
+    expiring_qualifications = int(
+        conn.execute(
+            "SELECT COUNT(*) FROM qualifications q JOIN people p ON p.id = q.person_id"
+            " WHERE p.status = 'active' AND q.expires_on >= ? AND q.expires_on <= ?",
+            (today.isoformat(), horizon),
+        ).fetchone()[0]
+    )
+    expiring_stock = int(
+        conn.execute(
+            "SELECT COUNT(*) FROM stock_batches b WHERE b.expiry_on <= ?"
+            " AND (SELECT COALESCE(SUM(delta_milli), 0) FROM stock_movements m"
+            "      WHERE m.batch_id = b.id) > 0",
+            (horizon,),
+        ).fetchone()[0]
+    )
+    return [
+        _count_finding("overdue_tasks", overdue, "overdue pending care task(s)"),
+        _count_finding(
+            "expiring_qualifications",
+            expiring_qualifications,
+            f"qualification(s) expiring within {within_days} days",
+        ),
+        _count_finding(
+            "expiring_stock",
+            expiring_stock,
+            f"stock batch(es) with balance expiring within {within_days} days",
+        ),
+    ]
 
 
 def _orphan_findings(conn: sqlite3.Connection) -> list[Finding]:
