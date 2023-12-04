@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from helpers import run_cli, run_cli_json
+from helpers import add_species_cli, json_rows, run_cli, run_cli_json
 
 
 def test_doctor_healthy_and_missing(
@@ -22,3 +22,23 @@ def test_doctor_healthy_and_missing(
     assert payload["healthy"] is False
     assert payload["findings"][0]["check"] == "exists"
     assert not Path(missing).exists()
+
+
+def test_audit_list_show_export(
+    db: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert add_species_cli(db) == 0
+    capsys.readouterr()
+    assert run_cli_json(db, "audit", "list", "--entity", "species") == 0
+    rows = json_rows(capsys)
+    assert rows[0]["entity_id"] == "red-kite"
+    assert run_cli(db, "audit", "show", str(rows[0]["id"])) == 0
+    assert "ada create species red-kite" in capsys.readouterr().out
+    assert run_cli(db, "audit", "export") == 0
+    exported = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert exported[0]["actor"] == "ada"
+    output = tmp_path / "audit.jsonl"
+    assert run_cli(db, "audit", "export", "--output", str(output)) == 0
+    assert "wrote" in capsys.readouterr().out
+    assert json.loads(output.read_text().splitlines()[0])["entity"] == "species"
+    assert run_cli(db, "audit", "list", "--actor", "nobody") == 1
