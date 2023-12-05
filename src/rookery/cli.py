@@ -88,6 +88,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "doctor":
             return cli_operations.run_doctor(config.db, args)
+        if args.command == "backup":
+            return cli_operations.run_backup(config.db, args)
+        if args.command == "restore":
+            return cli_operations.run_restore(config.db, args)
         store = Store(Path(config.db))
         if args.command == "init":
             emit(

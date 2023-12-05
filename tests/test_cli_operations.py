@@ -42,3 +42,22 @@ def test_audit_list_show_export(
     assert "wrote" in capsys.readouterr().out
     assert json.loads(output.read_text().splitlines()[0])["entity"] == "species"
     assert run_cli(db, "audit", "list", "--actor", "nobody") == 1
+
+
+def test_backup_and_restore_cli(
+    db: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert add_species_cli(db) == 0
+    backup = str(tmp_path / "centre.bak.db")
+    capsys.readouterr()
+    assert run_cli_json(db, "backup", backup) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["sha256"]
+    assert run_cli(db, "backup", backup) == 1
+    capsys.readouterr()
+    restored = str(tmp_path / "restored.db")
+    assert run_cli(restored, "restore", backup) == 0
+    assert "restored" in capsys.readouterr().out
+    assert run_cli(restored, "species", "list") == 0
+    assert "red-kite" in capsys.readouterr().out
+    assert run_cli(restored, "restore", backup) == 1
