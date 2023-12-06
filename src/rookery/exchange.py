@@ -7,10 +7,12 @@ partial merges would silently rewrite identities and audit history.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 
 from rookery.errors import InvalidInputError
-from rookery.store import TABLES, Store
+from rookery.records import DictRecord
+from rookery.store import BUILD_SCHEMA_VERSION, TABLES, Store
 from rookery.validation import stamp_now
 
 BUNDLE_FORMAT = "rookery-export"
@@ -46,6 +48,74 @@ def group_tables(group: str) -> tuple[str, ...]:
     # Dependency order, not declaration order, so imports insert cleanly.
     wanted = set(GROUPS[group])
     return tuple(table for table in TABLES if table in wanted)
+
+
+@dataclass(frozen=True)
+class BundleReport(DictRecord):
+    valid: bool
+    group: str
+    schema_version: int
+    rows: int
+    errors: tuple[str, ...]
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "valid": self.valid,
+            "group": self.group,
+            "schema_version": self.schema_version,
+            "rows": self.rows,
+            "errors": list(self.errors),
+        }
+
+
+def _table_columns(store: Store, table: str) -> set[str]:
+    return {str(row["name"]) for row in store.connection.execute(f"PRAGMA table_info({table})")}
+
+
+def validate_bundle(store: Store, bundle: object) -> BundleReport:
+    """Check a bundle's shape against this build; writes nothing."""
+    errors: list[str] = []
+    if not isinstance(bundle, dict):
+        return BundleReport(False, "", 0, 0, ("bundle is not a JSON object",))
+    if bundle.get("format") != BUNDLE_FORMAT:
+        errors.append(f"format must be {BUNDLE_FORMAT!r}")
+    if bundle.get("version") != BUNDLE_VERSION:
+        errors.append(f"version must be {BUNDLE_VERSION}")
+    schema = bundle.get("schema_version")
+    if not isinstance(schema, int) or isinstance(schema, bool):
+        errors.append("schema_version must be an integer")
+        schema = 0
+    elif schema > BUILD_SCHEMA_VERSION:
+        errors.append(f"schema {schema} is newer than this build ({BUILD_SCHEMA_VERSION})")
+    group = bundle.get("group")
+    if not isinstance(group, str):
+        errors.append("group must be a string")
+        group = ""
+    tables = bundle.get("tables")
+    rows = 0
+    if not isinstance(tables, dict):
+        errors.append("tables must be an object")
+        tables = {}
+    for table, entries in tables.items():
+        if table not in TABLES:
+            errors.append(f"unknown table: {table!r}")
+            continue
+        if not isinstance(entries, list):
+            errors.append(f"table {table} must be a list of rows")
+            continue
+        columns = _table_columns(store, table)
+        for index, entry in enumerate(entries):
+            rows += 1
+            if not isinstance(entry, dict):
+                errors.append(f"{table}[{index}] is not an object")
+                continue
+            unknown = set(entry) - columns
+            if unknown:
+                errors.append(f"{table}[{index}] has unknown columns: {sorted(unknown)}")
+            for key, value in entry.items():
+                if value is not None and not isinstance(value, (str, int, float)):
+                    errors.append(f"{table}[{index}].{key} has an unsupported value type")
+    return BundleReport(not errors, group, schema, rows, tuple(errors))
 
 
 def export_bundle(
