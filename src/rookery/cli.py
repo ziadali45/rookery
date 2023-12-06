@@ -120,6 +120,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cli_stock.run(store, args)
         if args.command == "audit":
             return cli_operations.run_audit(store, args)
+        if args.command == "export":
+            return cli_operations.run_export(store, args)
+        if args.command == "import":
+            return cli_operations.run_import(store, args)
         return cli_species.run(store, args)
     except RookeryError as error:
         logger.warning(

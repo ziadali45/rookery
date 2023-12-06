@@ -61,3 +61,25 @@ def test_backup_and_restore_cli(
     assert run_cli(restored, "species", "list") == 0
     assert "red-kite" in capsys.readouterr().out
     assert run_cli(restored, "restore", backup) == 1
+
+
+def test_export_import_cli(db: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert add_species_cli(db) == 0
+    bundle = str(tmp_path / "bundle.json")
+    capsys.readouterr()
+    assert run_cli(db, "export", "--output", bundle) == 0
+    assert "exported" in capsys.readouterr().out
+    target = str(tmp_path / "target.db")
+    assert run_cli(target, "init") == 0
+    capsys.readouterr()
+    assert run_cli(target, "import", bundle, "--actor", "ada", "--dry-run") == 0
+    assert "valid" in capsys.readouterr().out
+    assert run_cli(target, "species", "list") == 1
+    capsys.readouterr()
+    assert run_cli(target, "import", bundle, "--actor", "ada") == 0
+    assert "imported" in capsys.readouterr().out
+    assert run_cli(target, "species", "list") == 0
+    assert "red-kite" in capsys.readouterr().out
+    broken = tmp_path / "broken.json"
+    broken.write_text("{not json")
+    assert run_cli(target, "import", str(broken), "--actor", "ada") == 2
