@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from helpers import make_species
-from rookery.errors import InvalidInputError
-from rookery.exchange import export_bundle, group_tables, validate_bundle
+from helpers import make_enclosure, make_patient, make_species
+from rookery.audit import list_audit
+from rookery.errors import ConflictError, InvalidInputError
+from rookery.exchange import export_bundle, group_tables, import_bundle, validate_bundle
+from rookery.patients import get_patient
 from rookery.store import TABLES, Store
 
 
@@ -46,6 +48,25 @@ def test_validate_bundle_reports_every_problem(store: Store) -> None:
     for fragment in ("format", "version", "newer", "unknown columns", "unknown table"):
         assert fragment in joined
     assert not validate_bundle(store, ["not", "a", "dict"]).valid
+
+
+def test_import_round_trip_and_empty_rule(store: Store) -> None:
+    make_species(store)
+    make_enclosure(store)
+    make_patient(store)
+    bundle = export_bundle(store)
+    target = Store.in_memory()
+    try:
+        report = import_bundle(target, bundle, actor="ada")
+        assert report.valid and report.rows > 0
+        assert get_patient(target, "kite-001").name == "Kite patient"
+        assert list_audit(target, action="import")[0].actor == "ada"
+        with pytest.raises(ConflictError, match="empty database"):
+            import_bundle(target, bundle, actor="ada")
+        with pytest.raises(InvalidInputError, match="invalid bundle"):
+            import_bundle(target, {"format": "nope"}, actor="ada")
+    finally:
+        target.close()
 
 
 def test_group_tables_dependency_order_and_refusal() -> None:

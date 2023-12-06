@@ -10,9 +10,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from rookery.errors import InvalidInputError
+from rookery.errors import ConflictError, InvalidInputError
 from rookery.records import DictRecord
-from rookery.store import BUILD_SCHEMA_VERSION, TABLES, Store
+from rookery.store import BUILD_SCHEMA_VERSION, TABLES, Store, insert_row
 from rookery.validation import stamp_now
 
 BUNDLE_FORMAT = "rookery-export"
@@ -116,6 +116,40 @@ def validate_bundle(store: Store, bundle: object) -> BundleReport:
                 if value is not None and not isinstance(value, (str, int, float)):
                     errors.append(f"{table}[{index}].{key} has an unsupported value type")
     return BundleReport(not errors, group, schema, rows, tuple(errors))
+
+
+def import_bundle(store: Store, bundle: object, *, actor: str) -> BundleReport:
+    """Import into an empty database, all-or-nothing, ids preserved.
+
+    The target tables named by the bundle must be empty; merging into
+    live data would collide identities, so it is refused outright.
+    """
+    report = validate_bundle(store, bundle)
+    if not report.valid:
+        raise InvalidInputError("invalid bundle: " + "; ".join(report.errors))
+    assert isinstance(bundle, dict)
+    tables = bundle["tables"]
+    assert isinstance(tables, dict)
+    with store.transaction() as conn:
+        for table in TABLES:
+            entries = tables.get(table)
+            if not entries:
+                continue
+            existing = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            if existing:
+                raise ConflictError(
+                    f"table {table} already has {existing} row(s); import needs an empty database"
+                )
+            for entry in entries:
+                insert_row(conn, table, entry)
+        store.audit(
+            actor=actor,
+            action="import",
+            entity="bundle",
+            entity_id=report.group or "all",
+            detail=f"rows={report.rows}",
+        )
+    return report
 
 
 def export_bundle(
