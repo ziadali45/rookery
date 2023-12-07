@@ -7,6 +7,8 @@ partial merges would silently rewrite identities and audit history.
 
 from __future__ import annotations
 
+import csv
+import io
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -150,6 +152,42 @@ def import_bundle(store: Store, bundle: object, *, actor: str) -> BundleReport:
             detail=f"rows={report.rows}",
         )
     return report
+
+
+CSV_EXPORTS: dict[str, tuple[tuple[str, ...], str]] = {
+    "patients": (
+        ("code", "name", "species", "status", "sex", "age_class", "admitted_at", "closed_at"),
+        "SELECT p.code, p.name, s.slug AS species, p.status, p.sex, p.age_class,"
+        " p.admitted_at, p.closed_at FROM patients p"
+        " JOIN species s ON s.id = p.species_id ORDER BY p.admitted_at, p.id",
+    ),
+    "donations": (
+        ("receipt_code", "donor", "amount_cents", "method", "fund", "donated_on"),
+        "SELECT d.receipt_code, COALESCE(dn.slug, '') AS donor, d.amount_cents,"
+        " d.method, COALESCE(d.fund, '') AS fund, d.donated_on FROM donations d"
+        " LEFT JOIN donors dn ON dn.id = d.donor_id ORDER BY d.donated_on, d.id",
+    ),
+    "costs": (
+        ("incurred_on", "category", "amount_cents", "patient", "supplier", "description"),
+        "SELECT c.incurred_on, c.category, c.amount_cents,"
+        " COALESCE(p.code, '') AS patient, c.supplier, c.description FROM costs c"
+        " LEFT JOIN patients p ON p.id = c.patient_id ORDER BY c.incurred_on, c.id",
+    ),
+}
+
+
+def export_csv(store: Store, *, kind: str) -> str:
+    """One flat CSV report; amounts stay exact integer cents."""
+    if kind not in CSV_EXPORTS:
+        allowed = ", ".join(CSV_EXPORTS)
+        raise InvalidInputError(f"csv kind must be one of: {allowed}; got {kind!r}")
+    columns, sql = CSV_EXPORTS[kind]
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(columns)
+    for row in store.connection.execute(sql):
+        writer.writerow(["" if row[column] is None else row[column] for column in columns])
+    return buffer.getvalue()
 
 
 def export_bundle(
