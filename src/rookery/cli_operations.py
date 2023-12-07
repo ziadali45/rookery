@@ -24,7 +24,14 @@ from rookery.cli_common import (
 )
 from rookery.doctor import inspect_database
 from rookery.errors import InvalidInputError, StorageError
-from rookery.exchange import GROUPS, export_bundle, import_bundle, validate_bundle
+from rookery.exchange import (
+    CSV_EXPORTS,
+    GROUPS,
+    export_bundle,
+    export_csv,
+    import_bundle,
+    validate_bundle,
+)
 from rookery.render import emit, emit_record, emit_records, emit_rows
 from rookery.store import Store
 from rookery.validation import parse_timestamp
@@ -53,8 +60,11 @@ def register(commands: SubParsers) -> None:
     restore.add_argument("path", help="backup file to restore")
     restore.add_argument("--force", action="store_true", help="replace the existing database")
 
-    export = add_command(commands, "export", "export a versioned JSON bundle")
+    export = add_command(commands, "export", "export a versioned JSON bundle or CSV report")
     export.add_argument("--group", choices=("all", *GROUPS), default="all")
+    export.add_argument(
+        "--csv", choices=tuple(CSV_EXPORTS), default=None, help="flat CSV instead of a bundle"
+    )
     export.add_argument("--output", default=None, help="write to this file (0600) instead")
     importing = add_command(commands, "import", "import a bundle into an empty database")
     importing.add_argument("path", help="bundle JSON file")
@@ -145,6 +155,20 @@ def run_restore(db: str, args: argparse.Namespace) -> int:
 
 
 def run_export(store: Store, args: argparse.Namespace) -> int:
+    if args.csv:
+        if args.json and not args.output:
+            raise InvalidInputError("--json cannot combine with CSV on stdout; use --output")
+        text = export_csv(store, kind=args.csv)
+        if args.output:
+            _write_private(Path(args.output), text)
+            emit(
+                {"output": args.output, "csv": args.csv},
+                as_json=args.json,
+                text=f"exported {args.csv} CSV to {args.output}",
+            )
+        else:
+            print(text, end="")
+        return 0
     bundle = export_bundle(store, group=args.group)
     text = json.dumps(bundle, indent=2, sort_keys=True) + "\n"
     if args.output:
