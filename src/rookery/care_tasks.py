@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 
-from rookery.care_plans import active_care_plan
+from rookery.care_plan_queries import active_care_plan
 from rookery.errors import (
     ConflictError,
     InvalidInputError,
