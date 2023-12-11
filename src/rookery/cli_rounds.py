@@ -4,14 +4,8 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.care_tasks import (
-    TASK_STATUSES,
-    complete_care_task,
-    generate_care_tasks,
-    list_care_tasks,
-    overdue_care_tasks,
-    skip_care_task,
-)
+from rookery.care_task_queries import TASK_STATUSES, list_care_tasks, overdue_care_tasks
+from rookery.care_tasks import complete_care_task, generate_care_tasks, skip_care_task
 from rookery.cli_common import SubParsers, add_actor, add_command, add_group
 from rookery.render import emit_record, emit_records, emit_rows
 from rookery.store import Store

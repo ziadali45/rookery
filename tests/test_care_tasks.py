@@ -3,14 +3,8 @@ from datetime import date, datetime, timezone
 import pytest
 
 from helpers import make_patient, make_person, make_species, seed_active_care_plan
-from rookery.care_tasks import (
-    complete_care_task,
-    generate_care_tasks,
-    get_care_task,
-    list_care_tasks,
-    overdue_care_tasks,
-    skip_care_task,
-)
+from rookery.care_task_queries import get_care_task, list_care_tasks, overdue_care_tasks
+from rookery.care_tasks import complete_care_task, generate_care_tasks, skip_care_task
 from rookery.errors import (
     ConflictError,
     InvalidInputError,
