@@ -212,6 +212,35 @@ every report total is net of reversals. Costs may name a patient or
 stay general; the net report is donations net of reversals minus costs
 over the same period.
 
+## 11. Health, audit, backup, and data exchange
+
+```bash
+python -m rookery --db centre.db doctor
+python -m rookery --db centre.db audit list --entity patient --limit 20
+python -m rookery --db centre.db audit export --output audit.jsonl
+python -m rookery --db centre.db backup centre-backup.db
+python -m rookery --db restored.db restore centre-backup.db
+python -m rookery --db centre.db export --output centre-bundle.json
+python -m rookery --db centre.db export --csv donations
+python -m rookery --db new-centre.db import centre-bundle.json --actor ada --dry-run
+```
+
+`doctor` never modifies the file: it reports integrity, foreign
+keys, permissions, schema age, overdue tasks, and qualifications or
+stock expiring within `--within-days` (default 30). Exit `1` means
+findings to act on; exit `2` means the database is missing, damaged,
+or newer than this build. `backup` takes a consistent online
+snapshot plus a SHA-256 sidecar; `restore` verifies the checksum,
+integrity, and schema before atomically replacing the target, and
+refuses to overwrite without `--force`. Export bundles are
+versioned JSON by entity group (`--group reference|people|clinical|
+stock|finance|audit|all`); import is all-or-nothing into an empty
+database so identities and audit history are never silently merged.
+Configuration comes from flags over `ROOKERY_DB`,
+`ROOKERY_LOG_LEVEL`, and `ROOKERY_LOG_FORMAT` environment variables
+over defaults (see `.env.example`); logs go to stderr in text or
+JSON, and mutation logs carry actor, action, and entity.
+
 ## Reading the output
 
 Text output is for people; add `--json` before the command for scripts.

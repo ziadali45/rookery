@@ -39,6 +39,19 @@ to exit codes: `0` answered, `1` negative or partial answer, `2`
 unusable input or environment. Invalid input is refused loudly; values
 are never silently clamped, defaulted, or skipped.
 
+## Configuration and logging
+
+Configuration resolves once at the CLI boundary (`config.py`): flags
+over `ROOKERY_*` environment over defaults, injected into the rest
+of the program; the domain never reads the environment. Structured
+logging (`observability.py`) writes text or JSON to stderr; every
+audited mutation and every command failure is logged with actor,
+action, entity, or error code, and never with record contents.
+Operations commands (`doctor`, `audit`, `backup`, `restore`,
+`export`, `import`) inspect or move the database file itself;
+doctor and restore deliberately run without opening a `Store`, so a
+missing or damaged file is reported rather than created or migrated.
+
 ## Money
 
 Money is USD cents as integers everywhere. Command-line amounts are

@@ -60,6 +60,14 @@ ready — released back where they belong.
   donations by month and fund, costs by category and patient, and the
   net position, all net of reversals.
 
+- **Operations** — structured text/JSON logging on stderr, a `doctor`
+  health check (integrity, foreign keys, permissions, schema,
+  overdue tasks, expiring qualifications and stock), audit-trail
+  listing and JSON-lines export, online backup with a SHA-256
+  sidecar and verified atomic restore, and versioned JSON
+  export/import bundles (all-or-nothing into an empty database,
+  with `--dry-run` validation) plus CSV reports.
+
 Every mutation is audited with a named actor, in the same transaction
 as the change.
 
@@ -160,6 +168,11 @@ python -m rookery --db centre.db donate report --by fund
 python -m rookery --db centre.db cost report --by net
 python -m rookery --db centre.db enclosure occupancy
 python -m rookery --db centre.db patient list
+python -m rookery --db centre.db doctor
+python -m rookery --db centre.db audit list --limit 5
+python -m rookery --db centre.db backup centre-backup.db
+python -m rookery --db centre.db export --output centre-bundle.json
+python -m rookery --db centre.db export --csv patients
 ```
 
 Every mutation requires `--actor`, the name recorded in the audit trail.
@@ -183,8 +196,12 @@ Add `--json` before the command for machine-readable output.
 
 ## Command reference
 
-Global options: `--db PATH` (default `rookery.db`), `--json`,
-`--version`.
+Global options: `--db PATH` (env `ROOKERY_DB`, default `rookery.db`),
+`--json`, `--log-level DEBUG|INFO|WARNING|ERROR` (env
+`ROOKERY_LOG_LEVEL`), `--log-format text|json` (env
+`ROOKERY_LOG_FORMAT`), `--version`. Flags win over environment over
+defaults; see `.env.example`. Logs go to stderr so stdout stays the
+answer.
 
 | Command | Purpose |
 |---|---|
@@ -212,6 +229,11 @@ Global options: `--db PATH` (default `rookery.db`), `--json`,
 | `donor add` / `list` | Donor records |
 | `donate add` / `list` / `void` / `report` | Donations, reversals, totals by month/fund |
 | `cost add` / `list` / `report` | Care costs, totals, and net position (`--by net`) |
+| `doctor` | Read-only health checks; exit 1 findings, 2 unusable |
+| `audit list` / `show` / `export` | Audit trail filters; JSON-lines export |
+| `backup PATH` / `restore PATH` | Online snapshot + SHA-256 sidecar; verified restore |
+| `export [--group G] [--csv KIND]` | Versioned JSON bundle or flat CSV report |
+| `import PATH [--dry-run]` | All-or-nothing bundle import into an empty database |
 
 Run any command with `--help` for its exact flags.
 
