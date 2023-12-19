@@ -1,9 +1,10 @@
-from datetime import timezone
+from datetime import datetime, timezone
 
 import pytest
 
 from rookery.errors import InvalidInputError
 from rookery.validation import (
+    current_moment,
     format_timestamp,
     parse_date,
     parse_timestamp,
@@ -12,6 +13,7 @@ from rookery.validation import (
     require_email,
     require_name,
     slugify,
+    stamp_now,
 )
 
 
@@ -49,6 +51,14 @@ def test_timestamp_requires_timezone_and_normalises_to_utc() -> None:
         parse_timestamp("2026-12-28T03:58:00")
     with pytest.raises(InvalidInputError):
         parse_timestamp("yesterday")
+
+
+def test_stamp_now_uses_injected_moment_or_current_utc() -> None:
+    pinned = datetime(2026, 12, 28, 5, 58, tzinfo=timezone.utc)
+    assert current_moment(pinned) is pinned
+    assert stamp_now(pinned) == "2026-12-28T05:58:00Z"
+    assert current_moment().tzinfo == timezone.utc
+    assert stamp_now().endswith("Z")
 
 
 def test_parse_date() -> None:

@@ -72,6 +72,20 @@ def parse_timestamp(text: str, *, field: str = "timestamp") -> datetime:
     return parsed.astimezone(timezone.utc)
 
 
+def current_moment(now: datetime | None = None) -> datetime:
+    """The injected moment, or the current UTC time when none is given.
+
+    Domain functions accept ``now`` so tests can pin time; this is the
+    one place that decides what an omitted moment means.
+    """
+    return now if now is not None else datetime.now(timezone.utc)
+
+
+def stamp_now(now: datetime | None = None) -> str:
+    """Stored UTC stamp for ``now`` (or the current time when omitted)."""
+    return format_timestamp(current_moment(now))
+
+
 def format_timestamp(moment: datetime) -> str:
     """Render an aware datetime as a UTC ISO-8601 string with ``Z``."""
     if moment.tzinfo is None:

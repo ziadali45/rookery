@@ -5,6 +5,36 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-28
+
+### Added
+
+- Environment configuration (`ROOKERY_DB`, `ROOKERY_LOG_LEVEL`,
+  `ROOKERY_LOG_FORMAT`) with flag-over-environment-over-default
+  precedence, documented in `.env.example`; invalid values refused.
+- Structured text/JSON logging on stderr; mutations and command
+  failures logged with actor, action, entity, or error code.
+- `doctor` read-only health checks: existence, permissions,
+  integrity, foreign keys, schema age, negative stock,
+  over-reversed donations, pending tasks for closed patients,
+  overdue tasks, and expiring qualifications/stock.
+- `audit list`/`show`/`export` with entity, actor, action, and date
+  filters and JSON-lines export.
+- `backup` online snapshot with SHA-256 sidecar and `restore` with
+  checksum, integrity, and schema verification and atomic replace.
+- Versioned JSON export/import bundles by entity group, dry-run
+  validation, all-or-nothing import into an empty database, and
+  CSV exports for patients, donations, and costs.
+
+### Changed
+
+- Databases with a schema newer than the build are refused, and an
+  existing loose database file is tightened to `0600` on open.
+- Migrations, care-plan/care-task reads, and test helpers split by
+  domain so no module exceeds the size cap; migration SQL is
+  byte-identical. Shared insert/slug/parser helpers cut repeated
+  blocks from 59 to 46.
+
 ## [0.9.0] - 2026-12-28
 
 ### Added

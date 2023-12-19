@@ -9,18 +9,18 @@ Patients point at a species; housing and release rules read from here.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 
 from rookery.errors import ConflictError, NotFoundError
 from rookery.records import DictRecord, row_record
-from rookery.store import Store
+from rookery.store import Store, insert_row, require_slug_free
 from rookery.validation import (
-    format_timestamp,
     require_actor,
     require_choice,
     require_name,
     require_positive_int,
     slugify,
+    stamp_now,
 )
 
 DIET_CLASSES = ("carnivore", "herbivore", "omnivore", "insectivore", "piscivore")
@@ -77,27 +77,24 @@ def create_species(
     if release_min_weight_g is not None:
         require_positive_int(release_min_weight_g, field="release_min_weight_g")
     slug = slugify(name)
-    moment = format_timestamp(now if now is not None else datetime.now(timezone.utc))
+    moment = stamp_now(now)
     with store.transaction() as conn:
-        existing = conn.execute("SELECT id FROM species WHERE slug = ?", (slug,)).fetchone()
-        if existing is not None:
-            raise ConflictError(f"species already exists: {slug}")
-        conn.execute(
-            "INSERT INTO species (slug, name, scientific_name, diet_class, habitat,"
-            " size_class, protected, solitary, release_min_weight_g, created_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                slug,
-                name,
-                scientific_name.strip(),
-                diet_class,
-                habitat,
-                size_class,
-                int(protected),
-                int(solitary),
-                release_min_weight_g,
-                moment,
-            ),
+        require_slug_free(conn, "species", slug, label="species")
+        insert_row(
+            conn,
+            "species",
+            {
+                "slug": slug,
+                "name": name,
+                "scientific_name": scientific_name.strip(),
+                "diet_class": diet_class,
+                "habitat": habitat,
+                "size_class": size_class,
+                "protected": int(protected),
+                "solitary": int(solitary),
+                "release_min_weight_g": release_min_weight_g,
+                "created_at": moment,
+            },
         )
         store.audit(actor=actor, action="create", entity="species", entity_id=slug, now=now)
     return get_species(store, slug, include_archived=True)
@@ -127,7 +124,7 @@ def list_species(
 
 def archive_species(store: Store, *, actor: str, slug: str, now: datetime | None = None) -> Species:
     actor = require_actor(actor)
-    moment = format_timestamp(now if now is not None else datetime.now(timezone.utc))
+    moment = stamp_now(now)
     with store.transaction() as conn:
         row = conn.execute("SELECT archived_at FROM species WHERE slug = ?", (slug,)).fetchone()
         if row is None:

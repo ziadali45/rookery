@@ -1,0 +1,85 @@
+"""Doctor structural checks against real database files."""
+
+from __future__ import annotations
+
+import os
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+import pytest
+
+from helpers import make_stock_item, qualify_person, receive_stock, seed_active_care_plan
+from rookery.care_tasks import generate_care_tasks
+from rookery.doctor import inspect_database
+from rookery.errors import InvalidInputError
+from rookery.store import Store
+
+
+def _checks(report_statuses: dict[str, str], name: str) -> str:
+    return report_statuses[name]
+
+
+def test_healthy_database(tmp_path: Path) -> None:
+    path = tmp_path / "centre.db"
+    Store(path).close()
+    report = inspect_database(path)
+    assert report.exit_status == 0
+    statuses = {finding.check: finding.status for finding in report.findings}
+    assert _checks(statuses, "integrity") == "ok"
+    assert _checks(statuses, "schema") == "ok"
+    assert report.to_dict()["healthy"] is True
+
+
+def test_missing_database_is_unusable(tmp_path: Path) -> None:
+    report = inspect_database(tmp_path / "nope.db")
+    assert report.exit_status == 2
+    assert not (tmp_path / "nope.db").exists()
+
+
+def test_loose_permissions_and_newer_schema(tmp_path: Path) -> None:
+    path = tmp_path / "centre.db"
+    Store(path).close()
+    os.chmod(path, 0o644)
+    report = inspect_database(path)
+    assert report.exit_status == 1
+    assert {f.check: f.status for f in report.findings}["permissions"] == "warn"
+    store = Store(path)
+    store.connection.execute("UPDATE schema_version SET version = 999")
+    store.close()
+    report = inspect_database(path)
+    assert report.exit_status == 2
+    assert {f.check: f.status for f in report.findings}["schema"] == "unusable"
+
+
+def test_operational_findings(tmp_path: Path) -> None:
+    path = tmp_path / "centre.db"
+    store = Store(path)
+    seed_active_care_plan(store)
+    generate_care_tasks(
+        store,
+        actor="ada",
+        patient_code="kite-001",
+        from_date=date(2026, 12, 21),
+        to_date=date(2026, 12, 21),
+    )
+    qualify_person(store, issued_on=date(2026, 1, 10), expires_on=date(2027, 1, 10))
+    make_stock_item(store)
+    receive_stock(store, expiry_on=date(2027, 1, 5))
+    store.close()
+    moment = datetime(2026, 12, 28, 9, 0, tzinfo=timezone.utc)
+    report = inspect_database(path, now=moment, within_days=30)
+    statuses = {finding.check: finding.status for finding in report.findings}
+    assert statuses["overdue_tasks"] == "warn"
+    assert statuses["expiring_qualifications"] == "warn"
+    assert statuses["expiring_stock"] == "warn"
+    assert report.exit_status == 1
+    with pytest.raises(InvalidInputError):
+        inspect_database(path, now=moment, within_days=0)
+
+
+def test_corrupt_file_is_unusable(tmp_path: Path) -> None:
+    path = tmp_path / "centre.db"
+    path.write_bytes(b"this is not a sqlite database at all" * 10)
+    os.chmod(path, 0o600)
+    report = inspect_database(path)
+    assert report.exit_status == 2

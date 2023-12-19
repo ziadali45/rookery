@@ -9,18 +9,18 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 
-from rookery.errors import ConflictError, NotFoundError
+from rookery.errors import NotFoundError
 from rookery.records import DictRecord, row_record
-from rookery.store import Store
+from rookery.store import Store, fetch_by_slug, insert_row, require_slug_free
 from rookery.validation import (
-    format_timestamp,
     require_actor,
     require_choice,
     require_name,
     require_non_negative_int,
     slugify,
+    stamp_now,
 )
 
 STOCK_KINDS = ("food", "medicine", "consumable")
@@ -55,24 +55,28 @@ def create_stock_item(
     require_choice(unit, STOCK_UNITS, field="unit")
     require_non_negative_int(reorder_threshold_milli, field="reorder_threshold_milli")
     slug = slugify(name)
-    stamp = format_timestamp(now if now is not None else datetime.now(timezone.utc))
+    stamp = stamp_now(now)
     with store.transaction() as conn:
-        if conn.execute("SELECT id FROM stock_items WHERE slug = ?", (slug,)).fetchone():
-            raise ConflictError(f"stock item already exists: {slug}")
-        conn.execute(
-            "INSERT INTO stock_items"
-            " (slug, name, kind, unit, reorder_threshold_milli, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (slug, name, kind, unit, reorder_threshold_milli, stamp, stamp),
+        require_slug_free(conn, "stock_items", slug, label="stock item")
+        insert_row(
+            conn,
+            "stock_items",
+            {
+                "slug": slug,
+                "name": name,
+                "kind": kind,
+                "unit": unit,
+                "reorder_threshold_milli": reorder_threshold_milli,
+                "created_at": stamp,
+                "updated_at": stamp,
+            },
         )
         store.audit(actor=actor, action="create", entity="stock_item", entity_id=slug, now=now)
     return get_stock_item(store, slug)
 
 
 def get_stock_item(store: Store, slug: str) -> StockItem:
-    row = store.connection.execute("SELECT * FROM stock_items WHERE slug = ?", (slug,)).fetchone()
-    if row is None:
-        raise NotFoundError(f"no such stock item: {slug}")
+    row = fetch_by_slug(store.connection, "stock_items", slug, label="stock item")
     return row_record(StockItem, row)
 
 

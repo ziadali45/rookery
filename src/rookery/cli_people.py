@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from datetime import date
 
+from rookery.cli_common import SubParsers, add_actor, add_command, add_group
 from rookery.people import (
     PERSON_STATUSES,
     QUALIFICATION_KINDS,
@@ -21,38 +22,36 @@ from rookery.store import Store
 from rookery.validation import parse_date
 
 
-def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    people = commands.add_parser("people", help="manage staff and volunteers")
-    people_commands = people.add_subparsers(dest="people_command", required=True)
+def register(commands: SubParsers) -> None:
+    people_commands = add_group(commands, "people", "manage staff and volunteers")
 
-    add = people_commands.add_parser("add", help="add a person")
-    add.add_argument("--actor", required=True)
+    add = add_command(people_commands, "add", "add a person", actor=True)
     add.add_argument("--name", required=True)
     add.add_argument("--email", required=True)
     add.add_argument("--role", required=True, choices=ROLES)
     add.add_argument("--joined-on", required=True, help="YYYY-MM-DD")
 
-    listing = people_commands.add_parser("list", help="list people")
+    listing = add_command(people_commands, "list", "list people")
     listing.add_argument("--role", choices=ROLES, default=None)
     listing.add_argument("--status", choices=PERSON_STATUSES, default=None)
 
-    show = people_commands.add_parser("show", help="show one person")
+    show = add_command(people_commands, "show", "show one person")
     show.add_argument("slug")
 
-    status = people_commands.add_parser("status", help="move a person to a new status")
+    status = add_command(people_commands, "status", "move a person to a new status")
     status.add_argument("slug")
-    status.add_argument("--actor", required=True)
+    add_actor(status)
     status.add_argument("--to", required=True, choices=PERSON_STATUSES)
 
-    qualify = people_commands.add_parser("qualify", help="grant a dated qualification")
+    qualify = add_command(people_commands, "qualify", "grant a dated qualification")
     qualify.add_argument("slug")
-    qualify.add_argument("--actor", required=True)
+    add_actor(qualify)
     qualify.add_argument("--kind", required=True, choices=QUALIFICATION_KINDS)
     qualify.add_argument("--issued-on", required=True, help="YYYY-MM-DD")
     qualify.add_argument("--expires-on", required=True, help="YYYY-MM-DD")
 
-    qualifications = people_commands.add_parser(
-        "qualifications", help="list a person's qualifications"
+    qualifications = add_command(
+        people_commands, "qualifications", "list a person's qualifications"
     )
     qualifications.add_argument("slug")
     qualifications.add_argument(

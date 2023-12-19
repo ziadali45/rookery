@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from rookery.cli_common import SubParsers, add_actor, add_command, add_group
 from rookery.enclosures import (
     ENCLOSURE_STATUSES,
     change_enclosure_status,
@@ -17,31 +18,29 @@ from rookery.species import HABITATS
 from rookery.store import Store
 
 
-def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    enclosure = commands.add_parser("enclosure", help="manage enclosures")
-    enclosure_commands = enclosure.add_subparsers(dest="enclosure_command", required=True)
+def register(commands: SubParsers) -> None:
+    enclosure_commands = add_group(commands, "enclosure", "manage enclosures")
 
-    add = enclosure_commands.add_parser("add", help="add an enclosure")
-    add.add_argument("--actor", required=True)
+    add = add_command(enclosure_commands, "add", "add an enclosure", actor=True)
     add.add_argument("--name", required=True)
     add.add_argument("--habitat", required=True, choices=HABITATS)
     add.add_argument("--capacity-units", required=True, type=int)
     add.add_argument("--location", default="")
 
-    listing = enclosure_commands.add_parser("list", help="list enclosures")
+    listing = add_command(enclosure_commands, "list", "list enclosures")
     listing.add_argument("--habitat", choices=HABITATS, default=None)
     listing.add_argument("--status", choices=ENCLOSURE_STATUSES, default=None)
 
-    show = enclosure_commands.add_parser("show", help="show one enclosure")
+    show = add_command(enclosure_commands, "show", "show one enclosure")
     show.add_argument("slug")
 
-    status = enclosure_commands.add_parser("status", help="move an enclosure to a new status")
+    status = add_command(enclosure_commands, "status", "move an enclosure to a new status")
     status.add_argument("slug")
-    status.add_argument("--actor", required=True)
+    add_actor(status)
     status.add_argument("--to", required=True, choices=ENCLOSURE_STATUSES)
 
-    occupancy = enclosure_commands.add_parser(
-        "occupancy", help="report enclosure occupancy units and patients"
+    occupancy = add_command(
+        enclosure_commands, "occupancy", "report enclosure occupancy units and patients"
     )
     occupancy.add_argument("slug", nargs="?", default=None, help="one enclosure slug")
 

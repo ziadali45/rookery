@@ -3,14 +3,13 @@ from datetime import date, datetime, timezone
 import pytest
 
 from helpers import make_patient, make_person, make_species, qualify_person
-from rookery.care_plans import (
+from rookery.care_plan_queries import (
     active_care_plan,
-    create_care_plan,
     get_care_plan,
     list_care_plans,
     plan_doses,
-    transition_care_plan,
 )
+from rookery.care_plans import create_care_plan, transition_care_plan
 from rookery.errors import (
     ConflictError,
     InvalidInputError,
