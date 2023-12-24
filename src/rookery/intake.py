@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from rookery.errors import ConflictError, NotFoundError
+from rookery.errors import ConflictError, NotFoundError, StateTransitionError
 from rookery.patients import AGE_CLASSES
 from rookery.records import DictRecord, row_record
 from rookery.store import Store, insert_row
@@ -175,4 +175,53 @@ def create_intake_report(
             detail=f"condition={condition} priority={score}",
             now=now,
         )
+    return get_intake_report(store, code)
+
+
+def list_intake_reports(
+    store: Store, *, status: str | None = None, min_priority: int | None = None
+) -> list[IntakeReport]:
+    if status is not None:
+        require_choice(status, INTAKE_STATUSES, field="status")
+    rows = store.connection.execute(
+        f"{_SELECT}"
+        " WHERE (? IS NULL OR intake_reports.status = ?)"
+        " AND (? IS NULL OR intake_reports.priority_score >= ?)"
+        " ORDER BY intake_reports.priority_score DESC,"
+        " intake_reports.found_at, intake_reports.id",
+        (status, status, min_priority, min_priority),
+    ).fetchall()
+    return [row_record(IntakeReport, row) for row in rows]
+
+
+def triage_queue(store: Store) -> list[IntakeReport]:
+    """Open reports, most urgent first; ties go to the earliest found."""
+    placeholders = ", ".join("?" for _ in OPEN_INTAKE_STATUSES)
+    rows = store.connection.execute(
+        f"{_SELECT} WHERE intake_reports.status IN ({placeholders})"
+        " ORDER BY intake_reports.priority_score DESC,"
+        " intake_reports.found_at, intake_reports.id",
+        OPEN_INTAKE_STATUSES,
+    ).fetchall()
+    return [row_record(IntakeReport, row) for row in rows]
+
+
+def mark_triaged(
+    store: Store, *, actor: str, code: str, now: datetime | None = None
+) -> IntakeReport:
+    actor = require_actor(actor)
+    stamp = stamp_now(now)
+    with store.transaction() as conn:
+        row = conn.execute("SELECT status FROM intake_reports WHERE code = ?", (code,)).fetchone()
+        if row is None:
+            raise NotFoundError(f"no such intake report: {code}")
+        if str(row["status"]) != "new":
+            raise StateTransitionError(
+                f"intake report {code} is {row['status']}; only new reports triage"
+            )
+        conn.execute(
+            "UPDATE intake_reports SET status = 'triaged', updated_at = ? WHERE code = ?",
+            (stamp, code),
+        )
+        store.audit(actor=actor, action="triage", entity="intake", entity_id=code, now=now)
     return get_intake_report(store, code)
