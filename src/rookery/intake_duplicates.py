@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from rookery.errors import ConflictError, NotFoundError, StateTransitionError
-from rookery.intake import OPEN_INTAKE_STATUSES, IntakeReport, get_intake_report
+from rookery.intake import INTAKE_SELECT, OPEN_INTAKE_STATUSES, IntakeReport, get_intake_report
 from rookery.records import row_record
 from rookery.store import Store
 from rookery.validation import format_timestamp, require_actor, require_positive_int, stamp_now
@@ -33,13 +33,7 @@ def find_possible_duplicates(
     end = format_timestamp(found + timedelta(days=window_days))
     placeholders = ", ".join("?" for _ in OPEN_INTAKE_STATUSES)
     rows = store.connection.execute(
-        "SELECT intake_reports.*, species.slug AS species_slug,"
-        " patients.code AS patient_code, dup.code AS duplicate_of_code"
-        " FROM intake_reports"
-        " LEFT JOIN species ON species.id = intake_reports.species_id"
-        " LEFT JOIN patients ON patients.id = intake_reports.patient_id"
-        " LEFT JOIN intake_reports dup ON dup.id = intake_reports.duplicate_of_id"
-        f" WHERE intake_reports.status IN ({placeholders})"
+        f"{INTAKE_SELECT} WHERE intake_reports.status IN ({placeholders})"
         " AND intake_reports.code != ?"
         " AND intake_reports.found_at BETWEEN ? AND ?"
         " ORDER BY intake_reports.found_at, intake_reports.id",

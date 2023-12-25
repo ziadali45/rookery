@@ -86,7 +86,7 @@ class IntakeReport(DictRecord):
     updated_at: str
 
 
-_SELECT = (
+INTAKE_SELECT = (
     "SELECT intake_reports.*, species.slug AS species_slug,"
     " patients.code AS patient_code, dup.code AS duplicate_of_code"
     " FROM intake_reports"
@@ -97,7 +97,9 @@ _SELECT = (
 
 
 def get_intake_report(store: Store, code: str) -> IntakeReport:
-    row = store.connection.execute(f"{_SELECT} WHERE intake_reports.code = ?", (code,)).fetchone()
+    row = store.connection.execute(
+        f"{INTAKE_SELECT} WHERE intake_reports.code = ?", (code,)
+    ).fetchone()
     if row is None:
         raise NotFoundError(f"no such intake report: {code}")
     return row_record(IntakeReport, row)
@@ -184,7 +186,7 @@ def list_intake_reports(
     if status is not None:
         require_choice(status, INTAKE_STATUSES, field="status")
     rows = store.connection.execute(
-        f"{_SELECT}"
+        f"{INTAKE_SELECT}"
         " WHERE (? IS NULL OR intake_reports.status = ?)"
         " AND (? IS NULL OR intake_reports.priority_score >= ?)"
         " ORDER BY intake_reports.priority_score DESC,"
@@ -198,7 +200,7 @@ def triage_queue(store: Store) -> list[IntakeReport]:
     """Open reports, most urgent first; ties go to the earliest found."""
     placeholders = ", ".join("?" for _ in OPEN_INTAKE_STATUSES)
     rows = store.connection.execute(
-        f"{_SELECT} WHERE intake_reports.status IN ({placeholders})"
+        f"{INTAKE_SELECT} WHERE intake_reports.status IN ({placeholders})"
         " ORDER BY intake_reports.priority_score DESC,"
         " intake_reports.found_at, intake_reports.id",
         OPEN_INTAKE_STATUSES,
