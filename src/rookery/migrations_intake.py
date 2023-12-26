@@ -50,4 +50,28 @@ INTAKE_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX intake_reports_patient_idx ON intake_reports (patient_id);
         """,
     ),
+    (
+        21,
+        """
+        CREATE TABLE transports (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            intake_report_id INTEGER NOT NULL REFERENCES intake_reports (id),
+            person_id INTEGER NOT NULL REFERENCES people (id),
+            vehicle TEXT NOT NULL DEFAULT '',
+            pickup_at TEXT NOT NULL,
+            dropoff_at TEXT,
+            status TEXT NOT NULL DEFAULT 'assigned'
+                CHECK (status IN ('assigned', 'en-route', 'arrived',
+                                  'completed', 'cancelled')),
+            cancel_reason TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            CHECK (dropoff_at IS NULL OR dropoff_at >= pickup_at)
+        );
+        CREATE INDEX transports_report_idx ON transports (intake_report_id, id);
+        CREATE INDEX transports_person_idx
+            ON transports (person_id, status, pickup_at, id);
+        """,
+    ),
 )
