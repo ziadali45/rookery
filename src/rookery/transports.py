@@ -126,3 +126,76 @@ def assign_transport(
             now=now,
         )
     return get_transport(store, code)
+
+
+_ALLOWED: dict[str, frozenset[str]] = {
+    "assigned": frozenset({"en-route", "cancelled"}),
+    "en-route": frozenset({"arrived", "cancelled"}),
+    "arrived": frozenset({"completed"}),
+    "completed": frozenset(),
+    "cancelled": frozenset(),
+}
+
+
+def list_transports(
+    store: Store, *, status: str | None = None, person_slug: str | None = None
+) -> list[Transport]:
+    rows = store.connection.execute(
+        f"{_SELECT} WHERE (? IS NULL OR transports.status = ?)"
+        " AND (? IS NULL OR people.slug = ?)"
+        " ORDER BY transports.pickup_at, transports.id",
+        (status, status, person_slug, person_slug),
+    ).fetchall()
+    return [row_record(Transport, row) for row in rows]
+
+
+def transition_transport(
+    store: Store,
+    *,
+    actor: str,
+    code: str,
+    new_status: str,
+    reason: str = "",
+    dropoff_at: datetime | None = None,
+    now: datetime | None = None,
+) -> Transport:
+    actor = require_actor(actor)
+    stamp = stamp_now(now)
+    with store.transaction() as conn:
+        row = conn.execute(
+            "SELECT status, pickup_at, intake_report_id FROM transports WHERE code = ?",
+            (code,),
+        ).fetchone()
+        if row is None:
+            raise NotFoundError(f"no such transport: {code}")
+        current = str(row["status"])
+        if new_status not in _ALLOWED.get(current, frozenset()):
+            raise StateTransitionError(
+                f"transport {code} cannot move from {current} to {new_status}"
+            )
+        if new_status == "cancelled" and not reason.strip():
+            raise InvalidInputError("cancelling a transport needs a reason")
+        dropoff_stamp = format_timestamp(dropoff_at) if dropoff_at is not None else None
+        if dropoff_stamp is not None and dropoff_stamp < str(row["pickup_at"]):
+            raise InvalidInputError("dropoff_at is before pickup_at")
+        conn.execute(
+            "UPDATE transports SET status = ?, cancel_reason = ?,"
+            " dropoff_at = COALESCE(?, dropoff_at), updated_at = ? WHERE code = ?",
+            (new_status, reason.strip(), dropoff_stamp, stamp, code),
+        )
+        if new_status == "cancelled":
+            # The animal still needs collecting: back to the triage queue.
+            conn.execute(
+                "UPDATE intake_reports SET status = 'triaged', updated_at = ?"
+                " WHERE id = ? AND status = 'transporting'",
+                (stamp, int(row["intake_report_id"])),
+            )
+        store.audit(
+            actor=actor,
+            action=f"status:{new_status}",
+            entity="transport",
+            entity_id=code,
+            detail=f"{current} -> {new_status}",
+            now=now,
+        )
+    return get_transport(store, code)
