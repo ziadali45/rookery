@@ -74,4 +74,16 @@ INTAKE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON transports (person_id, status, pickup_at, id);
         """,
     ),
+    (
+        22,
+        """
+        ALTER TABLE patients ADD COLUMN admission_cause TEXT NOT NULL
+            DEFAULT 'unknown'
+            CHECK (admission_cause IN ('injured', 'orphaned', 'sick',
+                    'entangled', 'displaced', 'confiscated', 'other',
+                    'unknown'));
+        CREATE INDEX patients_cause_idx
+            ON patients (admission_cause, admitted_at, id);
+        """,
+    ),
 )
