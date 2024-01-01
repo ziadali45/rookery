@@ -23,7 +23,7 @@ from rookery.errors import (
     PermissionRuleError,
     StateTransitionError,
 )
-from rookery.patients import require_patient_id
+from rookery.patient_refs import require_patient_id
 from rookery.people import require_active_person
 from rookery.records import DictRecord
 from rookery.release_criteria import (

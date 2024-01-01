@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from rookery.errors import ConflictError, NotFoundError
 from rookery.medications import DoseCalculation, MedicationItem, dose_milli_mg
-from rookery.patients import require_patient_id
+from rookery.patient_refs import require_patient_id
 from rookery.records import DictRecord
 from rookery.store import Store, json_id_list
 from rookery.validation import require_choice

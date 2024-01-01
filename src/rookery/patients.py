@@ -11,12 +11,12 @@ kept here.
 
 from __future__ import annotations
 
-import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import ConflictError, NotFoundError, StateTransitionError
 from rookery.housing import validate_housing
+from rookery.patient_refs import TERMINAL_STATUSES
 from rookery.records import DictRecord, row_record
 from rookery.release_gate import require_release_clearance
 from rookery.species import get_species
@@ -39,7 +39,7 @@ PATIENT_STATUSES = (
     "deceased",
     "transferred",
 )
-TERMINAL_STATUSES = frozenset({"released", "deceased", "transferred"})
+
 SEXES = ("unknown", "female", "male")
 AGE_CLASSES = ("juvenile", "subadult", "adult", "unknown")
 ADMISSION_CAUSES = (
@@ -194,34 +194,6 @@ def get_patient(store: Store, code: str) -> Patient:
     if row is None:
         raise NotFoundError(f"no such patient: {code}")
     return row_record(Patient, row)
-
-
-def require_patient_id(store: Store, code: str) -> int:
-    """Patient id for ``code``, or a typed not-found error.
-
-    One home for the existence check every patient-scoped listing needs,
-    so the error message and code never drift between modules.
-    """
-    row = store.connection.execute("SELECT id FROM patients WHERE code = ?", (code,)).fetchone()
-    if row is None:
-        raise NotFoundError(f"no such patient: {code}")
-    return int(row["id"])
-
-
-def require_open_patient(conn: sqlite3.Connection, code: str) -> sqlite3.Row:
-    """Patient row inside a write transaction, refusing terminal records.
-
-    One home for the closed-record rule every clinical write shares, so
-    examinations, weights, and care plans refuse identically.
-    """
-    row: sqlite3.Row | None = conn.execute(
-        "SELECT id, status, admitted_at FROM patients WHERE code = ?", (code,)
-    ).fetchone()
-    if row is None:
-        raise NotFoundError(f"no such patient: {code}")
-    if str(row["status"]) in TERMINAL_STATUSES:
-        raise StateTransitionError(f"patient {code} is {row['status']}; the record is closed")
-    return row
 
 
 def list_patients(

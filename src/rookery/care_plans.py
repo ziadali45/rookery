@@ -19,7 +19,7 @@ from rookery.errors import (
     StateTransitionError,
 )
 from rookery.medications import MedicationInstruction, validate_medications
-from rookery.patients import TERMINAL_STATUSES, require_open_patient
+from rookery.patient_refs import TERMINAL_STATUSES, require_open_patient
 from rookery.store import Store, insert_row
 from rookery.validation import require_actor, require_choice, stamp_now
 
