@@ -9,6 +9,7 @@ young dominate, then condition and age class.
 
 from __future__ import annotations
 
+import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -103,6 +104,22 @@ def get_intake_report(store: Store, code: str) -> IntakeReport:
     if row is None:
         raise NotFoundError(f"no such intake report: {code}")
     return row_record(IntakeReport, row)
+
+
+def require_open_intake(conn: sqlite3.Connection, code: str) -> sqlite3.Row:
+    """Open report row inside a write transaction, or a typed refusal.
+
+    One home for the open-report rule outcomes, conversion, duplicate
+    marking, and transport assignment share.
+    """
+    row: sqlite3.Row | None = conn.execute(
+        f"{INTAKE_SELECT} WHERE intake_reports.code = ?", (code,)
+    ).fetchone()
+    if row is None:
+        raise NotFoundError(f"no such intake report: {code}")
+    if str(row["status"]) not in OPEN_INTAKE_STATUSES:
+        raise StateTransitionError(f"intake report {code} is not open")
+    return row
 
 
 def create_intake_report(
