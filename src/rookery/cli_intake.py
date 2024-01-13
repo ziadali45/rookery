@@ -14,6 +14,9 @@ from rookery.intake import (
     mark_triaged,
     triage_queue,
 )
+from rookery.intake_admission import admit_from_intake
+from rookery.intake_duplicates import find_possible_duplicates, mark_duplicate
+from rookery.intake_outcomes import CLOSING_OUTCOMES, close_intake_report
 from rookery.patients import AGE_CLASSES
 from rookery.render import emit_record, emit_records
 from rookery.store import Store
@@ -46,6 +49,24 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     show.add_argument("code")
     triage = add_command(intake, "triage", "mark a new report triaged", actor=True)
     triage.add_argument("code")
+    duplicates = add_command(intake, "duplicates", "possible duplicates of a report")
+    duplicates.add_argument("code")
+    duplicates.add_argument("--window-days", type=int, default=3)
+    duplicate = add_command(intake, "duplicate", "mark a report a duplicate", actor=True)
+    duplicate.add_argument("code")
+    duplicate.add_argument("--of", required=True, dest="duplicate_of")
+    close = add_command(intake, "close", "close with a non-admission outcome", actor=True)
+    close.add_argument("code")
+    close.add_argument("--outcome", required=True, choices=CLOSING_OUTCOMES)
+    close.add_argument("--reason", required=True)
+    admit = add_command(intake, "admit", "convert a report into a patient", actor=True)
+    admit.add_argument("code")
+    admit.add_argument("--patient-code", required=True)
+    admit.add_argument("--patient-name", required=True)
+    admit.add_argument("--species", default=None)
+    admit.add_argument("--enclosure", default=None)
+    admit.add_argument("--weight-g", type=int, default=None)
+    admit.add_argument("--quarantined", action="store_true")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -86,6 +107,43 @@ def run(store: Store, args: argparse.Namespace) -> int:
     if args.intake_command == "triage":
         record = mark_triaged(store, actor=args.actor, code=args.code)
         return emit_record(record, as_json=args.json, text=f"intake {record.code} triaged")
+    if args.intake_command == "duplicates":
+        return emit_records(
+            find_possible_duplicates(store, args.code, window_days=args.window_days),
+            as_json=args.json,
+            columns=_COLUMNS,
+            empty_text="no possible duplicates",
+        )
+    if args.intake_command == "duplicate":
+        record = mark_duplicate(
+            store, actor=args.actor, code=args.code, duplicate_of=args.duplicate_of
+        )
+        text = f"intake {record.code} duplicate of {record.duplicate_of_code}"
+        return emit_record(record, as_json=args.json, text=text)
+    if args.intake_command == "close":
+        record = close_intake_report(
+            store,
+            actor=args.actor,
+            code=args.code,
+            outcome=args.outcome,
+            reason=args.reason,
+        )
+        text = f"intake {record.code} closed: {record.outcome}"
+        return emit_record(record, as_json=args.json, text=text)
+    if args.intake_command == "admit":
+        patient = admit_from_intake(
+            store,
+            actor=args.actor,
+            code=args.code,
+            patient_code=args.patient_code,
+            patient_name=args.patient_name,
+            species_slug=args.species,
+            enclosure_slug=args.enclosure,
+            weight_g=args.weight_g,
+            quarantined=args.quarantined,
+        )
+        text = f"admitted {patient.code} from intake {args.code}"
+        return emit_record(patient, as_json=args.json, text=text)
     record = get_intake_report(store, args.code)
     text = f"intake {record.code}: {record.status}, priority {record.priority_score}"
     return emit_record(record, as_json=args.json, text=text)
