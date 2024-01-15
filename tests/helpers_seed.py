@@ -60,6 +60,7 @@ def make_patient(
     quarantined: bool = False,
     weight_g: int | None = None,
     admitted_at: datetime | None = None,
+    admission_cause: str = "unknown",
 ) -> Patient:
     return admit_patient(
         store,
@@ -71,6 +72,7 @@ def make_patient(
         quarantined=quarantined,
         weight_g=weight_g,
         admitted_at=admitted_at,
+        admission_cause=admission_cause,
     )
 
 
