@@ -18,3 +18,27 @@ def test_admissions_outcomes_release_rate_cli(
     assert json_rows(capsys)[0]["group_key"] == "admitted"
     assert run_cli_json(patient_db, "report", "release-rate") == 0
     assert json_out(capsys)["release_rate_bp"] is None
+
+
+def test_stay_and_mortality_cli(patient_db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert admit_patient_cli(patient_db) == 0
+    assert (
+        run_cli(
+            patient_db,
+            "patient",
+            "transition",
+            "kite-001",
+            "--to",
+            "deceased",
+            "--actor",
+            "ada",
+        )
+        == 0
+    )
+    capsys.readouterr()
+    assert run_cli_json(patient_db, "report", "stay") == 0
+    assert json_out(capsys)["patient_count"] == 1
+    assert run_cli_json(patient_db, "report", "mortality") == 0
+    rows = json_rows(capsys)
+    assert rows[0]["species_slug"] == "red-kite"
+    assert rows[0]["mortality_rate_bp"] == 10000
