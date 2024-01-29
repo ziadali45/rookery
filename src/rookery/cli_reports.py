@@ -7,6 +7,7 @@ text rows or JSON; an empty report is a negative answer (exit 1).
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 
 from rookery.analytics_admissions import admissions_grouped
 from rookery.analytics_costs import cost_per_patient_day
@@ -17,8 +18,20 @@ from rookery.analytics_staff import staff_hours_by_role
 from rookery.analytics_stay import length_of_stay
 from rookery.analytics_utilisation import enclosure_utilisation
 from rookery.cli_common import add_command, add_group, add_period, parse_period
-from rookery.render import emit_record, emit_records
+from rookery.render import Record, emit_record, emit_records, emit_records_csv
 from rookery.store import Store
+
+
+def _grouped(
+    args: argparse.Namespace,
+    records: Sequence[Record],
+    *,
+    columns: list[str],
+    empty_text: str,
+) -> int:
+    if getattr(args, "csv", False):
+        return emit_records_csv(records, columns=columns)
+    return emit_records(records, as_json=args.json, columns=columns, empty_text=empty_text)
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -28,8 +41,10 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
         "--by", choices=("species", "month", "cause", "age-class"), default="species"
     )
     add_period(admissions)
+    admissions.add_argument("--csv", action="store_true", help="emit CSV rows")
     outcomes = add_command(report, "outcomes", "patients by status")
     add_period(outcomes)
+    outcomes.add_argument("--csv", action="store_true", help="emit CSV rows")
     rate = add_command(report, "release-rate", "release and mortality rates")
     add_period(rate)
     stay = add_command(report, "stay", "length-of-stay distribution")
@@ -37,11 +52,13 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     add_period(stay)
     mortality = add_command(report, "mortality", "mortality by species")
     add_period(mortality)
+    mortality.add_argument("--csv", action="store_true", help="emit CSV rows")
     utilisation = add_command(report, "utilisation", "enclosure utilisation")
     utilisation.add_argument("--from", dest="start", required=True, help="YYYY-MM-DD")
     utilisation.add_argument("--to", dest="end", required=True, help="YYYY-MM-DD")
     staff = add_command(report, "staff-hours", "staff hours by role")
     add_period(staff)
+    staff.add_argument("--csv", action="store_true", help="emit CSV rows")
     cost = add_command(report, "cost-per-day", "cost per patient-day")
     add_period(cost)
     conversion = add_command(report, "donation-conversion", "donor conversion")
@@ -51,16 +68,16 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
 def run(store: Store, args: argparse.Namespace) -> int:
     start, end = parse_period(args)
     if args.report_command == "admissions":
-        return emit_records(
+        return _grouped(
+            args,
             admissions_grouped(store, by=args.by, start=start, end=end),
-            as_json=args.json,
             columns=["group_key", "patient_count", "share_bp"],
             empty_text="no admissions in period",
         )
     if args.report_command == "outcomes":
-        return emit_records(
+        return _grouped(
+            args,
             outcomes_by_status(store, start=start, end=end),
-            as_json=args.json,
             columns=["group_key", "patient_count", "share_bp"],
             empty_text="no patients in period",
         )
@@ -73,9 +90,9 @@ def run(store: Store, args: argparse.Namespace) -> int:
         )
         return emit_record(stay, as_json=args.json, text=text)
     if args.report_command == "mortality":
-        return emit_records(
+        return _grouped(
+            args,
             mortality_by_species(store, start=start, end=end),
-            as_json=args.json,
             columns=["species_slug", "closed_count", "deceased_count", "mortality_rate_bp"],
             empty_text="no closed patients in period",
         )
@@ -88,9 +105,9 @@ def run(store: Store, args: argparse.Namespace) -> int:
         )
         return emit_record(used, as_json=args.json, text=text)
     if args.report_command == "staff-hours":
-        return emit_records(
+        return _grouped(
+            args,
             staff_hours_by_role(store, start=start, end=end),
-            as_json=args.json,
             columns=["role", "shift_count", "person_count", "minutes", "share_bp"],
             empty_text="no shifts in period",
         )
