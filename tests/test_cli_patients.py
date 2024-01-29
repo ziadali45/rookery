@@ -76,3 +76,12 @@ def test_admitted_at_must_carry_offset(patient_db: str, capsys: pytest.CaptureFi
     )
     assert code == 2
     assert "invalid_input" in capsys.readouterr().err
+
+
+def test_admit_with_cause(patient_db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert admit_patient_cli(patient_db, extra=("--cause", "orphaned")) == 0
+    capsys.readouterr()
+    assert run_cli(patient_db, "patient", "show", "kite-001") == 0
+    assert "kite-001" in capsys.readouterr().out
+    assert run_cli(patient_db, "report", "admissions", "--by", "cause") == 0
+    assert "orphaned" in capsys.readouterr().out
