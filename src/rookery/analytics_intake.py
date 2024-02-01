@@ -5,17 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 
+from rookery.analytics_common import GroupShare, group_shares
 from rookery.errors import InvalidInputError
 from rookery.records import DictRecord
 from rookery.store import Store
 from rookery.validation import basis_points, require_period
 
-
-@dataclass(frozen=True)
-class IntakeGroup(DictRecord):
-    group_key: str
-    report_count: int
-    share_bp: int | None
+IntakeGroup = GroupShare
 
 
 @dataclass(frozen=True)
@@ -52,14 +48,7 @@ def intake_grouped(
         " GROUP BY group_key ORDER BY report_count DESC, group_key",
         (start_text, start_text, end_text, end_text),
     ).fetchall()
-    return [
-        IntakeGroup(
-            group_key=str(row["group_key"]),
-            report_count=int(row["report_count"]),
-            share_bp=basis_points(int(row["report_count"]), int(row["total"])),
-        )
-        for row in rows
-    ]
+    return group_shares(rows, count_column="report_count")
 
 
 def intake_conversion(

@@ -75,7 +75,7 @@ def test_grouped_reports_csv(patient_db: str, capsys: pytest.CaptureFixture[str]
     assert admit_patient_cli(patient_db) == 0
     capsys.readouterr()
     assert run_cli(patient_db, "report", "admissions", "--csv") == 0
-    assert capsys.readouterr().out == ("group_key,patient_count,share_bp\nred-kite,1,10000\n")
+    assert capsys.readouterr().out == ("group_key,item_count,share_bp\nred-kite,1,10000\n")
     assert run_cli(patient_db, "report", "mortality", "--csv") == 1
     assert capsys.readouterr().out.startswith("species_slug,")
 

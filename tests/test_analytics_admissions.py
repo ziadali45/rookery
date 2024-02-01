@@ -42,15 +42,15 @@ def seed_patients(store: Store) -> None:
 def test_admissions_grouped_with_shares(store: Store) -> None:
     seed_patients(store)
     by_species = admissions_by_species(store)
-    assert [(row.group_key, row.patient_count, row.share_bp) for row in by_species] == [
+    assert [(row.group_key, row.item_count, row.share_bp) for row in by_species] == [
         ("red-kite", 2, 6667),
         ("barn-owl", 1, 3333),
     ]
-    assert [(row.group_key, row.patient_count) for row in admissions_by_month(store)] == [
+    assert [(row.group_key, row.item_count) for row in admissions_by_month(store)] == [
         ("2026-12", 2),
         ("2026-11", 1),
     ]
-    assert [(row.group_key, row.patient_count) for row in admissions_by_cause(store)] == [
+    assert [(row.group_key, row.item_count) for row in admissions_by_cause(store)] == [
         ("injured", 2),
         ("orphaned", 1),
     ]

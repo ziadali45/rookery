@@ -16,7 +16,7 @@ def test_outcomes_and_release_rate(store: Store) -> None:
     transition_patient(store, actor="ada", code="kite-003", new_status="transferred", now=CLOSED)
     make_patient(store, code="kite-004")
     by_status = outcomes_by_status(store)
-    assert {row.group_key: row.patient_count for row in by_status} == {
+    assert {row.group_key: row.item_count for row in by_status} == {
         "released": 1,
         "deceased": 1,
         "transferred": 1,

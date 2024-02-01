@@ -6,20 +6,14 @@ a closed allowlist, never caller-supplied SQL.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from datetime import date
 
+from rookery.analytics_common import GroupShare, group_shares
 from rookery.errors import InvalidInputError
-from rookery.records import DictRecord
 from rookery.store import Store
-from rookery.validation import basis_points, require_period
+from rookery.validation import require_period
 
-
-@dataclass(frozen=True)
-class AdmissionGroup(DictRecord):
-    group_key: str
-    patient_count: int
-    share_bp: int | None
+AdmissionGroup = GroupShare
 
 
 _GROUPS = {
@@ -50,14 +44,7 @@ def admissions_grouped(
         " GROUP BY group_key ORDER BY patient_count DESC, group_key",
         (start_text, start_text, end_text, end_text),
     ).fetchall()
-    return [
-        AdmissionGroup(
-            group_key=str(row["group_key"]),
-            patient_count=int(row["patient_count"]),
-            share_bp=basis_points(int(row["patient_count"]), int(row["total"])),
-        )
-        for row in rows
-    ]
+    return group_shares(rows, count_column="patient_count")
 
 
 def admissions_by_species(
