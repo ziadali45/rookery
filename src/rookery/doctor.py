@@ -161,7 +161,16 @@ def _operational_findings(
             (horizon,),
         ).fetchone()[0]
     )
+    stale_intake = int(
+        conn.execute(
+            "SELECT COUNT(*) FROM intake_reports"
+            " WHERE status IN ('new', 'triaged', 'transporting')"
+            " AND found_at < ?",
+            (format_timestamp(moment - timedelta(days=7)),),
+        ).fetchone()[0]
+    )
     return [
+        _count_finding("stale_intake", stale_intake, "intake report(s) open over 7 days"),
         _count_finding("overdue_tasks", overdue, "overdue pending care task(s)"),
         _count_finding(
             "expiring_qualifications",
