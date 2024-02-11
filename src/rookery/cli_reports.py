@@ -17,6 +17,7 @@ from rookery.analytics_mortality import mortality_by_species
 from rookery.analytics_outcomes import outcomes_by_status, release_rate
 from rookery.analytics_staff import staff_hours_by_role
 from rookery.analytics_stay import length_of_stay
+from rookery.analytics_transports import transport_summary
 from rookery.analytics_utilisation import enclosure_utilisation
 from rookery.cli_common import add_command, add_group, add_period, parse_period
 from rookery.render import Record, emit_record, emit_records, emit_records_csv
@@ -72,6 +73,8 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     intake.add_argument("--csv", action="store_true", help="emit CSV rows")
     intake_rate = add_command(report, "intake-conversion", "intake admission rate")
     add_period(intake_rate)
+    transports = add_command(report, "transports", "transport completion")
+    add_period(transports)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -149,6 +152,15 @@ def run(store: Store, args: argparse.Namespace) -> int:
             f" open {intake_conv.open_count}"
         )
         return emit_record(intake_conv, as_json=args.json, text=text)
+    if args.report_command == "transports":
+        summary = transport_summary(store, start=start, end=end)
+        text = (
+            f"transports {summary.transport_count},"
+            f" completed {summary.completed_count}"
+            f" ({summary.completion_rate_bp} bp),"
+            f" mean {summary.mean_duration_minutes} minutes"
+        )
+        return emit_record(summary, as_json=args.json, text=text)
     result = release_rate(store, start=start, end=end)
     text = (
         f"closed {result.closed_count}, released {result.released_count}"
