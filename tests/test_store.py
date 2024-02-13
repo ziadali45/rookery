@@ -8,6 +8,7 @@ from rookery.errors import ConflictError, InvalidInputError, NotFoundError, Stor
 from rookery.migrations import MIGRATIONS as MIGRATION_TABLE
 from rookery.migrations_clinical import CLINICAL_MIGRATIONS
 from rookery.migrations_foundation import FOUNDATION_MIGRATIONS
+from rookery.migrations_intake import INTAKE_MIGRATIONS
 from rookery.migrations_release_finance import RELEASE_FINANCE_MIGRATIONS
 from rookery.store import (
     MIGRATIONS,
@@ -28,7 +29,9 @@ def test_migrations_live_in_their_own_module() -> None:
 
 
 def test_migration_groups_partition_the_sequence() -> None:
-    groups = FOUNDATION_MIGRATIONS + CLINICAL_MIGRATIONS + RELEASE_FINANCE_MIGRATIONS
+    groups = (
+        FOUNDATION_MIGRATIONS + CLINICAL_MIGRATIONS + RELEASE_FINANCE_MIGRATIONS + INTAKE_MIGRATIONS
+    )
     assert groups == MIGRATIONS
     assert [version for version, _sql in FOUNDATION_MIGRATIONS] == list(range(1, 7))
 

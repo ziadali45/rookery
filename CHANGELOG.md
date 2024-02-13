@@ -5,6 +5,38 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-28
+
+### Added
+
+- Finder intake reports with reporter contact, found location/time,
+  circumstances, species guess or known species, and a stated
+  triage priority score; a most-urgent-first queue, possible-
+  duplicate warnings with explicit duplicate marking, gated
+  non-admission outcomes, and conversion into linked patient
+  admissions that carry the condition as admission cause.
+- Transports assigning an active driver to an open report with
+  overlap conflicts, an assigned/en-route/arrived/completed
+  lifecycle, and cancellation returning the report to the queue.
+- Admission cause on patients, recorded at admission or conversion.
+- Analytics reports with exact basis-point rates and inclusive
+  periods: admissions by species/month/cause/age class, outcomes,
+  release and mortality rates, length-of-stay quartiles, mortality
+  by species, enclosure utilisation in unit-days, staff hours by
+  role, cost per patient-day, donation conversion, intake volume
+  and conversion, and transport completion. Grouped reports emit
+  text, JSON, or CSV; empty populations report unknown rates.
+- Doctor checks for transporting reports without an active
+  transport, admitted reports without a patient, active transports
+  for closed reports, and intake reports open over seven days.
+- CSV exports for intake reports and transports.
+
+### Changed
+
+- Patient reference checks split into their own module; grouped
+  analytics share one record shape; report period and basis-point
+  helpers shared with finance reports.
+
 ## [0.10.0] - 2026-12-28
 
 ### Added

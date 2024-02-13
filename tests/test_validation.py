@@ -1,9 +1,10 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 import pytest
 
 from rookery.errors import InvalidInputError
 from rookery.validation import (
+    basis_points,
     current_moment,
     format_timestamp,
     parse_date,
@@ -12,6 +13,7 @@ from rookery.validation import (
     require_choice,
     require_email,
     require_name,
+    require_period,
     slugify,
     stamp_now,
 )
@@ -71,3 +73,13 @@ def test_require_choice_lists_allowed_values() -> None:
     assert require_choice("aviary", ("aviary", "pond"), field="habitat") == "aviary"
     with pytest.raises(InvalidInputError, match="aviary, pond"):
         require_choice("cave", ("aviary", "pond"), field="habitat")
+
+
+def test_require_period_and_basis_points() -> None:
+    assert require_period(date(2026, 1, 1), None) == ("2026-01-01", None)
+    with pytest.raises(InvalidInputError, match="before start"):
+        require_period(date(2026, 2, 1), date(2026, 1, 1))
+    assert basis_points(1, 3) == 3333
+    assert basis_points(1, 8) == 1250
+    assert basis_points(1, 160) == 63  # 62.5 rounds half-up
+    assert basis_points(0, 0) is None

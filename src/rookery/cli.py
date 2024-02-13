@@ -20,14 +20,17 @@ from rookery import (
     cli_care,
     cli_enclosures,
     cli_finance,
+    cli_intake,
     cli_operations,
     cli_patients,
     cli_people,
     cli_release,
+    cli_reports,
     cli_rounds,
     cli_shifts,
     cli_species,
     cli_stock,
+    cli_transports,
 )
 from rookery.config import LOG_FORMATS, LOG_LEVELS, resolve_config
 from rookery.errors import RookeryError
@@ -72,6 +75,9 @@ def build_parser() -> argparse.ArgumentParser:
     cli_release.register(commands)
     cli_finance.register(commands)
     cli_stock.register(commands)
+    cli_intake.register(commands)
+    cli_transports.register(commands)
+    cli_reports.register(commands)
     return parser
 
 
@@ -118,6 +124,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cli_finance.run(store, args)
         if args.command == "stock":
             return cli_stock.run(store, args)
+        if args.command == "intake":
+            return cli_intake.run(store, args)
+        if args.command == "transport":
+            return cli_transports.run(store, args)
+        if args.command == "report":
+            return cli_reports.run(store, args)
         if args.command == "audit":
             return cli_operations.run_audit(store, args)
         if args.command == "export":

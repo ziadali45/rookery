@@ -10,9 +10,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 
-from rookery.errors import InvalidInputError
 from rookery.records import DictRecord, row_record
 from rookery.store import Store
+from rookery.validation import require_period
 
 
 @dataclass(frozen=True)
@@ -22,15 +22,6 @@ class DonationTotal(DictRecord):
     gross_cents: int
     reversed_cents: int
     net_cents: int
-
-
-def _require_period(start: date | None, end: date | None) -> tuple[str | None, str | None]:
-    if start is not None and end is not None and end < start:
-        raise InvalidInputError(f"period end {end} is before start {start}")
-    return (
-        start.isoformat() if start is not None else None,
-        end.isoformat() if end is not None else None,
-    )
 
 
 # Closed allowlist: the grouping expression is never caller-supplied SQL.
@@ -44,7 +35,7 @@ def _donations_grouped(
     store: Store, group: str, start: date | None, end: date | None
 ) -> list[DonationTotal]:
     expression = _DONATION_GROUPS[group]
-    start_text, end_text = _require_period(start, end)
+    start_text, end_text = require_period(start, end)
     rows = store.connection.execute(
         f"SELECT {expression} AS group_key,"
         " COUNT(DISTINCT donations.id) AS donation_count,"
@@ -93,7 +84,7 @@ def _costs_grouped(
     store: Store, group: str, start: date | None, end: date | None
 ) -> list[CostTotal]:
     expression = _COST_GROUPS[group]
-    start_text, end_text = _require_period(start, end)
+    start_text, end_text = require_period(start, end)
     rows = store.connection.execute(
         f"SELECT {expression} AS group_key, COUNT(*) AS cost_count,"
         " SUM(costs.amount_cents) AS total_cents FROM costs"
@@ -132,7 +123,7 @@ class NetPosition(DictRecord):
 def net_position(
     store: Store, *, start: date | None = None, end: date | None = None
 ) -> NetPosition:
-    start_text, end_text = _require_period(start, end)
+    start_text, end_text = require_period(start, end)
     donations = store.connection.execute(
         "SELECT COALESCE(SUM(donations.amount_cents), 0) AS gross,"
         " COALESCE(SUM(reversals.amount_cents), 0) AS reversed FROM donations"
