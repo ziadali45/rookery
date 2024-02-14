@@ -61,3 +61,32 @@ def log_mutation(*, actor: str, action: str, entity: str, entity_id: str) -> Non
         actor,
         extra={"actor": actor, "action": action, "entity": entity, "entity_id": entity_id},
     )
+
+
+class CommandMetrics:
+    """In-process command counters, logged for operators to aggregate.
+
+    A CLI process runs one command, so counters live for that run and
+    are emitted as one structured record per outcome; aggregation
+    across runs belongs to the log pipeline, not this process.
+    """
+
+    def __init__(self) -> None:
+        self._counts: dict[tuple[str, int], int] = {}
+
+    def record(self, *, command: str, exit_status: int) -> int:
+        key = (command, exit_status)
+        self._counts[key] = self._counts.get(key, 0) + 1
+        logging.getLogger("rookery.metrics").info(
+            "command %s exited %d",
+            command,
+            exit_status,
+            extra={"command": command, "error_code": str(exit_status)},
+        )
+        return self._counts[key]
+
+    def snapshot(self) -> dict[str, int]:
+        return {
+            f"{command}:{status}": count
+            for (command, status), count in sorted(self._counts.items())
+        }
