@@ -44,3 +44,15 @@ def parse_period(args: argparse.Namespace) -> tuple[date | None, date | None]:
     start = parse_date(args.start, field="from") if args.start else None
     end = parse_date(args.end, field="to") if args.end else None
     return start, end
+
+
+def add_amount(parser: argparse.ArgumentParser, *, help_text: str) -> None:
+    parser.add_argument("--amount", required=True, help=help_text)
+
+
+def add_on_date(parser: argparse.ArgumentParser, *, help_text: str) -> None:
+    parser.add_argument("--on", required=True, help=help_text)
+
+
+def add_notes(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--notes", default="")
