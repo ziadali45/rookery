@@ -8,7 +8,14 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.cli_common import add_actor, add_period, parse_period
+from rookery.cli_common import (
+    add_actor,
+    add_amount,
+    add_notes,
+    add_on_date,
+    add_period,
+    parse_period,
+)
 from rookery.costs import COST_CATEGORIES, list_costs, record_cost
 from rookery.donations import (
     DONATION_METHODS,
@@ -38,7 +45,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     add_actor(donor_add)
     donor_add.add_argument("--name", required=True)
     donor_add.add_argument("--email", default="")
-    donor_add.add_argument("--notes", default="")
+    add_notes(donor_add)
     donor_commands.add_parser("list", help="list donors")
 
     donate = commands.add_parser("donate", help="record and report donations")
@@ -46,12 +53,12 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     donate_add = donate_commands.add_parser("add", help="record a donation")
     add_actor(donate_add)
     donate_add.add_argument("--receipt", required=True, help="unique receipt code")
-    donate_add.add_argument("--amount", required=True, help="decimal amount, e.g. 25.00")
+    add_amount(donate_add, help_text="decimal amount, e.g. 25.00")
     donate_add.add_argument("--method", required=True, choices=DONATION_METHODS)
-    donate_add.add_argument("--on", required=True, help="donation date YYYY-MM-DD")
+    add_on_date(donate_add, help_text="donation date YYYY-MM-DD")
     donate_add.add_argument("--donor", default=None, help="donor slug; omit for anonymous")
     donate_add.add_argument("--fund", default=None, help="restricted fund slug")
-    donate_add.add_argument("--notes", default="")
+    add_notes(donate_add)
     donate_list = donate_commands.add_parser("list", help="list donations")
     donate_list.add_argument("--donor", default=None)
     donate_list.add_argument("--fund", default=None)
@@ -59,9 +66,9 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     donate_void.add_argument("receipt")
     add_actor(donate_void)
     donate_void.add_argument("--kind", required=True, choices=REVERSAL_KINDS)
-    donate_void.add_argument("--amount", required=True, help="decimal amount to reverse")
+    add_amount(donate_void, help_text="decimal amount to reverse")
     donate_void.add_argument("--reason", required=True)
-    donate_void.add_argument("--on", required=True, help="reversal date YYYY-MM-DD")
+    add_on_date(donate_void, help_text="reversal date YYYY-MM-DD")
     donate_report = donate_commands.add_parser("report", help="donation totals by month or fund")
     donate_report.add_argument("--by", choices=("month", "fund"), default="month")
     add_period(donate_report)
@@ -71,8 +78,8 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     cost_add = cost_commands.add_parser("add", help="record a cost")
     add_actor(cost_add)
     cost_add.add_argument("--category", required=True, choices=COST_CATEGORIES)
-    cost_add.add_argument("--amount", required=True, help="decimal amount, e.g. 12.50")
-    cost_add.add_argument("--on", required=True, help="incurred date YYYY-MM-DD")
+    add_amount(cost_add, help_text="decimal amount, e.g. 12.50")
+    add_on_date(cost_add, help_text="incurred date YYYY-MM-DD")
     cost_add.add_argument("--patient", default=None)
     cost_add.add_argument("--supplier", default="")
     cost_add.add_argument("--description", default="")

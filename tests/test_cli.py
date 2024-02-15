@@ -81,9 +81,11 @@ def test_environment_database_and_json_mutation_log(
     )
     captured = capsys.readouterr()
     assert "added species red-kite" in captured.out
-    payload = json.loads(captured.err.strip().splitlines()[-1])
+    records = [json.loads(line) for line in captured.err.strip().splitlines()]
+    payload = next(record for record in records if record["logger"] == "rookery.audit")
     assert payload["actor"] == "ada"
     assert payload["entity"] == "species"
+    assert records[-1]["logger"] == "rookery.metrics"
 
 
 def test_invalid_environment_log_level_exits_two(

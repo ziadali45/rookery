@@ -5,6 +5,19 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-28
+
+### Added
+
+- Command outcome metrics: every CLI run ends with one structured
+  `rookery.metrics` log record carrying the command and exit status
+  for operators to aggregate in their log pipeline.
+
+### Changed
+
+- Amount, date, and notes CLI arguments share one registration
+  helper across finance and stock commands.
+
 ## [0.11.0] - 2026-12-28
 
 ### Added
