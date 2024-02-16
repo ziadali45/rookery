@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import argparse
-from datetime import date
+from collections.abc import Sequence
+from datetime import date, datetime
 from typing import TYPE_CHECKING, TypeAlias
 
-from rookery.validation import parse_date
+from rookery.validation import parse_date, parse_timestamp
 
 if TYPE_CHECKING:
     SubParsers: TypeAlias = argparse._SubParsersAction[argparse.ArgumentParser]
@@ -56,3 +57,21 @@ def add_on_date(parser: argparse.ArgumentParser, *, help_text: str) -> None:
 
 def add_notes(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--notes", default="")
+
+
+def add_choice_filter(parser: argparse.ArgumentParser, flag: str, choices: Sequence[str]) -> None:
+    """Optional list filter constrained to a domain's declared values."""
+    parser.add_argument(flag, choices=tuple(choices), default=None)
+
+
+def add_status_filter(parser: argparse.ArgumentParser, statuses: Sequence[str]) -> None:
+    add_choice_filter(parser, "--status", statuses)
+
+
+def parse_optional_timestamp(text: str | None, *, field: str) -> datetime | None:
+    """An omitted optional timestamp stays None; a given one must parse."""
+    return parse_timestamp(text, field=field) if text else None
+
+
+def parse_optional_date(text: str | None, *, field: str) -> date | None:
+    return parse_date(text, field=field) if text else None

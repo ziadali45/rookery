@@ -8,13 +8,18 @@ import pytest
 
 from rookery.cli_common import (
     add_amount,
+    add_choice_filter,
     add_command,
     add_group,
     add_notes,
     add_on_date,
     add_period,
+    add_status_filter,
+    parse_optional_date,
+    parse_optional_timestamp,
     parse_period,
 )
+from rookery.errors import InvalidInputError
 
 
 def test_group_and_command_builders() -> None:
@@ -53,3 +58,20 @@ def test_shared_argument_helpers() -> None:
     assert args.notes == ""
     with pytest.raises(SystemExit):
         parser.parse_args(["--on", "2026-12-20"])
+
+
+def test_choice_filters_and_optional_parsing() -> None:
+    parser = argparse.ArgumentParser()
+    add_status_filter(parser, ("open", "done"))
+    add_choice_filter(parser, "--kind", ("food", "medicine"))
+    args = parser.parse_args(["--status", "open"])
+    assert args.status == "open"
+    assert args.kind is None
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--status", "bogus"])
+    assert parse_optional_timestamp(None, field="at") is None
+    moment = parse_optional_timestamp("2026-12-20T09:00:00+02:00", field="at")
+    assert moment is not None and moment.hour == 7
+    assert parse_optional_date("", field="on") is None
+    with pytest.raises(InvalidInputError):
+        parse_optional_timestamp("2026-12-20 09:00", field="at")

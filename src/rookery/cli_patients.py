@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from rookery.cli_common import add_status_filter
 from rookery.housing import house_patient, move_patient, set_quarantine, unhouse_patient
 from rookery.patients import (
     ADMISSION_CAUSES,
@@ -41,7 +42,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     admit.add_argument("--admitted-at", default=None, help="ISO-8601 timestamp with offset")
 
     listing = patient_commands.add_parser("list", help="list patients")
-    listing.add_argument("--status", choices=PATIENT_STATUSES, default=None)
+    add_status_filter(listing, PATIENT_STATUSES)
     listing.add_argument("--species", default=None)
     listing.add_argument("--enclosure", default=None)
 

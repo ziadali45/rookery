@@ -6,10 +6,18 @@ import argparse
 
 from rookery.care_task_queries import TASK_STATUSES, list_care_tasks, overdue_care_tasks
 from rookery.care_tasks import complete_care_task, generate_care_tasks, skip_care_task
-from rookery.cli_common import SubParsers, add_actor, add_command, add_group
+from rookery.cli_common import (
+    SubParsers,
+    add_actor,
+    add_command,
+    add_group,
+    add_status_filter,
+    parse_optional_date,
+    parse_optional_timestamp,
+)
 from rookery.render import emit_record, emit_records, emit_rows
 from rookery.store import Store
-from rookery.validation import parse_date, parse_timestamp
+from rookery.validation import parse_date
 
 _COLUMNS = ["id", "patient_code", "kind", "title", "due_at", "status"]
 
@@ -24,7 +32,7 @@ def register(commands: SubParsers) -> None:
     generate.add_argument("--to-date", required=True, help="YYYY-MM-DD")
     listing = add_command(round_commands, "list", "list care tasks")
     listing.add_argument("--patient", default=None)
-    listing.add_argument("--status", choices=(*TASK_STATUSES, "missed"), default=None)
+    add_status_filter(listing, (*TASK_STATUSES, "missed"))
     listing.add_argument("--date", default=None, help="due date YYYY-MM-DD (UTC)")
     overdue = add_command(round_commands, "overdue", "list overdue pending tasks")
     overdue.add_argument("--now", default=None, help="ISO-8601 with offset; default now")
@@ -59,7 +67,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             actor=args.actor,
             task_id=args.task_id,
             completed_by_slug=args.by,
-            completed_at=parse_timestamp(args.at, field="at") if args.at else None,
+            completed_at=parse_optional_timestamp(args.at, field="at"),
         )
         dose = f" dose {task.dose_milli_mg} milli-mg" if task.dose_milli_mg else ""
         return emit_record(task, as_json=args.json, text=f"completed task {task.id}{dose}")
@@ -67,7 +75,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
         task = skip_care_task(store, actor=args.actor, task_id=args.task_id, reason=args.reason)
         return emit_record(task, as_json=args.json, text=f"skipped task {task.id}")
     if args.round_command == "overdue":
-        now = parse_timestamp(args.now, field="now") if args.now else None
+        now = parse_optional_timestamp(args.now, field="now")
         rows = [task.to_dict() for task in overdue_care_tasks(store, now=now)]
         emit_rows(rows, as_json=args.json, columns=_COLUMNS, empty_text="no overdue tasks")
         # Overdue work is a negative answer, never a quiet success.
@@ -77,7 +85,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             store,
             patient_code=args.patient,
             status=args.status,
-            due_on=parse_date(args.date, field="date") if args.date else None,
+            due_on=parse_optional_date(args.date, field="date"),
         ),
         as_json=args.json,
         columns=_COLUMNS,

@@ -11,6 +11,7 @@ from rookery.care_plan_queries import (
     plan_doses,
 )
 from rookery.care_plans import create_care_plan, transition_care_plan
+from rookery.cli_common import add_status_filter
 from rookery.errors import InvalidInputError
 from rookery.examinations import PROGNOSES, list_examinations, record_examination
 from rookery.medications import MedicationInstruction
@@ -54,7 +55,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     )
     listing = plan_commands.add_parser("list", help="list a patient's care plans")
     listing.add_argument("patient")
-    listing.add_argument("--status", choices=CARE_PLAN_STATUSES, default=None)
+    add_status_filter(listing, CARE_PLAN_STATUSES)
     show = plan_commands.add_parser("show", help="show one care plan")
     show.add_argument("plan_id", type=int)
     for verb in ("activate", "complete", "cancel"):
