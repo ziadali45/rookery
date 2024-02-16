@@ -13,10 +13,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from rookery.errors import ConflictError, NotFoundError, StateTransitionError
+from rookery.errors import ConflictError, NotFoundError
 from rookery.records import DictRecord, row_record
 from rookery.species import HABITATS, SIZE_CLASS_UNITS, Species
 from rookery.store import Store, fetch_by_slug, insert_row, require_slug_free
+from rookery.transitions import require_transition
 from rookery.validation import (
     require_actor,
     require_choice,
@@ -131,12 +132,13 @@ def change_enclosure_status(
         if row is None:
             raise NotFoundError(f"no such enclosure: {slug}")
         current = str(row["status"])
-        if new_status == current:
-            raise StateTransitionError(f"enclosure {slug} is already {new_status}")
-        if new_status not in _ALLOWED_TRANSITIONS[current]:
-            raise StateTransitionError(
-                f"enclosure {slug} cannot move from {current} to {new_status}"
-            )
+        require_transition(
+            label="enclosure",
+            key=slug,
+            current=current,
+            new_status=new_status,
+            allowed=_ALLOWED_TRANSITIONS,
+        )
         occupants = conn.execute(
             "SELECT quarantined, COUNT(*) AS total FROM patients"
             " WHERE enclosure_id = ?"
