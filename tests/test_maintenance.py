@@ -22,6 +22,7 @@ from rookery.maintenance import (
     get_work_order,
     link_work_order_cost,
     list_work_orders,
+    overdue_work_orders,
     transition_work_order,
 )
 from rookery.people import change_person_status
@@ -127,3 +128,12 @@ def test_assign_and_link_cost(store: Store) -> None:
     transition_work_order(store, actor="ada", code="wo-001", new_status="done")
     with pytest.raises(ConflictError, match="cannot be assigned"):
         assign_work_order(store, actor="ada", code="wo-001", assignee_slug="ken-keeper")
+
+
+def test_overdue_excludes_done_and_due_today(store: Store) -> None:
+    make_enclosure(store)
+    _order(store)
+    assert overdue_work_orders(store, on=DUE) == []
+    assert [o.code for o in overdue_work_orders(store, on=date(2026, 12, 31))] == ["wo-001"]
+    transition_work_order(store, actor="ada", code="wo-001", new_status="done")
+    assert overdue_work_orders(store, on=date(2027, 1, 2)) == []

@@ -270,3 +270,14 @@ def link_work_order_cost(
             now=now,
         )
     return get_work_order(store, code)
+
+
+def overdue_work_orders(store: Store, *, on: date) -> list[WorkOrder]:
+    """Open work past its due date on ``on``, oldest due first."""
+    rows = store.connection.execute(
+        _SELECT + " WHERE work_orders.status IN ('open', 'in-progress')"
+        " AND work_orders.due_on < ?"
+        " ORDER BY work_orders.due_on, work_orders.id",
+        (on.isoformat(),),
+    ).fetchall()
+    return [row_record(WorkOrder, row) for row in rows]
