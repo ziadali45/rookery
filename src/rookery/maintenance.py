@@ -18,7 +18,14 @@ from rookery.people import ROLES, require_active_person
 from rookery.records import DictRecord, row_record
 from rookery.store import Store, insert_row
 from rookery.transitions import require_transition
-from rookery.validation import require_actor, require_choice, require_name, require_slug, stamp_now
+from rookery.validation import (
+    require_actor,
+    require_choice,
+    require_name,
+    require_optional_choice,
+    require_slug,
+    stamp_now,
+)
 
 WORK_ORDER_PRIORITIES = ("low", "normal", "high", "critical")
 WORK_ORDER_STATUSES = ("open", "in-progress", "done", "cancelled")
@@ -136,10 +143,8 @@ def list_work_orders(
     assignee_slug: str | None = None,
 ) -> list[WorkOrder]:
     """Work orders, most urgent first: priority rank, then due date."""
-    if status is not None:
-        require_choice(status, WORK_ORDER_STATUSES, field="status")
-    if priority is not None:
-        require_choice(priority, WORK_ORDER_PRIORITIES, field="priority")
+    require_optional_choice(status, WORK_ORDER_STATUSES, field="status")
+    require_optional_choice(priority, WORK_ORDER_PRIORITIES, field="priority")
     rows = store.connection.execute(
         _SELECT + " WHERE (? IS NULL OR enclosures.slug = ?)"
         " AND (? IS NULL OR work_orders.status = ?)"

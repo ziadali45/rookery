@@ -13,6 +13,7 @@ from rookery.validation import (
     require_choice,
     require_email,
     require_name,
+    require_optional_choice,
     require_period,
     slugify,
     stamp_now,
@@ -83,3 +84,10 @@ def test_require_period_and_basis_points() -> None:
     assert basis_points(1, 8) == 1250
     assert basis_points(1, 160) == 63  # 62.5 rounds half-up
     assert basis_points(0, 0) is None
+
+
+def test_require_optional_choice() -> None:
+    assert require_optional_choice(None, ("open", "done"), field="status") is None
+    assert require_optional_choice("open", ("open", "done"), field="status") == "open"
+    with pytest.raises(InvalidInputError, match="status"):
+        require_optional_choice("pending", ("open", "done"), field="status")
