@@ -22,6 +22,7 @@ from rookery.maintenance import (
     get_work_order,
     link_work_order_cost,
     list_work_orders,
+    maintenance_summary,
     overdue_work_orders,
     transition_work_order,
 )
@@ -137,3 +138,14 @@ def test_overdue_excludes_done_and_due_today(store: Store) -> None:
     assert [o.code for o in overdue_work_orders(store, on=date(2026, 12, 31))] == ["wo-001"]
     transition_work_order(store, actor="ada", code="wo-001", new_status="done")
     assert overdue_work_orders(store, on=date(2027, 1, 2)) == []
+
+
+def test_maintenance_summary_derives_load(store: Store) -> None:
+    make_enclosure(store)
+    _order(store, priority="critical")
+    summary = maintenance_summary(store, on=date(2026, 12, 31))
+    assert len(summary) == 1
+    row = summary[0]
+    assert (row.open_orders, row.open_critical, row.overdue_orders) == (1, 1, 1)
+    assert row.linked_cost_cents == 0
+    assert row.oldest_open_due_on == "2026-12-30"
