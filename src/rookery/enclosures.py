@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from rookery.errors import ConflictError, NotFoundError
+from rookery.maintenance import open_critical_work
 from rookery.records import DictRecord, row_record
 from rookery.species import HABITATS, SIZE_CLASS_UNITS, Species
 from rookery.store import Store, fetch_by_slug, insert_row, require_slug_free
@@ -164,6 +165,13 @@ def change_enclosure_status(
                 f"enclosure {slug} houses quarantined patients; "
                 "it cannot become available around them"
             )
+        if new_status == "available":
+            critical = open_critical_work(conn, int(row["id"]))
+            if critical:
+                raise ConflictError(
+                    f"enclosure {slug} has {critical} open critical work order(s); "
+                    "finish them before it becomes available"
+                )
         conn.execute(
             "UPDATE enclosures SET status = ?, updated_at = ? WHERE slug = ?",
             (new_status, moment, slug),
