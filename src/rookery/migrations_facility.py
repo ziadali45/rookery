@@ -62,4 +62,22 @@ FACILITY_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON inspection_items (inspection_id, id);
         """,
     ),
+    (
+        25,
+        """
+        CREATE TABLE cleaning_records (
+            id INTEGER PRIMARY KEY,
+            enclosure_id INTEGER NOT NULL REFERENCES enclosures (id),
+            cleaned_by_id INTEGER NOT NULL REFERENCES people (id),
+            cleaned_on TEXT NOT NULL,
+            kind TEXT NOT NULL
+                CHECK (kind IN ('routine', 'deep', 'quarantine-deep')),
+            disinfectant TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX cleaning_enclosure_idx
+            ON cleaning_records (enclosure_id, cleaned_on, id);
+        """,
+    ),
 )
