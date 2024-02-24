@@ -23,10 +23,9 @@ from rookery.maintenance import (
     get_work_order,
     link_work_order_cost,
     list_work_orders,
-    maintenance_summary,
-    overdue_work_orders,
     transition_work_order,
 )
+from rookery.maintenance_reports import maintenance_summary, overdue_work_orders
 from rookery.people import change_person_status
 from rookery.store import Store
 
