@@ -7,7 +7,7 @@ from datetime import date, datetime, timezone
 import pytest
 
 from helpers import make_enclosure, make_person
-from rookery.cleaning import CleaningRecord, record_cleaning
+from rookery.cleaning import CleaningRecord, cleaning_due, list_cleaning, record_cleaning
 from rookery.enclosures import change_enclosure_status
 from rookery.errors import ConflictError, InvalidInputError
 from rookery.store import Store
@@ -45,3 +45,15 @@ def test_quarantine_enclosure_needs_quarantine_deep(store: Store) -> None:
         _clean(store, "routine")
     cleaned = _clean(store, "quarantine-deep", "peracetic acid")
     assert cleaned.kind == "quarantine-deep"
+
+
+def test_cleaning_due_includes_never_cleaned(store: Store) -> None:
+    make_enclosure(store)
+    make_person(store, name="Ken Keeper", email="ken@example.org", role="keeper")
+    due = cleaning_due(store, on=date(2026, 12, 28), interval_days=7)
+    assert [(row.enclosure_slug, row.days_since) for row in due] == [("north-aviary", None)]
+    _clean(store, "routine")
+    assert cleaning_due(store, on=date(2027, 1, 4), interval_days=7) == []
+    later = cleaning_due(store, on=date(2027, 1, 5), interval_days=7)
+    assert later[0].days_since == 8
+    assert [row.kind for row in list_cleaning(store)] == ["routine"]
