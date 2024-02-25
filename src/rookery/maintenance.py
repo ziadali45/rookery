@@ -16,7 +16,7 @@ from datetime import date, datetime
 from rookery.errors import ConflictError, NotFoundError
 from rookery.people import ROLES, require_active_person
 from rookery.records import DictRecord, row_record
-from rookery.store import Store, insert_row
+from rookery.store import Store, insert_row, require_key_free
 from rookery.transitions import require_transition
 from rookery.validation import (
     require_actor,
@@ -98,9 +98,7 @@ def create_work_order(
                 conn, assignee_slug, roles=frozenset(ROLES), label="assignee"
             )
             assignee_id = int(person["id"])
-        clash = conn.execute("SELECT id FROM work_orders WHERE code = ?", (code,)).fetchone()
-        if clash is not None:
-            raise ConflictError(f"work order already exists: {code}")
+        require_key_free(conn, "work_orders", "code", code, label="work order")
         insert_row(
             conn,
             "work_orders",

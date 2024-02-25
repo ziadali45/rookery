@@ -33,6 +33,7 @@ __all__ = [
     "fetch_by_slug",
     "insert_row",
     "json_id_list",
+    "require_key_free",
     "require_slug_free",
     "sort_column",
 ]
@@ -129,11 +130,22 @@ def insert_row(conn: sqlite3.Connection, table: str, values: Mapping[str, object
     return int(cursor.lastrowid or 0)
 
 
-def require_slug_free(conn: sqlite3.Connection, table: str, slug: str, *, label: str) -> None:
-    """Refuse a slug already taken in ``table`` (checked inside the lock)."""
-    row = conn.execute(f"SELECT id FROM {_table(table)} WHERE slug = ?", (slug,)).fetchone()
+_KEY_COLUMNS = frozenset({"slug", "code", "receipt_code"})
+
+
+def require_key_free(
+    conn: sqlite3.Connection, table: str, column: str, value: str, *, label: str
+) -> None:
+    """Refuse a unique key already taken (checked inside the lock)."""
+    if column not in _KEY_COLUMNS:
+        raise InvalidInputError(f"cannot key-check by {column!r}")
+    row = conn.execute(f"SELECT id FROM {_table(table)} WHERE {column} = ?", (value,)).fetchone()
     if row is not None:
-        raise ConflictError(f"{label} already exists: {slug}")
+        raise ConflictError(f"{label} already exists: {value}")
+
+
+def require_slug_free(conn: sqlite3.Connection, table: str, slug: str, *, label: str) -> None:
+    require_key_free(conn, table, "slug", slug, label=label)
 
 
 def fetch_by_slug(conn: sqlite3.Connection, table: str, slug: str, *, label: str) -> sqlite3.Row:

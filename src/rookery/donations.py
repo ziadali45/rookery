@@ -14,7 +14,7 @@ from datetime import date, datetime, timezone
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError
 from rookery.money import require_positive
 from rookery.records import DictRecord, row_record
-from rookery.store import Store
+from rookery.store import Store, require_key_free
 from rookery.validation import (
     format_timestamp,
     require_actor,
@@ -108,11 +108,7 @@ def record_donation(
             if donor is None:
                 raise NotFoundError(f"no such donor: {donor_slug}")
             donor_id = int(donor["id"])
-        existing = conn.execute(
-            "SELECT id FROM donations WHERE receipt_code = ?", (receipt_code,)
-        ).fetchone()
-        if existing is not None:
-            raise ConflictError(f"donation already exists: {receipt_code}")
+        require_key_free(conn, "donations", "receipt_code", receipt_code, label="donation")
         conn.execute(
             "INSERT INTO donations"
             " (receipt_code, donor_id, amount_cents, method, fund, donated_on, notes, created_at)"

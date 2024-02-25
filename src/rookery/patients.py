@@ -20,7 +20,7 @@ from rookery.patient_refs import TERMINAL_STATUSES
 from rookery.records import DictRecord, row_record
 from rookery.release_gate import require_release_clearance
 from rookery.species import get_species
-from rookery.store import Store
+from rookery.store import Store, require_key_free
 from rookery.transitions import require_transition
 from rookery.validation import (
     format_timestamp,
@@ -153,9 +153,7 @@ def admit_patient(
                 quarantined=quarantined,
                 enclosure_slug=enclosure_slug,
             )
-        existing = conn.execute("SELECT id FROM patients WHERE code = ?", (code,)).fetchone()
-        if existing is not None:
-            raise ConflictError(f"patient already exists: {code}")
+        require_key_free(conn, "patients", "code", code, label="patient")
         conn.execute(
             "INSERT INTO patients"
             " (code, species_id, enclosure_id, name, status, quarantined, sex, age_class,"
