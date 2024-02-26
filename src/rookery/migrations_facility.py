@@ -80,4 +80,44 @@ FACILITY_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON cleaning_records (enclosure_id, cleaned_on, id);
         """,
     ),
+    (
+        26,
+        """
+        CREATE TABLE courses (
+            id INTEGER PRIMARY KEY,
+            slug TEXT NOT NULL UNIQUE,
+            title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            qualification_kind TEXT
+                CHECK (qualification_kind IS NULL OR qualification_kind IN
+                    ('medication', 'anaesthesia', 'handling-raptors',
+                     'handling-mammals', 'first-aid')),
+            validity_days INTEGER
+                CHECK (validity_days IS NULL OR validity_days > 0),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            CHECK ((qualification_kind IS NULL) = (validity_days IS NULL))
+        );
+        CREATE TABLE course_sessions (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            course_id INTEGER NOT NULL REFERENCES courses (id),
+            trainer_id INTEGER NOT NULL REFERENCES people (id),
+            starts_at TEXT NOT NULL,
+            ends_at TEXT NOT NULL,
+            capacity INTEGER NOT NULL CHECK (capacity > 0),
+            location TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'scheduled'
+                CHECK (status IN ('scheduled', 'completed', 'cancelled')),
+            cancel_reason TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            CHECK (ends_at > starts_at)
+        );
+        CREATE INDEX course_sessions_course_idx
+            ON course_sessions (course_id, starts_at, id);
+        CREATE INDEX course_sessions_trainer_idx
+            ON course_sessions (trainer_id, status, starts_at, id);
+        """,
+    ),
 )
