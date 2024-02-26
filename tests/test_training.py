@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 import pytest
 
-from rookery.errors import ConflictError, InvalidInputError
+from helpers import make_person, qualify_person
+from rookery.errors import ConflictError, InvalidInputError, PermissionRuleError
 from rookery.store import Store
-from rookery.training import create_course, list_courses
+from rookery.training import create_course, list_courses, schedule_session
+
+START = datetime(2026, 12, 29, 9, 0, tzinfo=timezone.utc)
+END = datetime(2026, 12, 29, 12, 0, tzinfo=timezone.utc)
 
 
 def test_course_with_qualification_grant(store: Store) -> None:
@@ -36,3 +42,52 @@ def test_course_grant_fields_must_pair(store: Store) -> None:
         )
     plain = create_course(store, actor="ada", title="Centre Orientation")
     assert plain.qualification_kind is None
+
+
+def _course(store: Store) -> None:
+    create_course(
+        store,
+        actor="ada",
+        title="Medication Handling",
+        qualification_kind="medication",
+        validity_days=365,
+    )
+
+
+def test_session_needs_qualified_trainer(store: Store) -> None:
+    _course(store)
+    make_person(store)
+    with pytest.raises(PermissionRuleError, match="must hold medication"):
+        schedule_session(
+            store,
+            actor="ada",
+            code="med-2026-12",
+            course_slug="medication-handling",
+            trainer_slug="vera-vet",
+            starts_at=START,
+            ends_at=END,
+            capacity=8,
+        )
+    qualify_person(store)
+    session = schedule_session(
+        store,
+        actor="ada",
+        code="med-2026-12",
+        course_slug="medication-handling",
+        trainer_slug="vera-vet",
+        starts_at=START,
+        ends_at=END,
+        capacity=8,
+    )
+    assert session.status == "scheduled"
+    with pytest.raises(ConflictError, match="already teaches"):
+        schedule_session(
+            store,
+            actor="ada",
+            code="med-2026-12b",
+            course_slug="medication-handling",
+            trainer_slug="vera-vet",
+            starts_at=START,
+            ends_at=END,
+            capacity=8,
+        )
