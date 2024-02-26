@@ -136,7 +136,7 @@ def _dispatch(args: argparse.Namespace) -> int:
             return cli_intake.run(store, args)
         if args.command == "transport":
             return cli_transports.run(store, args)
-        if args.command == "maintenance":
+        if args.command in ("maintenance", "inspect", "clean"):
             return cli_facility.run(store, args)
         if args.command == "report":
             return cli_reports.run(store, args)
