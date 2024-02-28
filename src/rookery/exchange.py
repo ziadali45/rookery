@@ -31,6 +31,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "course_sessions",
         "enrolments",
         "attendance_records",
+        "volunteer_hours",
     ),
     "clinical": (
         "patients",
