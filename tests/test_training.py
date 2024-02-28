@@ -8,6 +8,7 @@ import pytest
 
 from helpers import make_person, qualify_person
 from rookery.errors import ConflictError, InvalidInputError, PermissionRuleError
+from rookery.people import is_qualified_on
 from rookery.store import Store
 from rookery.training import (
     cancel_enrolment,
@@ -17,6 +18,7 @@ from rookery.training import (
     list_courses,
     schedule_session,
 )
+from rookery.training_completion import cancel_session, complete_session
 
 START = datetime(2026, 12, 29, 9, 0, tzinfo=timezone.utc)
 END = datetime(2026, 12, 29, 12, 0, tzinfo=timezone.utc)
@@ -139,3 +141,29 @@ def test_cancellation_promotes_waitlist(store: Store) -> None:
     assert get_enrolment(store, "med-2026-12", "vol-unteer").status == "enrolled"
     again = enrol(store, actor="ada", session_code="med-2026-12", person_slug="ken-keeper")
     assert again.status == "waitlisted"
+
+
+def test_completion_grants_only_present_learners(store: Store) -> None:
+    _session(store, capacity=2)
+    enrol(store, actor="ada", session_code="med-2026-12", person_slug="ken-keeper")
+    enrol(store, actor="ada", session_code="med-2026-12", person_slug="vol-unteer")
+    with pytest.raises(InvalidInputError, match="attendance missing"):
+        complete_session(
+            store,
+            actor="ada",
+            session_code="med-2026-12",
+            attendance={"ken-keeper": True},
+            now=END,
+        )
+    result = complete_session(
+        store,
+        actor="ada",
+        session_code="med-2026-12",
+        attendance={"ken-keeper": True, "vol-unteer": False},
+        now=END,
+    )
+    assert (result.present, result.absent, result.qualifications_granted) == (1, 1, 1)
+    assert is_qualified_on(store, "ken-keeper", "medication", END.date())
+    assert not is_qualified_on(store, "vol-unteer", "medication", END.date())
+    with pytest.raises(ConflictError, match="completed"):
+        cancel_session(store, actor="ada", session_code="med-2026-12", reason="late")
