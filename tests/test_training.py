@@ -9,7 +9,14 @@ import pytest
 from helpers import make_person, qualify_person
 from rookery.errors import ConflictError, InvalidInputError, PermissionRuleError
 from rookery.store import Store
-from rookery.training import create_course, enrol, list_courses, schedule_session
+from rookery.training import (
+    cancel_enrolment,
+    create_course,
+    enrol,
+    get_enrolment,
+    list_courses,
+    schedule_session,
+)
 
 START = datetime(2026, 12, 29, 9, 0, tzinfo=timezone.utc)
 END = datetime(2026, 12, 29, 12, 0, tzinfo=timezone.utc)
@@ -119,3 +126,16 @@ def test_enrolment_waitlists_when_full(store: Store) -> None:
     assert second.status == "waitlisted"
     with pytest.raises(ConflictError, match="already enrolled"):
         enrol(store, actor="ada", session_code="med-2026-12", person_slug="ken-keeper")
+
+
+def test_cancellation_promotes_waitlist(store: Store) -> None:
+    _session(store, capacity=1)
+    enrol(store, actor="ada", session_code="med-2026-12", person_slug="ken-keeper")
+    enrol(store, actor="ada", session_code="med-2026-12", person_slug="vol-unteer")
+    cancelled = cancel_enrolment(
+        store, actor="ada", session_code="med-2026-12", person_slug="ken-keeper"
+    )
+    assert cancelled.status == "cancelled"
+    assert get_enrolment(store, "med-2026-12", "vol-unteer").status == "enrolled"
+    again = enrol(store, actor="ada", session_code="med-2026-12", person_slug="ken-keeper")
+    assert again.status == "waitlisted"
