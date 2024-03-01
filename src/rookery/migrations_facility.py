@@ -159,4 +159,32 @@ FACILITY_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON volunteer_hours (person_id, worked_on, id);
         """,
     ),
+    (
+        29,
+        """
+        CREATE TABLE incidents (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL
+                CHECK (kind IN ('injury', 'escape', 'bite', 'near-miss', 'other')),
+            severity TEXT NOT NULL
+                CHECK (severity IN ('low', 'medium', 'high', 'critical')),
+            occurred_at TEXT NOT NULL,
+            reported_by_id INTEGER NOT NULL REFERENCES people (id),
+            person_id INTEGER REFERENCES people (id),
+            patient_id INTEGER REFERENCES patients (id),
+            enclosure_id INTEGER REFERENCES enclosures (id),
+            description TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open'
+                CHECK (status IN ('open', 'closed')),
+            closed_at TEXT,
+            closure_note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX incidents_status_idx
+            ON incidents (status, severity, occurred_at, id);
+        CREATE INDEX incidents_patient_idx ON incidents (patient_id, occurred_at, id);
+        """,
+    ),
 )
