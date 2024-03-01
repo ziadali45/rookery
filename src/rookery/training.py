@@ -18,6 +18,7 @@ from rookery.store import Store, fetch_by_slug, insert_row, require_key_free, re
 from rookery.validation import (
     format_timestamp,
     require_actor,
+    require_choice,
     require_name,
     require_optional_choice,
     require_positive_int,
@@ -175,6 +176,30 @@ def schedule_session(
             now=now,
         )
     return get_session(store, code)
+
+
+def list_sessions(
+    store: Store, *, course_slug: str | None = None, status: str | None = None
+) -> list[CourseSession]:
+    if status is not None:
+        require_choice(status, SESSION_STATUSES, field="status")
+    rows = store.connection.execute(
+        _SESSION_SELECT + " WHERE (? IS NULL OR courses.slug = ?)"
+        " AND (? IS NULL OR course_sessions.status = ?)"
+        " ORDER BY course_sessions.starts_at, course_sessions.id",
+        (course_slug, course_slug, status, status),
+    ).fetchall()
+    return [row_record(CourseSession, row) for row in rows]
+
+
+def list_enrolments(store: Store, session_code: str) -> list[Enrolment]:
+    get_session(store, session_code)
+    rows = store.connection.execute(
+        _ENROLMENT_SELECT + " WHERE course_sessions.code = ?"
+        " ORDER BY enrolments.enrolled_at, enrolments.id",
+        (session_code,),
+    ).fetchall()
+    return [row_record(Enrolment, row) for row in rows]
 
 
 def get_session(store: Store, code: str) -> CourseSession:
