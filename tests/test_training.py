@@ -19,6 +19,7 @@ from rookery.training import (
     schedule_session,
 )
 from rookery.training_completion import cancel_session, complete_session
+from rookery.volunteer_hours import log_volunteer_hours, volunteer_recognition
 
 START = datetime(2026, 12, 29, 9, 0, tzinfo=timezone.utc)
 END = datetime(2026, 12, 29, 12, 0, tzinfo=timezone.utc)
@@ -167,3 +168,31 @@ def test_completion_grants_only_present_learners(store: Store) -> None:
     assert not is_qualified_on(store, "vol-unteer", "medication", END.date())
     with pytest.raises(ConflictError, match="completed"):
         cancel_session(store, actor="ada", session_code="med-2026-12", reason="late")
+
+
+def test_volunteer_hours_and_recognition(store: Store) -> None:
+    make_person(store, name="Vol Unteer", email="vol@example.org", role="volunteer")
+    logged = log_volunteer_hours(
+        store,
+        actor="ada",
+        person_slug="vol-unteer",
+        worked_on=START.date(),
+        minutes=960,
+        activity="aviary cleaning",
+        now=END,
+    )
+    assert logged.minutes == 960
+    with pytest.raises(InvalidInputError, match="exceed"):
+        log_volunteer_hours(
+            store,
+            actor="ada",
+            person_slug="vol-unteer",
+            worked_on=START.date(),
+            minutes=1,
+            activity="extra",
+            now=END,
+        )
+    rows = volunteer_recognition(store)
+    assert rows[0].total_hours == 16
+    assert rows[0].threshold_hours is None
+    assert rows[0].next_threshold_hours == 50
