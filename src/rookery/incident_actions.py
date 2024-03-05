@@ -14,7 +14,7 @@ from rookery.incidents import Incident, get_incident
 from rookery.people import ROLES, require_active_person
 from rookery.records import DictRecord, row_record
 from rookery.store import Store, insert_row
-from rookery.validation import require_actor, require_name, stamp_now
+from rookery.validation import basis_points, require_actor, require_name, require_period, stamp_now
 
 ACTION_STATUSES = ("open", "done", "cancelled")
 
@@ -176,3 +176,35 @@ def close_incident(
             now=now,
         )
     return get_incident(store, code)
+
+
+@dataclass(frozen=True)
+class IncidentRate(DictRecord):
+    kind: str
+    severity: str
+    incidents: int
+    share_basis_points: int | None
+
+
+def incident_rates(
+    store: Store, *, start: date | None = None, end: date | None = None
+) -> list[IncidentRate]:
+    """Incident counts by kind and severity with exact shares."""
+    start_text, end_text = require_period(start, end)
+    rows = store.connection.execute(
+        "SELECT kind, severity, COUNT(*) AS incidents,"
+        " SUM(COUNT(*)) OVER () AS total FROM incidents"
+        " WHERE (? IS NULL OR date(occurred_at) >= ?)"
+        " AND (? IS NULL OR date(occurred_at) <= ?)"
+        " GROUP BY kind, severity ORDER BY incidents DESC, kind, severity",
+        (start_text, start_text, end_text, end_text),
+    ).fetchall()
+    return [
+        IncidentRate(
+            kind=str(row["kind"]),
+            severity=str(row["severity"]),
+            incidents=int(row["incidents"]),
+            share_basis_points=basis_points(int(row["incidents"]), int(row["total"])),
+        )
+        for row in rows
+    ]
