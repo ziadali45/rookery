@@ -148,9 +148,9 @@ def import_bundle(store: Store, bundle: object, *, actor: str) -> BundleReport:
     report = validate_bundle(store, bundle)
     if not report.valid:
         raise InvalidInputError("invalid bundle: " + "; ".join(report.errors))
-    assert isinstance(bundle, dict)
+    if not isinstance(bundle, dict) or not isinstance(bundle.get("tables"), dict):
+        raise InvalidInputError("invalid bundle: tables must be an object")
     tables = bundle["tables"]
-    assert isinstance(tables, dict)
     with store.transaction() as conn:
         for table in TABLES:
             entries = tables.get(table)
