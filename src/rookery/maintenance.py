@@ -15,7 +15,7 @@ from datetime import date, datetime
 
 from rookery.errors import ConflictError, NotFoundError
 from rookery.people import ROLES, require_active_person
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, fetch_record, list_records
 from rookery.store import Store, insert_row, require_key_free
 from rookery.transitions import require_transition
 from rookery.validation import (
@@ -127,12 +127,14 @@ def create_work_order(
 
 
 def get_work_order(store: Store, code: str) -> WorkOrder:
-    row = store.connection.execute(
-        WORK_ORDER_SELECT + " WHERE work_orders.code = ?", (code,)
-    ).fetchone()
-    if row is None:
-        raise NotFoundError(f"no such work order: {code}")
-    return row_record(WorkOrder, row)
+    return fetch_record(
+        store.connection,
+        WorkOrder,
+        WORK_ORDER_SELECT + " WHERE work_orders.code = ?",
+        (code,),
+        label="work order",
+        key=code,
+    )
 
 
 def list_work_orders(
@@ -146,7 +148,9 @@ def list_work_orders(
     """Work orders, most urgent first: priority rank, then due date."""
     require_optional_choice(status, WORK_ORDER_STATUSES, field="status")
     require_optional_choice(priority, WORK_ORDER_PRIORITIES, field="priority")
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        WorkOrder,
         WORK_ORDER_SELECT + " WHERE (? IS NULL OR enclosures.slug = ?)"
         " AND (? IS NULL OR work_orders.status = ?)"
         " AND (? IS NULL OR work_orders.priority = ?)"
@@ -164,8 +168,7 @@ def list_work_orders(
             assignee_slug,
             assignee_slug,
         ),
-    ).fetchall()
-    return [row_record(WorkOrder, row) for row in rows]
+    )
 
 
 def transition_work_order(

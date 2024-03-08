@@ -3,7 +3,8 @@ from dataclasses import dataclass
 
 import pytest
 
-from rookery.records import DictRecord, row_record
+from rookery.errors import NotFoundError
+from rookery.records import DictRecord, fetch_record, list_records, row_record
 
 
 @dataclass(frozen=True)
@@ -48,6 +49,36 @@ def test_dict_record_renders_fields() -> None:
         "weight_g": 1200,
         "archived_at": None,
     }
+
+
+def test_fetch_and_list_records() -> None:
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.execute(
+        "CREATE TABLE stub (id INTEGER, slug TEXT, protected INTEGER,"
+        " weight_g INTEGER, archived_at TEXT)"
+    )
+    conn.execute("INSERT INTO stub VALUES (7, 'red-kite', 1, 1200, NULL)")
+    found = fetch_record(
+        conn,
+        _Stub,
+        "SELECT * FROM stub WHERE slug = ?",
+        ("red-kite",),
+        label="stub",
+        key="red-kite",
+    )
+    assert found.id == 7
+    assert list_records(conn, _Stub, "SELECT * FROM stub") == [found]
+    with pytest.raises(NotFoundError, match="no such stub: missing"):
+        fetch_record(
+            conn,
+            _Stub,
+            "SELECT * FROM stub WHERE slug = ?",
+            ("missing",),
+            label="stub",
+            key="missing",
+        )
+    conn.close()
 
 
 def test_row_record_refuses_non_dataclass() -> None:

@@ -10,10 +10,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from rookery.errors import ConflictError, InvalidInputError, NotFoundError
+from rookery.errors import ConflictError, InvalidInputError
 from rookery.maintenance import enclosure_id
 from rookery.people import ROLES, require_active_person
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, fetch_record, list_records
 from rookery.store import Store, insert_row
 from rookery.validation import (
     current_moment,
@@ -98,12 +98,14 @@ def record_cleaning(
             detail=f"kind={kind} on={cleaned_on}",
             now=now,
         )
-    row = store.connection.execute(
-        _SELECT + " WHERE cleaning_records.id = ?", (record_id,)
-    ).fetchone()
-    if row is None:  # pragma: no cover - just inserted in this transaction
-        raise NotFoundError(f"no such cleaning record: {record_id}")
-    return row_record(CleaningRecord, row)
+    return fetch_record(
+        store.connection,
+        CleaningRecord,
+        _SELECT + " WHERE cleaning_records.id = ?",
+        (record_id,),
+        label="cleaning record",
+        key=record_id,
+    )
 
 
 def list_cleaning(
@@ -111,13 +113,14 @@ def list_cleaning(
 ) -> list[CleaningRecord]:
     if kind is not None:
         require_choice(kind, CLEANING_KINDS, field="kind")
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        CleaningRecord,
         _SELECT + " WHERE (? IS NULL OR enclosures.slug = ?)"
         " AND (? IS NULL OR cleaning_records.kind = ?)"
         " ORDER BY cleaning_records.cleaned_on DESC, cleaning_records.id DESC",
         (enclosure_slug, enclosure_slug, kind, kind),
-    ).fetchall()
-    return [row_record(CleaningRecord, row) for row in rows]
+    )
 
 
 @dataclass(frozen=True)
@@ -136,7 +139,9 @@ def cleaning_due(store: Store, *, on: date, interval_days: int) -> list[Cleaning
     """
     if interval_days <= 0:
         raise InvalidInputError(f"interval_days must be positive: {interval_days}")
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        CleaningDue,
         "SELECT enclosures.slug AS enclosure_slug, enclosures.status AS status,"
         " MAX(cleaning_records.cleaned_on) AS last_cleaned_on,"
         " CASE WHEN MAX(cleaning_records.cleaned_on) IS NULL THEN NULL"
@@ -149,5 +154,4 @@ def cleaning_due(store: Store, *, on: date, interval_days: int) -> list[Cleaning
         " HAVING last_cleaned_on IS NULL OR days_since > ?"
         " ORDER BY days_since DESC, enclosures.slug",
         (on.isoformat(), interval_days),
-    ).fetchall()
-    return [row_record(CleaningDue, row) for row in rows]
+    )
