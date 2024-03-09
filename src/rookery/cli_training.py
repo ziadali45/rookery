@@ -5,18 +5,16 @@ from __future__ import annotations
 import argparse
 
 from rookery.cli_common import add_command, add_group, add_period, add_status_filter, parse_period
+from rookery.enrolments import cancel_enrolment, enrol, list_enrolments
 from rookery.errors import InvalidInputError
 from rookery.people import QUALIFICATION_KINDS
 from rookery.render import emit_record, emit_records
 from rookery.store import Store
 from rookery.training import (
     SESSION_STATUSES,
-    cancel_enrolment,
     create_course,
-    enrol,
     get_session,
     list_courses,
-    list_enrolments,
     list_sessions,
     schedule_session,
 )
