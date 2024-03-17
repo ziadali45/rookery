@@ -7,7 +7,7 @@ from datetime import date, datetime
 
 from rookery.errors import InvalidInputError
 from rookery.people import ROLES, require_active_person
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, fetch_record
 from rookery.store import Store, insert_row
 from rookery.validation import (
     current_moment,
@@ -79,13 +79,16 @@ def log_volunteer_hours(
             detail=f"{minutes} minutes on {worked_on}",
             now=now,
         )
-    row = store.connection.execute(
+    return fetch_record(
+        store.connection,
+        VolunteerHours,
         "SELECT volunteer_hours.*, people.slug AS person_slug FROM volunteer_hours"
         " JOIN people ON people.id = volunteer_hours.person_id"
         " WHERE volunteer_hours.id = ?",
         (record_id,),
-    ).fetchone()
-    return row_record(VolunteerHours, row)
+        label="volunteer hours record",
+        key=record_id,
+    )
 
 
 @dataclass(frozen=True)

@@ -10,19 +10,20 @@ from dataclasses import dataclass
 from datetime import date
 
 from rookery.maintenance import WORK_ORDER_SELECT, WorkOrder
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records
 from rookery.store import Store
 
 
 def overdue_work_orders(store: Store, *, on: date) -> list[WorkOrder]:
     """Open work past its due date on ``on``, oldest due first."""
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        WorkOrder,
         WORK_ORDER_SELECT + " WHERE work_orders.status IN ('open', 'in-progress')"
         " AND work_orders.due_on < ?"
         " ORDER BY work_orders.due_on, work_orders.id",
         (on.isoformat(),),
-    ).fetchall()
-    return [row_record(WorkOrder, row) for row in rows]
+    )
 
 
 @dataclass(frozen=True)
@@ -38,7 +39,9 @@ class EnclosureMaintenance(DictRecord):
 
 def maintenance_summary(store: Store, *, on: date) -> list[EnclosureMaintenance]:
     """Per-enclosure maintenance load and linked cost, one grouped query."""
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        EnclosureMaintenance,
         "SELECT enclosures.slug AS enclosure_slug,"
         " SUM(CASE WHEN work_orders.status IN ('open', 'in-progress') THEN 1 ELSE 0 END)"
         " AS open_orders,"
@@ -55,5 +58,4 @@ def maintenance_summary(store: Store, *, on: date) -> list[EnclosureMaintenance]
         " LEFT JOIN costs ON costs.id = work_orders.cost_id"
         " GROUP BY enclosures.slug ORDER BY enclosures.slug",
         (on.isoformat(),),
-    ).fetchall()
-    return [row_record(EnclosureMaintenance, row) for row in rows]
+    )

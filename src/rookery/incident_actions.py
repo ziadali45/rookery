@@ -12,7 +12,7 @@ from datetime import date, datetime
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError
 from rookery.incidents import Incident, get_incident
 from rookery.people import ROLES, require_active_person
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, fetch_record, list_records
 from rookery.store import Store, insert_row
 from rookery.validation import basis_points, require_actor, require_name, require_period, stamp_now
 
@@ -83,21 +83,24 @@ def add_incident_action(
 
 
 def get_incident_action(store: Store, action_id: int) -> IncidentAction:
-    row = store.connection.execute(
-        _SELECT + " WHERE incident_actions.id = ?", (action_id,)
-    ).fetchone()
-    if row is None:
-        raise NotFoundError(f"no such incident action: {action_id}")
-    return row_record(IncidentAction, row)
+    return fetch_record(
+        store.connection,
+        IncidentAction,
+        _SELECT + " WHERE incident_actions.id = ?",
+        (action_id,),
+        label="incident action",
+        key=action_id,
+    )
 
 
 def list_incident_actions(store: Store, incident_code: str) -> list[IncidentAction]:
     get_incident(store, incident_code)
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        IncidentAction,
         _SELECT + " WHERE incidents.code = ? ORDER BY incident_actions.due_on, incident_actions.id",
         (incident_code,),
-    ).fetchall()
-    return [row_record(IncidentAction, row) for row in rows]
+    )
 
 
 def finish_incident_action(

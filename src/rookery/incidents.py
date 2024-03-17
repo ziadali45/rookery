@@ -14,7 +14,7 @@ from datetime import datetime
 from rookery.errors import InvalidInputError, NotFoundError
 from rookery.maintenance import enclosure_id
 from rookery.people import ROLES, require_active_person
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, fetch_record, list_records
 from rookery.store import Store, insert_row, require_key_free
 from rookery.validation import (
     current_moment,
@@ -139,10 +139,14 @@ def report_incident(
 
 
 def get_incident(store: Store, code: str) -> Incident:
-    row = store.connection.execute(_SELECT + " WHERE incidents.code = ?", (code,)).fetchone()
-    if row is None:
-        raise NotFoundError(f"no such incident: {code}")
-    return row_record(Incident, row)
+    return fetch_record(
+        store.connection,
+        Incident,
+        _SELECT + " WHERE incidents.code = ?",
+        (code,),
+        label="incident",
+        key=code,
+    )
 
 
 def list_incidents(
@@ -155,11 +159,12 @@ def list_incidents(
     require_optional_choice(status, INCIDENT_STATUSES, field="status")
     require_optional_choice(kind, INCIDENT_KINDS, field="kind")
     require_optional_choice(severity, INCIDENT_SEVERITIES, field="severity")
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        Incident,
         _SELECT + " WHERE (? IS NULL OR incidents.status = ?)"
         " AND (? IS NULL OR incidents.kind = ?)"
         " AND (? IS NULL OR incidents.severity = ?)"
         " ORDER BY incidents.occurred_at DESC, incidents.id DESC",
         (status, status, kind, kind, severity, severity),
-    ).fetchall()
-    return [row_record(Incident, row) for row in rows]
+    )
