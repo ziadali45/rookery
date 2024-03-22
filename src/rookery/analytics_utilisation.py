@@ -30,8 +30,8 @@ class Utilisation(DictRecord):
 
 
 def enclosure_utilisation(store: Store, *, start: date, end: date) -> Utilisation:
-    start_text, end_text = require_period(start, end)
-    assert start_text is not None and end_text is not None
+    require_period(start, end)
+    start_text, end_text = start.isoformat(), end.isoformat()
     period_days = (end - start).days + 1
     capacity_row = store.connection.execute(
         "SELECT COALESCE(SUM(capacity_units), 0) AS total FROM enclosures WHERE status != 'closed'"

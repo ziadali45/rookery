@@ -15,7 +15,7 @@ from rookery.errors import ConflictError, InvalidInputError, NotFoundError, Stat
 from rookery.intake import require_open_intake
 from rookery.people import ROLES, require_active_person
 from rookery.records import DictRecord, row_record
-from rookery.store import Store, insert_row
+from rookery.store import Store, insert_row, require_key_free
 from rookery.validation import format_timestamp, require_actor, require_slug, stamp_now
 
 TRANSPORT_STATUSES = ("assigned", "en-route", "arrived", "completed", "cancelled")
@@ -76,9 +76,7 @@ def assign_transport(
         if pickup_stamp < str(report["found_at"]):
             raise InvalidInputError("pickup_at is before the animal was found")
         person = require_active_person(conn, person_slug, roles=frozenset(ROLES), label="driver")
-        clash = conn.execute("SELECT code FROM transports WHERE code = ?", (code,)).fetchone()
-        if clash is not None:
-            raise ConflictError(f"transport already exists: {code}")
+        require_key_free(conn, "transports", "code", code, label="transport")
         overlap = conn.execute(
             "SELECT code FROM transports WHERE person_id = ?"
             " AND status IN ('assigned', 'en-route', 'arrived')"

@@ -19,16 +19,17 @@ from rookery.errors import (
     InvalidInputError,
     NotFoundError,
     PermissionRuleError,
-    StateTransitionError,
 )
 from rookery.records import DictRecord, row_record
 from rookery.store import Store
+from rookery.transitions import require_transition
 from rookery.validation import (
     format_timestamp,
     require_actor,
     require_choice,
     require_email,
     require_name,
+    require_optional_choice,
     slugify,
 )
 
@@ -128,10 +129,8 @@ def get_person(store: Store, slug: str) -> Person:
 def list_people(
     store: Store, *, role: str | None = None, status: str | None = None
 ) -> list[Person]:
-    if role is not None:
-        require_choice(role, ROLES, field="role")
-    if status is not None:
-        require_choice(status, PERSON_STATUSES, field="status")
+    require_optional_choice(role, ROLES, field="role")
+    require_optional_choice(status, PERSON_STATUSES, field="status")
     rows = store.connection.execute(
         "SELECT * FROM people"
         " WHERE (? IS NULL OR role = ?)"
@@ -158,10 +157,13 @@ def change_person_status(
         if row is None:
             raise NotFoundError(f"no such person: {slug}")
         current = str(row["status"])
-        if new_status == current:
-            raise StateTransitionError(f"person {slug} is already {new_status}")
-        if new_status not in _ALLOWED_TRANSITIONS[current]:
-            raise StateTransitionError(f"person {slug} cannot move from {current} to {new_status}")
+        require_transition(
+            label="person",
+            key=slug,
+            current=current,
+            new_status=new_status,
+            allowed=_ALLOWED_TRANSITIONS,
+        )
         conn.execute(
             "UPDATE people SET status = ?, updated_at = ? WHERE slug = ?",
             (new_status, stamp, slug),

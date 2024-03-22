@@ -41,7 +41,8 @@ def intake_grouped(
         raise InvalidInputError(f"by must be one of: {allowed}; got {by!r}")
     start_text, end_text = require_period(start, end)
     rows = store.connection.execute(
-        f"SELECT {_GROUPS[by]} AS group_key, COUNT(*) AS report_count,"
+        # _GROUPS is a closed literal allowlist; values stay bound.
+        f"SELECT {_GROUPS[by]} AS group_key, COUNT(*) AS report_count,"  # nosec B608
         " SUM(COUNT(*)) OVER () AS total FROM intake_reports"
         " WHERE (? IS NULL OR substr(found_at, 1, 10) >= ?)"
         " AND (? IS NULL OR substr(found_at, 1, 10) <= ?)"

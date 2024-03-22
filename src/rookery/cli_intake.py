@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.cli_common import add_command, add_group
+from rookery.cli_common import add_command, add_group, add_status_filter
 from rookery.intake import (
     INTAKE_CONDITIONS,
     INTAKE_STATUSES,
@@ -42,7 +42,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     report.add_argument("--trapped", action="store_true")
     report.add_argument("--dependent-young", action="store_true")
     listing = add_command(intake, "list", "list intake reports by priority")
-    listing.add_argument("--status", choices=INTAKE_STATUSES, default=None)
+    add_status_filter(listing, INTAKE_STATUSES)
     listing.add_argument("--min-priority", type=int, default=None)
     add_command(intake, "queue", "open reports, most urgent first")
     show = add_command(intake, "show", "show one intake report")
