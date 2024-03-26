@@ -23,6 +23,7 @@ from rookery.validation import (
     require_actor,
     require_choice,
     require_name,
+    require_range,
 )
 
 PROGNOSES = ("guarded", "fair", "good", "excellent")
@@ -52,11 +53,6 @@ _SELECT = (
 )
 
 
-def _require_range(value: int, *, field: str, low: int, high: int) -> None:
-    if not low <= value <= high:
-        raise InvalidInputError(f"{field} must be between {low} and {high}: {value}")
-
-
 def record_examination(
     store: Store,
     *,
@@ -75,11 +71,11 @@ def record_examination(
     actor = require_actor(actor)
     findings = require_name(findings, field="findings")
     require_choice(prognosis, PROGNOSES, field="prognosis")
-    _require_range(body_condition, field="body_condition", low=1, high=9)
+    require_range(body_condition, field="body_condition", low=1, high=9)
     if hydration_percent is not None:
-        _require_range(hydration_percent, field="hydration_percent", low=0, high=100)
+        require_range(hydration_percent, field="hydration_percent", low=0, high=100)
     if temperature_milli_c is not None:
-        _require_range(temperature_milli_c, field="temperature_milli_c", low=25000, high=47000)
+        require_range(temperature_milli_c, field="temperature_milli_c", low=25000, high=47000)
     examined_stamp = format_timestamp(examined_at)
     moment = now if now is not None else datetime.now(timezone.utc)
     if examined_at > moment:
