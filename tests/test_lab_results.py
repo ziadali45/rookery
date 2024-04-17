@@ -4,7 +4,7 @@ import pytest
 
 from helpers import ADMITTED, clinical_store, seed_glucose
 from rookery.errors import InvalidInputError, NotFoundError
-from rookery.lab_results import record_lab_result
+from rookery.lab_results import list_lab_results, record_lab_result
 from rookery.store import Store
 
 SAMPLED = ADMITTED + timedelta(days=1)
@@ -53,3 +53,11 @@ def test_result_refusals(store: Store) -> None:
         record(store, 12000, test_type_slug="urea")
     with pytest.raises(NotFoundError):
         record(store, 12000, patient_code="ghost-001")
+
+
+def test_list_results_in_sampled_order(store: Store) -> None:
+    record(store, 12000, sampled_at=SAMPLED + timedelta(days=2), now=SAMPLED + timedelta(days=3))
+    record(store, 7000)
+    assert [item.value_milli for item in list_lab_results(store, "kite-001")] == [7000, 12000]
+    with pytest.raises(NotFoundError):
+        list_lab_results(store, "ghost-001")

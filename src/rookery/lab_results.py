@@ -13,9 +13,9 @@ from datetime import datetime
 
 from rookery.errors import InvalidInputError
 from rookery.lab_types import require_lab_test_type_id
-from rookery.patient_refs import require_open_patient
+from rookery.patient_refs import require_open_patient, require_patient_id
 from rookery.people import require_active_person
-from rookery.records import DictRecord, fetch_record
+from rookery.records import DictRecord, fetch_record, list_records
 from rookery.store import Store, insert_row
 from rookery.validation import (
     current_moment,
@@ -119,3 +119,13 @@ def record_lab_result(
             now=now,
         )
     return get_lab_result(store, result_id)
+
+
+def list_lab_results(store: Store, patient_code: str) -> list[LabResult]:
+    require_patient_id(store, patient_code)
+    return list_records(
+        store.connection,
+        LabResult,
+        f"{_SELECT} WHERE patients.code = ? ORDER BY lab_results.sampled_at, lab_results.id",
+        (patient_code,),
+    )
