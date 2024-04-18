@@ -4,7 +4,7 @@ import pytest
 
 from helpers import ADMITTED, clinical_store, seed_glucose
 from rookery.errors import InvalidInputError, NotFoundError
-from rookery.lab_results import list_lab_results, record_lab_result
+from rookery.lab_results import list_abnormal_lab_results, list_lab_results, record_lab_result
 from rookery.store import Store
 
 SAMPLED = ADMITTED + timedelta(days=1)
@@ -61,3 +61,9 @@ def test_list_results_in_sampled_order(store: Store) -> None:
     assert [item.value_milli for item in list_lab_results(store, "kite-001")] == [7000, 12000]
     with pytest.raises(NotFoundError):
         list_lab_results(store, "ghost-001")
+
+
+def test_abnormal_list_excludes_normal(store: Store) -> None:
+    record(store, 12000)
+    record(store, 20000)
+    assert [item.flag for item in list_abnormal_lab_results(store)] == ["high"]
