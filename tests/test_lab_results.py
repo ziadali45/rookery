@@ -4,7 +4,12 @@ import pytest
 
 from helpers import ADMITTED, clinical_store, seed_glucose
 from rookery.errors import InvalidInputError, NotFoundError
-from rookery.lab_results import list_abnormal_lab_results, list_lab_results, record_lab_result
+from rookery.lab_results import (
+    list_abnormal_lab_results,
+    list_lab_results,
+    record_lab_result,
+    review_lab_result,
+)
 from rookery.store import Store
 
 SAMPLED = ADMITTED + timedelta(days=1)
@@ -67,3 +72,23 @@ def test_abnormal_list_excludes_normal(store: Store) -> None:
     record(store, 12000)
     record(store, 20000)
     assert [item.flag for item in list_abnormal_lab_results(store)] == ["high"]
+
+
+def test_review_sign_off_once(store: Store) -> None:
+    result = record(store, 20000)
+    reviewed = review_lab_result(
+        store,
+        actor="ada",
+        result_id=result.id,
+        reviewer_slug="vera-vet",  # type: ignore[attr-defined]
+    )
+    assert reviewed.reviewed_by_slug == "vera-vet"
+    assert list_abnormal_lab_results(store) == []
+    assert len(list_abnormal_lab_results(store, unreviewed_only=False)) == 1
+    with pytest.raises(InvalidInputError):
+        review_lab_result(
+            store,
+            actor="ada",
+            result_id=result.id,
+            reviewer_slug="vera-vet",  # type: ignore[attr-defined]
+        )
