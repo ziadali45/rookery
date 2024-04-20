@@ -1,6 +1,13 @@
 import pytest
 
-from helpers import add_species_cli, json_rows, run_cli, run_cli_json
+from helpers import (
+    add_person_cli,
+    add_species_cli,
+    admit_patient_cli,
+    json_rows,
+    run_cli,
+    run_cli_json,
+)
 
 
 def test_lab_type_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
@@ -43,3 +50,41 @@ def test_lab_range_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None
     assert "8000..16000" in capsys.readouterr().out
     assert run_cli_json(db, "lab", "range-list") == 0
     assert json_rows(capsys)[0]["species_slug"] == "red-kite"
+
+
+def seed_lab_patient(db: str) -> None:
+    assert add_species_cli(db) == 0
+    assert add_person_cli(db) == 0
+    assert admit_patient_cli(db, extra=("--admitted-at", "2026-12-20T09:00:00Z")) == 0
+    assert (
+        run_cli(db, "lab", "type-add", "--actor", "ada", "--name", "Glucose", "--unit", "mmol/L")
+        == 0
+    )
+
+
+def test_lab_record_and_list(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    seed_lab_patient(db)
+    capsys.readouterr()
+    assert (
+        run_cli(
+            db,
+            "lab",
+            "record",
+            "--actor",
+            "ada",
+            "--patient",
+            "kite-001",
+            "--test-type",
+            "glucose",
+            "--value-milli",
+            "12000",
+            "--sampled-at",
+            "2026-12-21T09:00:00Z",
+            "--recorded-by",
+            "vera-vet",
+        )
+        == 0
+    )
+    assert "(unknown)" in capsys.readouterr().out
+    assert run_cli_json(db, "lab", "list", "kite-001") == 0
+    assert json_rows(capsys)[0]["value_milli"] == 12000
