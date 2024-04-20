@@ -99,7 +99,8 @@ ready — released back where they belong.
   on every action being done, and an incident-rate report in exact
   basis points.
 - **Laboratory** — `lab type-add` / `lab type-list` define measurable
-  test types in exact milli-units.
+  test types in exact milli-units; `lab range-set` / `lab range-list`
+  record optional per-species reference ranges.
 - **Operations** — structured text/JSON logging on stderr, a `doctor`
   health check (integrity, foreign keys, permissions, schema,
   overdue tasks, expiring qualifications and stock), audit-trail
