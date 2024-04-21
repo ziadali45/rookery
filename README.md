@@ -102,7 +102,8 @@ ready — released back where they belong.
   test types in exact milli-units; `lab range-set` / `lab range-list`
   record optional per-species reference ranges; `lab record` /
   `lab list` keep append-only results with a derived low/normal/high
-  flag (unknown where no range is recorded).
+  flag (unknown where no range is recorded); `lab abnormal` lists
+  low/high results awaiting `lab review` vet sign-off.
 - **Operations** — structured text/JSON logging on stderr, a `doctor`
   health check (integrity, foreign keys, permissions, schema,
   overdue tasks, expiring qualifications and stock), audit-trail

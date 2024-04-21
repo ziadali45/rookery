@@ -84,3 +84,32 @@ def test_lab_record_and_list(db: str, capsys: pytest.CaptureFixture[str]) -> Non
     assert "(unknown)" in capsys.readouterr().out
     assert run_cli_json(db, "lab", "list", "kite-001") == 0
     assert json_rows(capsys)[0]["value_milli"] == 12000
+
+
+def test_lab_abnormal_and_review(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    seed_lab_patient(db)
+    assert (
+        run_cli(
+            db,
+            "lab",
+            "range-set",
+            "--actor",
+            "ada",
+            "--test-type",
+            "glucose",
+            "--species",
+            "red-kite",
+            "--low-milli",
+            "8000",
+            "--high-milli",
+            "16000",
+        )
+        == 0
+    )
+    assert record_glucose_cli(db, 20000) == 0
+    capsys.readouterr()
+    assert run_cli_json(db, "lab", "abnormal") == 0
+    assert json_rows(capsys)[0]["flag"] == "high"
+    assert run_cli(db, "lab", "review", "1", "--actor", "ada", "--reviewer", "vera-vet") == 0
+    assert "reviewed by vera-vet" in capsys.readouterr().out
+    assert run_cli(db, "lab", "abnormal") == 1
