@@ -44,4 +44,35 @@ CLINICAL_DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON lab_results (reviewed_by_id, sampled_at, id);
         """,
     ),
+    (
+        32,
+        """
+        CREATE TABLE prevention_rules (
+            id INTEGER PRIMARY KEY,
+            species_id INTEGER NOT NULL REFERENCES species (id),
+            kind TEXT NOT NULL CHECK (kind IN ('vaccination', 'deworming')),
+            product_name TEXT NOT NULL,
+            interval_days INTEGER NOT NULL CHECK (interval_days > 0),
+            grace_days INTEGER NOT NULL DEFAULT 0 CHECK (grace_days >= 0),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            UNIQUE (species_id, kind, product_name)
+        );
+        CREATE TABLE prevention_administrations (
+            id INTEGER PRIMARY KEY,
+            patient_id INTEGER NOT NULL REFERENCES patients (id),
+            rule_id INTEGER REFERENCES prevention_rules (id),
+            kind TEXT NOT NULL CHECK (kind IN ('vaccination', 'deworming')),
+            product_name TEXT NOT NULL,
+            administered_on TEXT NOT NULL,
+            administered_by_id INTEGER NOT NULL REFERENCES people (id),
+            stock_item_slug TEXT NOT NULL DEFAULT '',
+            quantity_milli INTEGER NOT NULL DEFAULT 0 CHECK (quantity_milli >= 0),
+            note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX prevention_admin_patient_idx
+            ON prevention_administrations (patient_id, kind, administered_on, id);
+        """,
+    ),
 )

@@ -83,6 +83,8 @@ TABLES = (
     "lab_test_types",
     "lab_reference_ranges",
     "lab_results",
+    "prevention_rules",
+    "prevention_administrations",
 )
 
 _IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9_]*$")
