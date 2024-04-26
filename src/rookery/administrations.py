@@ -12,10 +12,10 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 from rookery.errors import InvalidInputError, NotFoundError
-from rookery.patient_refs import require_open_patient
+from rookery.patient_refs import require_open_patient, require_patient_id
 from rookery.people import require_active_person
 from rookery.prevention_rules import PREVENTION_KINDS
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.stock_movements import issue_stock
 from rookery.store import Store, insert_row
 from rookery.validation import (
@@ -137,3 +137,14 @@ def administer_prevention(
         f"{_SELECT} WHERE prevention_administrations.id = ?", (dose_id,)
     ).fetchone()
     return row_record(Administration, row)
+
+
+def list_administrations(store: Store, patient_code: str) -> list[Administration]:
+    require_patient_id(store, patient_code)
+    return list_records(
+        store.connection,
+        Administration,
+        f"{_SELECT} WHERE patients.code = ?"
+        " ORDER BY prevention_administrations.administered_on, prevention_administrations.id",
+        (patient_code,),
+    )
