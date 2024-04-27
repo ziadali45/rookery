@@ -150,7 +150,7 @@ def _dispatch(args: argparse.Namespace) -> int:
             return cli_incidents.run(store, args)
         if args.command == "report":
             return cli_reports.run(store, args)
-        if args.command == "lab":
+        if args.command in ("lab", "prevention"):
             return cli_clinical.run(store, args)
         if args.command == "audit":
             return cli_operations.run_audit(store, args)
