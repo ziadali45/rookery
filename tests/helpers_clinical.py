@@ -12,6 +12,13 @@ from rookery.store import Store
 ADMITTED = datetime(2026, 12, 20, 9, 0, tzinfo=timezone.utc)
 
 
+def invoke(
+    function: object, store: Store, defaults: dict[str, object], overrides: dict[str, object]
+) -> object:
+    """Call a domain function with test defaults plus stated overrides."""
+    return function(store, **{**defaults, **overrides})  # type: ignore[operator]
+
+
 def clinical_store(admitted_at: datetime = ADMITTED) -> Store:
     """In-memory store with red kite, patient kite-001, vet vera-vet."""
     store = Store.in_memory()

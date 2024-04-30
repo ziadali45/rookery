@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from helpers import ADMITTED, clinical_store, seed_glucose
+from helpers import ADMITTED, clinical_store, invoke, seed_glucose
 from rookery.errors import InvalidInputError, NotFoundError
 from rookery.lab_results import (
     list_abnormal_lab_results,
@@ -23,7 +23,7 @@ def store() -> Store:
 
 
 def record(store: Store, value_milli: int, **overrides: object) -> object:
-    kwargs: dict[str, object] = {
+    defaults = {
         "actor": "ada",
         "patient_code": "kite-001",
         "test_type_slug": "glucose",
@@ -32,8 +32,7 @@ def record(store: Store, value_milli: int, **overrides: object) -> object:
         "recorded_by_slug": "vera-vet",
         "now": SAMPLED + timedelta(days=1),
     }
-    kwargs.update(overrides)
-    return record_lab_result(store, **kwargs)  # type: ignore[arg-type]
+    return invoke(record_lab_result, store, defaults, overrides)
 
 
 @pytest.mark.parametrize(
