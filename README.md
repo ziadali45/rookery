@@ -107,7 +107,8 @@ ready — released back where they belong.
 - **Prevention** — `prevention rule-add` / `prevention rule-list`
   schedule vaccination and deworming intervals per species;
   `prevention administer` records a dose (optionally drawing stock)
-  and `prevention list` shows a patient's dose history.
+  and `prevention list` shows a patient's dose history;
+  `prevention due` derives due and overdue doses from that history.
 - **Operations** — structured text/JSON logging on stderr, a `doctor`
   health check (integrity, foreign keys, permissions, schema,
   overdue tasks, expiring qualifications and stock), audit-trail

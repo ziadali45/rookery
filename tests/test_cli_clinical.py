@@ -161,3 +161,27 @@ def test_prevention_administer_and_list(db: str, capsys: pytest.CaptureFixture[s
     assert "dose 1" in capsys.readouterr().out
     assert run_cli_json(db, "prevention", "list", "kite-001") == 0
     assert json_rows(capsys)[0]["kind"] == "deworming"
+
+
+def test_prevention_due_command(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    seed_lab_patient(db)
+    args = (
+        "prevention",
+        "rule-add",
+        "--actor",
+        "ada",
+        "--species",
+        "red-kite",
+        "--kind",
+        "deworming",
+        "--product",
+        "Fenbendazole",
+        "--interval-days",
+        "30",
+    )
+    assert run_cli(db, *args) == 0
+    capsys.readouterr()
+    assert run_cli(db, "prevention", "due", "--as-of", "2027-01-10") == 1
+    capsys.readouterr()
+    assert run_cli_json(db, "prevention", "due", "--as-of", "2027-02-01") == 0
+    assert json_rows(capsys)[0]["status"] == "overdue"
