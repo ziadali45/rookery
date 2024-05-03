@@ -75,4 +75,21 @@ CLINICAL_DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON prevention_administrations (patient_id, kind, administered_on, id);
         """,
     ),
+    (
+        33,
+        """
+        CREATE TABLE behaviour_observations (
+            id INTEGER PRIMARY KEY,
+            patient_id INTEGER NOT NULL REFERENCES patients (id),
+            observer_id INTEGER NOT NULL REFERENCES people (id),
+            observed_at TEXT NOT NULL,
+            duration_minutes INTEGER NOT NULL CHECK (duration_minutes > 0),
+            code TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX behaviour_patient_idx
+            ON behaviour_observations (patient_id, observed_at, id);
+        """,
+    ),
 )
