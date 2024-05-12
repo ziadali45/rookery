@@ -13,14 +13,17 @@ from datetime import datetime
 
 from rookery.errors import InvalidInputError
 from rookery.lab_types import require_lab_test_type_id
-from rookery.patient_refs import require_open_patient, require_patient_id
+from rookery.patient_refs import (
+    require_not_before_admission,
+    require_open_patient,
+    require_patient_id,
+)
 from rookery.people import require_active_person
 from rookery.records import DictRecord, fetch_record, list_records
 from rookery.store import Store, insert_row
 from rookery.validation import (
     current_moment,
     format_timestamp,
-    parse_timestamp,
     require_actor,
     require_not_future_timestamp,
 )
@@ -90,9 +93,7 @@ def record_lab_result(
     sampled_stamp = require_not_future_timestamp(sampled_at, moment, field="sampled_at")
     with store.transaction() as conn:
         patient = require_open_patient(conn, patient_code)
-        admitted = parse_timestamp(str(patient["admitted_at"]), field="admitted_at")
-        if sampled_at < admitted:
-            raise InvalidInputError(f"sampled_at {sampled_stamp} is before admission")
+        require_not_before_admission(patient, sampled_at, field="sampled_at")
         type_id = require_lab_test_type_id(conn, test_type_slug)
         recorder = require_active_person(
             conn, recorded_by_slug, roles=RECORDER_ROLES, label="recorder"

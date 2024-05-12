@@ -11,15 +11,17 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from rookery.errors import InvalidInputError
-from rookery.patient_refs import require_open_patient, require_patient_id
+from rookery.patient_refs import (
+    require_not_before_admission,
+    require_open_patient,
+    require_patient_id,
+)
 from rookery.people import require_active_person
 from rookery.records import DictRecord, list_records, row_record
 from rookery.store import Store, insert_row
 from rookery.validation import (
     current_moment,
     format_timestamp,
-    parse_timestamp,
     require_actor,
     require_choice,
     require_not_future_timestamp,
@@ -84,9 +86,7 @@ def record_observation(
     observed_stamp = require_not_future_timestamp(observed_at, moment, field="observed_at")
     with store.transaction() as conn:
         patient = require_open_patient(conn, patient_code)
-        admitted = parse_timestamp(str(patient["admitted_at"]), field="admitted_at")
-        if observed_at < admitted:
-            raise InvalidInputError(f"observed_at {observed_stamp} is before admission")
+        require_not_before_admission(patient, observed_at, field="observed_at")
         observer = require_active_person(
             conn, observer_slug, roles=OBSERVER_ROLES, label="observer"
         )
