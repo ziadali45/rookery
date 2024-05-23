@@ -6,7 +6,7 @@ import argparse
 from collections.abc import Sequence
 
 from rookery.administrations import administer_prevention, list_administrations
-from rookery.behaviour import ETHOGRAM, list_observations, record_observation
+from rookery.behaviour import ETHOGRAM, list_observations, record_observation, welfare_summary
 from rookery.cli_common import SubParsers, add_command, add_group
 from rookery.lab_ranges import list_reference_ranges, set_reference_range
 from rookery.lab_results import (
@@ -22,7 +22,7 @@ from rookery.prevention_rules import (
     create_prevention_rule,
     list_prevention_rules,
 )
-from rookery.render import Record, emit_record, emit_records
+from rookery.render import Record, emit_record, emit_records, emit_rows
 from rookery.store import Store
 from rookery.validation import parse_date, parse_timestamp
 
@@ -45,6 +45,9 @@ def register(commands: SubParsers) -> None:
     observe.add_argument("--note", default="")
     listing = add_command(behaviour, "list", "list a patient's observations")
     listing.add_argument("patient")
+    welfare = add_command(behaviour, "welfare", "derived welfare summary")
+    welfare.add_argument("patient")
+    add_command(behaviour, "codes", "list ethogram codes and welfare points")
     prevention = add_group(commands, "prevention", "vaccination and deworming schedules")
     rule_add = add_command(prevention, "rule-add", "add a prevention rule", actor=True)
     rule_add.add_argument("--species", required=True)
@@ -108,6 +111,18 @@ def run(store: Store, args: argparse.Namespace) -> int:
 
 
 def _run_behaviour(store: Store, args: argparse.Namespace) -> int:
+    if args.behaviour_command == "codes":
+        rows = [{"code": code, "welfare_points": points} for code, points in ETHOGRAM.items()]
+        emit_rows(rows, as_json=args.json, columns=["code", "welfare_points"], empty_text="")
+        return 0
+    if args.behaviour_command == "welfare":
+        summary = welfare_summary(store, args.patient)
+        return emit_record(
+            summary,
+            as_json=args.json,
+            text=f"welfare {summary.band} (score {summary.score_milli} milli-points"
+            f" over {summary.total_minutes} minutes)",
+        )
     if args.behaviour_command == "record":
         item = record_observation(
             store,

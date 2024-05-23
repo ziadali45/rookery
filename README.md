@@ -110,7 +110,8 @@ ready — released back where they belong.
   and `prevention list` shows a patient's dose history;
   `prevention due` derives due and overdue doses from that history.
 - **Behaviour** — `behaviour record` / `behaviour list` log ethogram
-  observations with welfare points per code.
+  observations with welfare points per code (`behaviour codes`);
+  `behaviour welfare` derives a duration-weighted welfare band.
 - **Operations** — structured text/JSON logging on stderr, a `doctor`
   health check (integrity, foreign keys, permissions, schema,
   overdue tasks, expiring qualifications and stock), audit-trail

@@ -210,3 +210,7 @@ def test_behaviour_record_and_list(db: str, capsys: pytest.CaptureFixture[str]) 
     assert "feeding (+3)" in capsys.readouterr().out
     assert run_cli_json(db, "behaviour", "list", "kite-001") == 0
     assert json_rows(capsys)[0]["welfare_points"] == 3
+    assert run_cli(db, "behaviour", "welfare", "kite-001") == 0
+    assert "welfare good" in capsys.readouterr().out
+    assert run_cli_json(db, "behaviour", "codes") == 0
+    assert {row["code"] for row in json_rows(capsys)} >= {"feeding", "pacing"}
