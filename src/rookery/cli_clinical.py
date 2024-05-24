@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import argparse
-from collections.abc import Sequence
 
 from rookery.administrations import administer_prevention, list_administrations
 from rookery.behaviour import ETHOGRAM, list_observations, record_observation, welfare_summary
 from rookery.cli_common import SubParsers, add_command, add_group
+from rookery.cli_common import emit_list as _emit_list
 from rookery.lab_ranges import list_reference_ranges, set_reference_range
 from rookery.lab_results import (
     list_abnormal_lab_results,
@@ -22,15 +22,9 @@ from rookery.prevention_rules import (
     create_prevention_rule,
     list_prevention_rules,
 )
-from rookery.render import Record, emit_record, emit_records, emit_rows
+from rookery.render import emit_record, emit_rows
 from rookery.store import Store
 from rookery.validation import parse_date, parse_timestamp
-
-
-def _emit_list(
-    records: Sequence[Record], args: argparse.Namespace, columns: list[str], empty: str
-) -> int:
-    return emit_records(records, as_json=args.json, columns=columns, empty_text=empty)
 
 
 def register(commands: SubParsers) -> None:

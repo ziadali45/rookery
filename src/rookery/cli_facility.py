@@ -13,6 +13,7 @@ from rookery.cli_common import (
     add_notes,
     add_on_date,
     add_status_filter,
+    emit_list,
     parse_optional_date,
 )
 from rookery.errors import InvalidInputError
@@ -33,7 +34,7 @@ from rookery.maintenance import (
     transition_work_order,
 )
 from rookery.maintenance_reports import maintenance_summary, overdue_work_orders
-from rookery.render import emit_record, emit_records
+from rookery.render import emit_record
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -143,18 +144,14 @@ def run(store: Store, args: argparse.Namespace) -> int:
         )
         return emit_record(record, as_json=args.json, text=f"work order {record.code} open")
     if verb == "list":
-        return emit_records(
-            list_work_orders(
-                store,
-                enclosure_slug=args.enclosure,
-                status=args.status,
-                priority=args.priority,
-                assignee_slug=args.assignee,
-            ),
-            as_json=args.json,
-            columns=_COLUMNS,
-            empty_text="no work orders",
+        orders = list_work_orders(
+            store,
+            enclosure_slug=args.enclosure,
+            status=args.status,
+            priority=args.priority,
+            assignee_slug=args.assignee,
         )
+        return emit_list(orders, args, _COLUMNS, "no work orders")
     if verb == "move":
         record = transition_work_order(
             store, actor=args.actor, code=args.code, new_status=args.to, reason=args.reason
@@ -171,17 +168,14 @@ def run(store: Store, args: argparse.Namespace) -> int:
         record = link_work_order_cost(store, actor=args.actor, code=args.code, cost_id=args.cost)
         return emit_record(record, as_json=args.json, text=f"work order {record.code} cost linked")
     if verb == "overdue":
-        return emit_records(
-            overdue_work_orders(store, on=_on(args)),
-            as_json=args.json,
-            columns=_COLUMNS,
-            empty_text="no overdue work orders",
+        return emit_list(
+            overdue_work_orders(store, on=_on(args)), args, _COLUMNS, "no overdue work orders"
         )
     if verb == "summary":
-        return emit_records(
+        return emit_list(
             maintenance_summary(store, on=_on(args)),
-            as_json=args.json,
-            columns=[
+            args,
+            [
                 "enclosure_slug",
                 "open_orders",
                 "open_critical",
@@ -190,7 +184,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
                 "linked_cost_cents",
                 "oldest_open_due_on",
             ],
-            empty_text="no maintenance recorded",
+            "no maintenance recorded",
         )
     record = get_work_order(store, args.code)
     return emit_record(record, as_json=args.json, text=f"work order {record.code}: {record.status}")
@@ -211,17 +205,15 @@ def _run_inspect(store: Store, args: argparse.Namespace) -> int:
         text = f"inspection {record.code}: {record.result}"
         return emit_record(record, as_json=args.json, text=text)
     if args.inspect_command == "list":
-        return emit_records(
-            list_inspections(store, enclosure_slug=args.enclosure, result=args.result),
-            as_json=args.json,
-            columns=["code", "enclosure_slug", "inspector_slug", "inspected_on", "result"],
-            empty_text="no inspections",
+        rows = list_inspections(store, enclosure_slug=args.enclosure, result=args.result)
+        return emit_list(
+            rows,
+            args,
+            ["code", "enclosure_slug", "inspector_slug", "inspected_on", "result"],
+            "no inspections",
         )
-    return emit_records(
-        inspection_items(store, args.code),
-        as_json=args.json,
-        columns=["item", "result", "note"],
-        empty_text="no checklist items",
+    return emit_list(
+        inspection_items(store, args.code), args, ["item", "result", "note"], "no checklist items"
     )
 
 
@@ -240,15 +232,16 @@ def _run_clean(store: Store, args: argparse.Namespace) -> int:
         text = f"cleaned {record.enclosure_slug}: {record.kind} on {record.cleaned_on}"
         return emit_record(record, as_json=args.json, text=text)
     if args.clean_command == "list":
-        return emit_records(
-            list_cleaning(store, enclosure_slug=args.enclosure, kind=args.kind),
-            as_json=args.json,
-            columns=["enclosure_slug", "cleaned_by_slug", "cleaned_on", "kind", "disinfectant"],
-            empty_text="no cleaning records",
+        rows = list_cleaning(store, enclosure_slug=args.enclosure, kind=args.kind)
+        return emit_list(
+            rows,
+            args,
+            ["enclosure_slug", "cleaned_by_slug", "cleaned_on", "kind", "disinfectant"],
+            "no cleaning records",
         )
-    return emit_records(
+    return emit_list(
         cleaning_due(store, on=_on(args), interval_days=args.interval_days),
-        as_json=args.json,
-        columns=["enclosure_slug", "status", "last_cleaned_on", "days_since"],
-        empty_text="no enclosures due for cleaning",
+        args,
+        ["enclosure_slug", "status", "last_cleaned_on", "days_since"],
+        "no enclosures due for cleaning",
     )
