@@ -1,6 +1,7 @@
 import pytest
 
 from helpers import (
+    add_exam_cli,
     add_person_cli,
     add_species_cli,
     admit_patient_cli,
@@ -214,3 +215,14 @@ def test_behaviour_record_and_list(db: str, capsys: pytest.CaptureFixture[str]) 
     assert "welfare good" in capsys.readouterr().out
     assert run_cli_json(db, "behaviour", "codes") == 0
     assert {row["code"] for row in json_rows(capsys)} >= {"feeding", "pacing"}
+
+
+def test_timeline_command(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    seed_lab_patient(db)
+    capsys.readouterr()
+    assert run_cli(db, "timeline", "show", "kite-001") == 1
+    capsys.readouterr()
+    assert add_exam_cli(db) == 0
+    capsys.readouterr()
+    assert run_cli_json(db, "timeline", "show", "kite-001", "--kind", "examination") == 0
+    assert json_rows(capsys)[0]["summary"] == "fair"

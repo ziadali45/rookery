@@ -24,11 +24,18 @@ from rookery.prevention_rules import (
 )
 from rookery.render import emit_record, emit_rows
 from rookery.store import Store
+from rookery.timeline import TIMELINE_KINDS, patient_timeline
 from rookery.validation import parse_date, parse_timestamp
 
 
 def register(commands: SubParsers) -> None:
     _register_lab(commands)
+    timeline = add_group(commands, "timeline", "unified patient timeline")
+    show = add_command(timeline, "show", "show a patient's timeline")
+    show.add_argument("patient")
+    show.add_argument("--kind", choices=TIMELINE_KINDS, default=None)
+    show.add_argument("--limit", type=int, default=50)
+    show.add_argument("--offset", type=int, default=0)
     behaviour = add_group(commands, "behaviour", "behaviour observations and welfare")
     observe = add_command(behaviour, "record", "record an observation", actor=True)
     observe.add_argument("--patient", required=True)
@@ -101,6 +108,11 @@ def run(store: Store, args: argparse.Namespace) -> int:
         return _run_prevention(store, args)
     if args.command == "behaviour":
         return _run_behaviour(store, args)
+    if args.command == "timeline":
+        entries = patient_timeline(
+            store, args.patient, kind=args.kind, limit=args.limit, offset=args.offset
+        )
+        return _emit_list(entries, args, ["occurred_at", "kind", "summary"], "no timeline entries")
     return _run_lab(store, args)
 
 
