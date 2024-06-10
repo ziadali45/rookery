@@ -177,6 +177,29 @@ python -m rookery --db centre.db exam add --actor ada --patient kite-001 \
     --examiner vera-vet --examined-at 2026-12-21T11:00:00+00:00 \
     --findings "Wing droop, alert, eating" --prognosis fair \
     --body-condition 4 --temperature-milli-c 40500
+python -m rookery --db centre.db lab type-add --actor ada \
+    --name Glucose --unit mmol/L
+python -m rookery --db centre.db lab range-set --actor ada \
+    --test-type glucose --species red-kite \
+    --low-milli 8000 --high-milli 16000
+python -m rookery --db centre.db lab record --actor ada \
+    --patient kite-001 --test-type glucose --value-milli 20000 \
+    --sampled-at 2026-12-21T12:00:00+00:00 --recorded-by vera-vet
+python -m rookery --db centre.db lab abnormal
+python -m rookery --db centre.db lab review 1 --actor ada --reviewer vera-vet
+python -m rookery --db centre.db prevention rule-add --actor ada \
+    --species red-kite --kind deworming --product Fenbendazole \
+    --interval-days 90 --grace-days 7
+python -m rookery --db centre.db prevention administer --actor ada \
+    --patient kite-001 --kind deworming --product Fenbendazole \
+    --on 2026-12-21 --by vera-vet --rule-id 1
+python -m rookery --db centre.db prevention due --as-of 2027-04-01
+python -m rookery --db centre.db behaviour record --actor ada \
+    --patient kite-001 --observer vera-vet \
+    --observed-at 2026-12-21T13:00:00+00:00 \
+    --duration-minutes 30 --code feeding
+python -m rookery --db centre.db behaviour welfare kite-001
+python -m rookery --db centre.db timeline show kite-001
 python -m rookery --db centre.db care-plan create --actor ada \
     --patient kite-001 --created-by vera-vet \
     --starts-on 2026-12-21 --ends-on 2026-12-28 \
