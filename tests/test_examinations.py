@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from helpers import make_patient, make_person, make_species
+from helpers import ADMITTED, clinical_store, make_person
 from rookery.errors import (
     InvalidInputError,
     NotFoundError,
@@ -14,17 +14,12 @@ from rookery.patients import transition_patient
 from rookery.people import change_person_status
 from rookery.store import Store
 
-ADMITTED = datetime(2026, 12, 20, 9, 0, tzinfo=timezone.utc)
 EXAMINED = datetime(2026, 12, 21, 10, 30, tzinfo=timezone.utc)
 
 
 @pytest.fixture()
 def store() -> Store:
-    opened = Store.in_memory()
-    make_species(opened)
-    make_patient(opened, admitted_at=ADMITTED)
-    make_person(opened)
-    return opened
+    return clinical_store()
 
 
 def examine(store: Store, **overrides: object) -> object:

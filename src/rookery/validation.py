@@ -122,6 +122,13 @@ def require_positive_int(value: int, *, field: str) -> int:
     return value
 
 
+def require_range(value: int, *, field: str, low: int, high: int) -> int:
+    """Inclusive integer range; out-of-range values refused, not clamped."""
+    if not low <= value <= high:
+        raise InvalidInputError(f"{field} must be between {low} and {high}: {value}")
+    return value
+
+
 def require_non_negative_int(value: int, *, field: str) -> int:
     if value < 0:
         raise InvalidInputError(f"{field} must not be negative: {value}")
