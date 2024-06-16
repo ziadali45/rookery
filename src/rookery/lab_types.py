@@ -42,7 +42,7 @@ def create_lab_test_type(
             "lab_test_types",
             {"slug": slug, "name": name, "unit": unit, "created_at": stamp, "updated_at": stamp},
         )
-        store.audit(actor=actor, action="create", entity="lab_test_type", entity_id=slug, now=now)
+        store.audit(actor, "create", "lab_test_type", slug, "", now)
     return get_lab_test_type(store, slug)
 
 

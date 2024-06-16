@@ -103,14 +103,7 @@ def record_observation(
                 "created_at": format_timestamp(moment),
             },
         )
-        store.audit(
-            actor=actor,
-            action="observe",
-            entity="patient",
-            entity_id=patient_code,
-            detail=code,
-            now=now,
-        )
+        store.audit(actor, "observe", "patient", patient_code, code, now)
     row = store.connection.execute(
         f"{_SELECT} WHERE behaviour_observations.id = ?", (observation_id,)
     ).fetchone()

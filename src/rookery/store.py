@@ -266,7 +266,6 @@ class Store:
 
     def audit(
         self,
-        *,
         actor: str,
         action: str,
         entity: str,
