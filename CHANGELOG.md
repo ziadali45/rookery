@@ -5,6 +5,13 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-28
+
+### Changed
+
+- Shared CLI list rendering in the finance and stock command areas,
+  removing repeated emit blocks.
+
 ## [0.13.0] - 2026-12-28
 
 ### Added
