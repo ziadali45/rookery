@@ -98,12 +98,7 @@ def record_weight(
         )
         record_id = int(cursor.lastrowid or 0)
         store.audit(
-            actor=actor,
-            action="weigh",
-            entity="patient",
-            entity_id=patient_code,
-            detail=f"{weight_g}g at {recorded_stamp}",
-            now=now,
+            actor, "weigh", "patient", patient_code, f"{weight_g}g at {recorded_stamp}", now
         )
     row = store.connection.execute(
         "SELECT weight_records.*, patients.code AS patient_code FROM weight_records"

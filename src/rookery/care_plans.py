@@ -97,14 +97,8 @@ def create_care_plan(
                     "route": item.route,
                 },
             )
-        store.audit(
-            actor=actor,
-            action="care-plan:create",
-            entity="patient",
-            entity_id=patient_code,
-            detail=f"plan={plan_id} by {created_by_slug}",
-            now=now,
-        )
+        detail = f"plan={plan_id} by {created_by_slug}"
+        store.audit(actor, "care-plan:create", "patient", patient_code, detail, now)
     return get_care_plan(store, plan_id)
 
 
@@ -162,11 +156,6 @@ def transition_care_plan(
         if superseded:
             detail += f"; superseded {','.join(str(item) for item in superseded)}"
         store.audit(
-            actor=actor,
-            action=f"care-plan:{new_status}",
-            entity="patient",
-            entity_id=str(row["patient_code"]),
-            detail=detail,
-            now=now,
+            actor, f"care-plan:{new_status}", "patient", str(row["patient_code"]), detail, now
         )
     return get_care_plan(store, plan_id)
