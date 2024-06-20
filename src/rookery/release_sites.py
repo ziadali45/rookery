@@ -86,7 +86,7 @@ def create_release_site(
                 "updated_at": stamp,
             },
         )
-        store.audit(actor=actor, action="create", entity="release_site", entity_id=slug, now=now)
+        store.audit(actor, "create", "release_site", slug, "", now)
     return get_release_site(store, slug)
 
 
@@ -124,5 +124,5 @@ def retire_release_site(
             "UPDATE release_sites SET status = 'retired', updated_at = ? WHERE slug = ?",
             (stamp, slug),
         )
-        store.audit(actor=actor, action="retire", entity="release_site", entity_id=slug, now=now)
+        store.audit(actor, "retire", "release_site", slug, "", now)
     return get_release_site(store, slug)
