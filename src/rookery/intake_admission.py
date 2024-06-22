@@ -70,14 +70,7 @@ def admit_from_intake(
             " closed_at = ?, updated_at = ? WHERE code = ?",
             (patient_code, stamp, stamp, code),
         )
-        store.audit(
-            actor=actor,
-            action="admit-from-intake",
-            entity="intake",
-            entity_id=code,
-            detail=f"patient={patient_code}",
-            now=now,
-        )
+        store.audit(actor, "admit-from-intake", "intake", code, f"patient={patient_code}", now)
     return patient
 
 

@@ -39,12 +39,5 @@ def close_intake_report(
             " closed_at = ?, updated_at = ? WHERE code = ?",
             (outcome, stamp, stamp, code),
         )
-        store.audit(
-            actor=actor,
-            action=f"outcome:{outcome}",
-            entity="intake",
-            entity_id=code,
-            detail=reason.strip(),
-            now=now,
-        )
+        store.audit(actor, f"outcome:{outcome}", "intake", code, reason.strip(), now)
     return get_intake_report(store, code)
