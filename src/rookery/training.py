@@ -76,7 +76,7 @@ def create_course(
                 "updated_at": moment,
             },
         )
-        store.audit(actor=actor, action="create", entity="course", entity_id=slug, now=now)
+        store.audit(actor, "create", "course", slug, "", now)
     return get_course(store, slug)
 
 
@@ -166,14 +166,8 @@ def schedule_session(
                 "updated_at": moment,
             },
         )
-        store.audit(
-            actor=actor,
-            action="schedule",
-            entity="course-session",
-            entity_id=code,
-            detail=f"{course_slug} trainer={trainer_slug}",
-            now=now,
-        )
+        detail = f"{course_slug} trainer={trainer_slug}"
+        store.audit(actor, "schedule", "course-session", code, detail, now)
     return get_session(store, code)
 
 
