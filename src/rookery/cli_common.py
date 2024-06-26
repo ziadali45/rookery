@@ -33,6 +33,23 @@ def add_command(
     return parser
 
 
+def add_required(parser: argparse.ArgumentParser, *flags: str) -> None:
+    """Required text flags sharing one declaration shape."""
+    for flag in flags:
+        parser.add_argument(flag, required=True)
+
+
+def add_required_ints(parser: argparse.ArgumentParser, *flags: str) -> None:
+    for flag in flags:
+        parser.add_argument(flag, required=True, type=int)
+
+
+def add_optional(parser: argparse.ArgumentParser, *flags: str) -> None:
+    """Optional text filters; absence stays None, never a default value."""
+    for flag in flags:
+        parser.add_argument(flag, default=None)
+
+
 def add_actor(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--actor", required=True, help="name recorded in the audit trail")
 
