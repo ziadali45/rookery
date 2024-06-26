@@ -96,7 +96,7 @@ def create_species(
                 "created_at": moment,
             },
         )
-        store.audit(actor=actor, action="create", entity="species", entity_id=slug, now=now)
+        store.audit(actor, "create", "species", slug, "", now)
     return get_species(store, slug, include_archived=True)
 
 
@@ -132,5 +132,5 @@ def archive_species(store: Store, *, actor: str, slug: str, now: datetime | None
         if row["archived_at"] is not None:
             raise ConflictError(f"species is already archived: {slug}")
         conn.execute("UPDATE species SET archived_at = ? WHERE slug = ?", (moment, slug))
-        store.audit(actor=actor, action="archive", entity="species", entity_id=slug, now=now)
+        store.audit(actor, "archive", "species", slug, "", now)
     return get_species(store, slug, include_archived=True)

@@ -97,7 +97,7 @@ def create_enclosure(
                 "updated_at": moment,
             },
         )
-        store.audit(actor=actor, action="create", entity="enclosure", entity_id=slug, now=now)
+        store.audit(actor, "create", "enclosure", slug, "", now)
     return get_enclosure(store, slug)
 
 
@@ -177,11 +177,6 @@ def change_enclosure_status(
             (new_status, moment, slug),
         )
         store.audit(
-            actor=actor,
-            action=f"status:{new_status}",
-            entity="enclosure",
-            entity_id=slug,
-            detail=f"{current} -> {new_status}",
-            now=now,
+            actor, f"status:{new_status}", "enclosure", slug, f"{current} -> {new_status}", now
         )
     return get_enclosure(store, slug)

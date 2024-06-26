@@ -184,9 +184,7 @@ def _assign(
             (enclosure_id, stamp, code),
         )
         detail = enclosure_slug if current_slug is None else f"{current_slug} -> {enclosure_slug}"
-        store.audit(
-            actor=actor, action=action, entity="patient", entity_id=code, detail=detail, now=now
-        )
+        store.audit(actor, action, "patient", code, detail, now)
         return _state(row, enclosure_slug)
 
 
@@ -231,14 +229,7 @@ def unhouse_patient(
             "UPDATE patients SET enclosure_id = NULL, updated_at = ? WHERE code = ?",
             (stamp, code),
         )
-        store.audit(
-            actor=actor,
-            action="unhouse",
-            entity="patient",
-            entity_id=code,
-            detail=str(row["enclosure_slug"]),
-            now=now,
-        )
+        store.audit(actor, "unhouse", "patient", code, str(row["enclosure_slug"]), now)
         return _state(row, None)
 
 
@@ -274,13 +265,8 @@ def set_quarantine(
             "UPDATE patients SET quarantined = ?, updated_at = ? WHERE code = ?",
             (int(quarantined), stamp, code),
         )
-        store.audit(
-            actor=actor,
-            action="quarantine:on" if quarantined else "quarantine:off",
-            entity="patient",
-            entity_id=code,
-            now=now,
-        )
+        action = "quarantine:on" if quarantined else "quarantine:off"
+        store.audit(actor, action, "patient", code, "", now)
         slug = row["enclosure_slug"]
         return HousingState(
             patient_code=code,
