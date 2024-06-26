@@ -12,6 +12,9 @@ from rookery.cli_common import (
     add_group,
     add_notes,
     add_on_date,
+    add_optional,
+    add_required,
+    add_required_ints,
     add_status_filter,
     emit_list,
     parse_optional_date,
@@ -45,17 +48,15 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     maintenance = add_group(commands, "maintenance", "enclosure work orders")
     create = add_command(maintenance, "create", "open a work order", actor=True)
     create.add_argument("code")
-    create.add_argument("--enclosure", required=True)
-    create.add_argument("--title", required=True)
+    add_required(create, "--enclosure", "--title")
     create.add_argument("--due", required=True, help="YYYY-MM-DD")
     create.add_argument("--priority", choices=WORK_ORDER_PRIORITIES, default="normal")
-    create.add_argument("--assignee", default=None)
+    add_optional(create, "--assignee")
     create.add_argument("--description", default="")
     listing = add_command(maintenance, "list", "list work orders")
-    listing.add_argument("--enclosure", default=None)
+    add_optional(listing, "--enclosure", "--assignee")
     add_status_filter(listing, WORK_ORDER_STATUSES)
     add_choice_filter(listing, "--priority", WORK_ORDER_PRIORITIES)
-    listing.add_argument("--assignee", default=None)
     show = add_command(maintenance, "show", "show one work order")
     show.add_argument("code")
     move = add_command(maintenance, "move", "move a work order", actor=True)
@@ -64,10 +65,10 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     move.add_argument("--reason", default="")
     assign = add_command(maintenance, "assign", "assign a work order", actor=True)
     assign.add_argument("code")
-    assign.add_argument("--assignee", required=True)
+    add_required(assign, "--assignee")
     link = add_command(maintenance, "link-cost", "link a recorded cost", actor=True)
     link.add_argument("code")
-    link.add_argument("--cost", required=True, type=int)
+    add_required_ints(link, "--cost")
     overdue = add_command(maintenance, "overdue", "open work past due")
     overdue.add_argument("--on", default=None, help="YYYY-MM-DD, default today")
     summary = add_command(maintenance, "summary", "per-enclosure maintenance load")
@@ -76,8 +77,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     inspect = add_group(commands, "inspect", "enclosure inspections")
     record = add_command(inspect, "record", "record an inspection", actor=True)
     record.add_argument("code")
-    record.add_argument("--enclosure", required=True)
-    record.add_argument("--inspector", required=True)
+    add_required(record, "--enclosure", "--inspector")
     add_on_date(record, help_text="inspection date YYYY-MM-DD")
     record.add_argument(
         "--item",
@@ -88,21 +88,21 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     )
     record.add_argument("--findings", default="")
     inspect_list = add_command(inspect, "list", "list inspections")
-    inspect_list.add_argument("--enclosure", default=None)
+    add_optional(inspect_list, "--enclosure")
     add_choice_filter(inspect_list, "--result", ("pass", "fail"))
     items = add_command(inspect, "items", "show checklist items")
     items.add_argument("code")
 
     clean = add_group(commands, "clean", "enclosure cleaning")
     clean_record = add_command(clean, "record", "record cleaning", actor=True)
-    clean_record.add_argument("--enclosure", required=True)
+    add_required(clean_record, "--enclosure")
     clean_record.add_argument("--by", required=True, dest="cleaned_by")
     add_on_date(clean_record, help_text="cleaning date YYYY-MM-DD")
     clean_record.add_argument("--kind", required=True, choices=CLEANING_KINDS)
     clean_record.add_argument("--disinfectant", default="")
     add_notes(clean_record)
     clean_list = add_command(clean, "list", "list cleaning records")
-    clean_list.add_argument("--enclosure", default=None)
+    add_optional(clean_list, "--enclosure")
     add_choice_filter(clean_list, "--kind", CLEANING_KINDS)
     due = add_command(clean, "due", "enclosures due for cleaning")
     due.add_argument("--on", default=None, help="YYYY-MM-DD, default today")
