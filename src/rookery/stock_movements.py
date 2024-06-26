@@ -146,14 +146,8 @@ def issue_stock(
                 )
             )
             remaining -= take
-        store.audit(
-            actor=actor,
-            action="issue",
-            entity="stock_item",
-            entity_id=item_slug,
-            detail=f"{quantity_milli} milli-units FEFO across {len(allocations)} lot(s)",
-            now=now,
-        )
+        detail = f"{quantity_milli} milli-units FEFO across {len(allocations)} lot(s)"
+        store.audit(actor, "issue", "stock_item", item_slug, detail, now)
     return IssueResult(
         item_slug=item_slug,
         quantity_milli=quantity_milli,
@@ -195,13 +189,9 @@ def _adjust_batch(
             occurred_on=occurred_on,
             stamp=stamp,
         )
+        entity_id = f"{batch['item_slug']}:{batch['lot_code']}"
         store.audit(
-            actor=actor,
-            action=kind,
-            entity="stock_batch",
-            entity_id=f"{batch['item_slug']}:{batch['lot_code']}",
-            detail=f"{delta_milli} milli-units: {reason}",
-            now=now,
+            actor, kind, "stock_batch", entity_id, f"{delta_milli} milli-units: {reason}", now
         )
     return get_movement(store, movement_id)
 
