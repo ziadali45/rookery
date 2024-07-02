@@ -24,6 +24,7 @@ from rookery import (
     cli_finance,
     cli_incidents,
     cli_intake,
+    cli_nutrition,
     cli_operations,
     cli_patients,
     cli_people,
@@ -86,6 +87,7 @@ def build_parser() -> argparse.ArgumentParser:
     cli_incidents.register(commands)
     cli_reports.register(commands)
     cli_clinical.register(commands)
+    cli_nutrition.register(commands)
     return parser
 
 
@@ -152,6 +154,8 @@ def _dispatch(args: argparse.Namespace) -> int:
             return cli_reports.run(store, args)
         if args.command in ("lab", "prevention", "behaviour", "timeline"):
             return cli_clinical.run(store, args)
+        if args.command == "diet":
+            return cli_nutrition.run(store, args)
         if args.command == "audit":
             return cli_operations.run_audit(store, args)
         if args.command == "export":
