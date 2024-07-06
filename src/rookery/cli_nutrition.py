@@ -9,10 +9,13 @@ from rookery.cli_common import (
     add_command,
     add_group,
     add_notes,
+    add_on_date,
     add_optional,
+    add_period,
     add_required,
     add_required_ints,
     emit_list,
+    parse_period,
 )
 from rookery.diet_items import add_diet_item, list_diet_items
 from rookery.diet_plans import create_diet_plan, list_diet_plans, set_diet_plan_active
@@ -22,8 +25,12 @@ from rookery.diet_supplements import (
     add_diet_supplement,
     list_diet_supplements,
 )
+from rookery.errors import InvalidInputError
+from rookery.feeding import list_feeding, record_feeding
+from rookery.feeding_adherence import feeding_adherence
 from rookery.render import emit_record
 from rookery.store import Store
+from rookery.validation import parse_date
 
 
 def register(commands: SubParsers) -> None:
@@ -51,6 +58,18 @@ def register(commands: SubParsers) -> None:
     ration = add_command(diet, "ration", "daily ration for a patient")
     ration.add_argument("patient")
     add_required(ration, "--plan")
+    feed = add_command(diet, "feed-record", "record a feeding", actor=True)
+    add_required(feed, "--patient", "--food", "--by")
+    add_on_date(feed, help_text="feeding date YYYY-MM-DD")
+    add_required_ints(feed, "--offered-milli-g", "--eaten-milli-g")
+    add_optional(feed, "--plan")
+    add_notes(feed)
+    feed_list = add_command(diet, "feed-list", "list feeding records")
+    feed_list.add_argument("patient")
+    adherence = add_command(diet, "adherence", "eaten versus ration by day")
+    adherence.add_argument("patient")
+    add_required(adherence, "--plan")
+    add_period(adherence)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -100,6 +119,32 @@ def run(store: Store, args: argparse.Namespace) -> int:
         supplements = list_diet_supplements(store, args.plan)
         columns = ["name", "dose_milli", "unit", "frequency"]
         return emit_list(supplements, args, columns, "no diet supplements yet")
+    if verb == "feed-record":
+        record = record_feeding(
+            store,
+            actor=args.actor,
+            patient_code=args.patient,
+            fed_on=parse_date(args.on, field="on"),
+            food_name=args.food,
+            offered_milli_g=args.offered_milli_g,
+            eaten_milli_g=args.eaten_milli_g,
+            fed_by_slug=args.by,
+            plan_slug=args.plan,
+            note=args.notes,
+        )
+        text = f"{record.patient_code} ate {record.eaten_milli_g}mg of {record.food_name}"
+        return emit_record(record, as_json=args.json, text=text)
+    if verb == "feed-list":
+        records = list_feeding(store, args.patient)
+        columns = ["fed_on", "food_name", "offered_milli_g", "eaten_milli_g", "fed_by_slug"]
+        return emit_list(records, args, columns, "no feeding records yet")
+    if verb == "adherence":
+        start, end = parse_period(args)
+        if start is None or end is None:
+            raise InvalidInputError("adherence needs --from and --to")
+        report = feeding_adherence(store, args.patient, args.plan, start=start, end=end)
+        text = f"adherence {report.patient_code}: {report.overall_bp} bp, {len(report.days)} day(s)"
+        return emit_record(report, as_json=args.json, text=text)
     ration = daily_ration(store, args.patient, args.plan)
     lines = ", ".join(f"{line.food_name} {line.ration_milli_g}mg" for line in ration.lines)
     text = f"ration for {ration.patient_code} ({ration.weight_g}g): {lines or 'no items'}"
