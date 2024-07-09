@@ -58,4 +58,37 @@ COMMUNITY_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON feeding_records (patient_id, fed_on, id);
         """,
     ),
+    (
+        36,
+        """
+        CREATE TABLE enrichment_items (
+            id INTEGER PRIMARY KEY,
+            slug TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            habitat TEXT NOT NULL,
+            lifespan_days INTEGER NOT NULL CHECK (lifespan_days > 0),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE enrichment_rotations (
+            id INTEGER PRIMARY KEY,
+            enclosure_id INTEGER NOT NULL REFERENCES enclosures (id),
+            item_id INTEGER NOT NULL REFERENCES enrichment_items (id),
+            starts_on TEXT NOT NULL,
+            removed_on TEXT,
+            created_at TEXT NOT NULL,
+            CHECK (removed_on IS NULL OR removed_on >= starts_on)
+        );
+        CREATE TABLE enrichment_sessions (
+            id INTEGER PRIMARY KEY,
+            rotation_id INTEGER NOT NULL REFERENCES enrichment_rotations (id),
+            observed_on TEXT NOT NULL,
+            engagement INTEGER NOT NULL CHECK (engagement BETWEEN 1 AND 5),
+            observer_id INTEGER NOT NULL REFERENCES people (id),
+            note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        """,
+    ),
 )
