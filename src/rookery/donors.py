@@ -11,8 +11,8 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from rookery.records import DictRecord, row_record
-from rookery.store import Store, fetch_by_slug, insert_row, require_slug_free
-from rookery.validation import require_actor, require_email, require_name, slugify, stamp_now
+from rookery.store import Store, create_slug_row, fetch_by_slug
+from rookery.validation import require_actor, require_email, require_name, slugify
 
 
 @dataclass(frozen=True)
@@ -39,22 +39,10 @@ def create_donor(
     name = require_name(name)
     email = require_email(email) if email.strip() else ""
     slug = slugify(name)
-    stamp = stamp_now(now)
-    with store.transaction() as conn:
-        require_slug_free(conn, "donors", slug, label="donor")
-        insert_row(
-            conn,
-            "donors",
-            {
-                "slug": slug,
-                "name": name,
-                "email": email,
-                "notes": notes.strip(),
-                "created_at": stamp,
-                "updated_at": stamp,
-            },
-        )
-        store.audit(actor, "create", "donor", slug, "", now)
+    values = {"slug": slug, "name": name, "email": email, "notes": notes.strip()}
+    create_slug_row(
+        store, "donors", slug, label="donor", entity="donor", actor=actor, values=values, now=now
+    )
     return get_donor(store, slug)
 
 

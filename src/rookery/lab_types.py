@@ -13,8 +13,8 @@ from datetime import datetime
 
 from rookery.errors import NotFoundError
 from rookery.records import DictRecord, list_records, row_record
-from rookery.store import Store, fetch_by_slug, insert_row, require_slug_free
-from rookery.validation import require_actor, require_name, slugify, stamp_now
+from rookery.store import Store, create_slug_row, fetch_by_slug
+from rookery.validation import require_actor, require_name, slugify
 
 
 @dataclass(frozen=True)
@@ -34,15 +34,17 @@ def create_lab_test_type(
     name = require_name(name)
     unit = require_name(unit, field="unit")
     slug = slugify(name)
-    stamp = stamp_now(now)
-    with store.transaction() as conn:
-        require_slug_free(conn, "lab_test_types", slug, label="lab test type")
-        insert_row(
-            conn,
-            "lab_test_types",
-            {"slug": slug, "name": name, "unit": unit, "created_at": stamp, "updated_at": stamp},
-        )
-        store.audit(actor, "create", "lab_test_type", slug, "", now)
+    values = {"slug": slug, "name": name, "unit": unit}
+    create_slug_row(
+        store,
+        "lab_test_types",
+        slug,
+        label="lab test type",
+        entity="lab_test_type",
+        actor=actor,
+        values=values,
+        now=now,
+    )
     return get_lab_test_type(store, slug)
 
 
