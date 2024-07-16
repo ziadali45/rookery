@@ -94,6 +94,9 @@ TABLES = (
     "enrichment_items",
     "enrichment_rotations",
     "enrichment_sessions",
+    "membership_tiers",
+    "members",
+    "membership_periods",
 )
 
 _IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9_]*$")

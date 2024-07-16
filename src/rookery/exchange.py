@@ -60,7 +60,15 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "enrichment_sessions",
     ),
     "stock": ("stock_batches", "stock_movements"),
-    "finance": ("donors", "donations", "donation_reversals", "costs"),
+    "finance": (
+        "donors",
+        "donations",
+        "donation_reversals",
+        "costs",
+        "membership_tiers",
+        "members",
+        "membership_periods",
+    ),
     "facility": (
         "work_orders",
         "inspections",
