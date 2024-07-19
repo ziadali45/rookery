@@ -116,4 +116,24 @@ COMMUNITY_MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        38,
+        """
+        CREATE TABLE events (
+            id INTEGER PRIMARY KEY, slug TEXT NOT NULL UNIQUE, title TEXT NOT NULL,
+            starts_at TEXT NOT NULL, capacity INTEGER NOT NULL CHECK (capacity > 0),
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+        );
+        CREATE TABLE event_bookings (
+            id INTEGER PRIMARY KEY,
+            event_id INTEGER NOT NULL REFERENCES events (id),
+            name TEXT NOT NULL, email TEXT NOT NULL,
+            seats INTEGER NOT NULL CHECK (seats > 0),
+            status TEXT NOT NULL CHECK (status IN ('confirmed', 'waitlisted', 'cancelled')),
+            checked_in INTEGER NOT NULL DEFAULT 0 CHECK (checked_in IN (0, 1)),
+            created_at TEXT NOT NULL,
+            UNIQUE (event_id, email)
+        );
+        """,
+    ),
 )
