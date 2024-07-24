@@ -14,7 +14,7 @@ import json
 import os
 import re
 import sqlite3
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -187,18 +187,21 @@ def create_slug_row(
     values: Mapping[str, object],
     detail: str = "",
     now: datetime | None = None,
+    check: Callable[[sqlite3.Connection], Mapping[str, object]] | None = None,
 ) -> None:
     """Insert one slug-keyed record with audit, inside one transaction.
 
     The shared shape behind catalogue-style creates: slug uniqueness
     re-read inside the lock, created/updated stamps, one audit row.
+    ``check`` runs inside the lock and may add resolved foreign keys.
     """
     stamp = (
         format_timestamp(now) if now is not None else format_timestamp(datetime.now(timezone.utc))
     )
     with store.transaction() as conn:
+        extra = check(conn) if check is not None else {}
         require_slug_free(conn, table, slug, label=label)
-        insert_row(conn, table, {**values, "created_at": stamp, "updated_at": stamp})
+        insert_row(conn, table, {**values, **extra, "created_at": stamp, "updated_at": stamp})
         store.audit(actor, "create", entity, slug, detail, now)
 
 
