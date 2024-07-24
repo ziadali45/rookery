@@ -114,6 +114,31 @@ ready — released back where they belong.
   `behaviour welfare` derives a duration-weighted welfare band.
 - **Timeline** — `timeline show` unions examinations, weights, care
   tasks, and incidents chronologically, with kind filter and paging.
+- **Nutrition** — `diet plan-add` / `diet plan-list` /
+  `diet plan-activate` / `diet plan-deactivate` manage per-species
+  diet plans; `diet item-add` / `diet item-list` state grams per
+  kilogram of bodyweight exactly; `diet supplement-add` /
+  `diet supplement-list` schedule supplements; `diet ration` derives
+  the daily ration from the patient's current weight (unknown weight
+  refuses); `diet feed-record` / `diet feed-list` log offered and
+  eaten amounts and `diet adherence` reports eaten against ration in
+  basis points.
+- **Enrichment** — `enrichment item-add` / `enrichment item-list`
+  catalogue items by kind and habitat; `enrichment rotate` places an
+  item in a matching enclosure, `enrichment rotation-list` shows
+  rotations, `enrichment remove` ends one; `enrichment session` /
+  `enrichment session-list` log engagement 1–5 and
+  `enrichment overdue` lists rotations past the item lifespan.
+- **Memberships** — `member tier-add` / `member tier-list` price
+  tiers in exact cents; `member join` and `member renew` create paid
+  periods (early renewal stacks, never shortens) optionally linked
+  to a donation receipt; `member periods` lists a member's periods
+  and `member status` derives current/expiring/lapsed as of a date.
+- **Events** — `event add` / `event list` schedule open days with a
+  seat capacity; `event book` confirms while seats fit and otherwise
+  waitlists the whole party; `event bookings` lists bookings,
+  `event cancel` promotes the waitlist in order, and
+  `event check-in` records attendance for confirmed bookings.
 - **Operations** — structured text/JSON logging on stderr, a `doctor`
   health check (integrity, foreign keys, permissions, schema,
   overdue tasks, expiring qualifications and stock), audit-trail
