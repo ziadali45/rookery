@@ -5,6 +5,25 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-28
+
+### Added
+
+- Nutrition: per-species diet plans with exact grams-per-kilogram
+  items and supplements, daily ration from current weight, feeding
+  records, and adherence in basis points.
+- Enrichment: catalogue, enclosure rotations with derived expiry,
+  engagement sessions, and an overdue-rotation report.
+- Memberships: exact-cent tiers, joining and stacking renewals with
+  optional donation-receipt link, derived member status.
+- Events: capacity bookings with whole-party waitlist, cancellation
+  promotion in order, and confirmed-only check-in.
+
+### Changed
+
+- Shared slug-record creation helper and table-driven CLI
+  registration/dispatch, removing repeated create and dispatch code.
+
 ## [0.13.1] - 2026-12-28
 
 ### Changed
