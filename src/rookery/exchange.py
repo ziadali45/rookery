@@ -51,9 +51,26 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "prevention_rules",
         "prevention_administrations",
         "behaviour_observations",
+        "diet_plans",
+        "diet_items",
+        "diet_supplements",
+        "feeding_records",
+        "enrichment_items",
+        "enrichment_rotations",
+        "enrichment_sessions",
     ),
     "stock": ("stock_batches", "stock_movements"),
-    "finance": ("donors", "donations", "donation_reversals", "costs"),
+    "finance": (
+        "donors",
+        "donations",
+        "donation_reversals",
+        "costs",
+        "membership_tiers",
+        "members",
+        "membership_periods",
+        "events",
+        "event_bookings",
+    ),
     "facility": (
         "work_orders",
         "inspections",
@@ -170,13 +187,7 @@ def import_bundle(store: Store, bundle: object, *, actor: str) -> BundleReport:
                 )
             for entry in entries:
                 insert_row(conn, table, entry)
-        store.audit(
-            actor=actor,
-            action="import",
-            entity="bundle",
-            entity_id=report.group or "all",
-            detail=f"rows={report.rows}",
-        )
+        store.audit(actor, "import", "bundle", report.group or "all", f"rows={report.rows}")
     return report
 
 

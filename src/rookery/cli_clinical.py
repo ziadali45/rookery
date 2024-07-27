@@ -6,7 +6,14 @@ import argparse
 
 from rookery.administrations import administer_prevention, list_administrations
 from rookery.behaviour import ETHOGRAM, list_observations, record_observation, welfare_summary
-from rookery.cli_common import SubParsers, add_command, add_group
+from rookery.cli_common import (
+    SubParsers,
+    add_command,
+    add_group,
+    add_optional,
+    add_required,
+    add_required_ints,
+)
 from rookery.cli_common import emit_list as _emit_list
 from rookery.lab_ranges import list_reference_ranges, set_reference_range
 from rookery.lab_results import (
@@ -38,10 +45,9 @@ def register(commands: SubParsers) -> None:
     show.add_argument("--offset", type=int, default=0)
     behaviour = add_group(commands, "behaviour", "behaviour observations and welfare")
     observe = add_command(behaviour, "record", "record an observation", actor=True)
-    observe.add_argument("--patient", required=True)
-    observe.add_argument("--observer", required=True)
+    add_required(observe, "--patient", "--observer")
     observe.add_argument("--observed-at", required=True, help="ISO-8601 with offset")
-    observe.add_argument("--duration-minutes", required=True, type=int)
+    add_required_ints(observe, "--duration-minutes")
     observe.add_argument("--code", required=True, choices=tuple(ETHOGRAM))
     observe.add_argument("--note", default="")
     listing = add_command(behaviour, "list", "list a patient's observations")
@@ -51,19 +57,16 @@ def register(commands: SubParsers) -> None:
     add_command(behaviour, "codes", "list ethogram codes and welfare points")
     prevention = add_group(commands, "prevention", "vaccination and deworming schedules")
     rule_add = add_command(prevention, "rule-add", "add a prevention rule", actor=True)
-    rule_add.add_argument("--species", required=True)
+    add_required(rule_add, "--species", "--product")
     rule_add.add_argument("--kind", required=True, choices=PREVENTION_KINDS)
-    rule_add.add_argument("--product", required=True)
-    rule_add.add_argument("--interval-days", required=True, type=int)
+    add_required_ints(rule_add, "--interval-days")
     rule_add.add_argument("--grace-days", type=int, default=0)
     rule_list = add_command(prevention, "rule-list", "list prevention rules")
-    rule_list.add_argument("--species", default=None)
+    add_optional(rule_list, "--species")
     give = add_command(prevention, "administer", "record a dose given", actor=True)
-    give.add_argument("--patient", required=True)
+    add_required(give, "--patient", "--product", "--by")
     give.add_argument("--kind", required=True, choices=PREVENTION_KINDS)
-    give.add_argument("--product", required=True)
     give.add_argument("--on", required=True, help="YYYY-MM-DD")
-    give.add_argument("--by", required=True)
     give.add_argument("--rule-id", type=int, default=None)
     give.add_argument("--stock-item", default="")
     give.add_argument("--quantity-milli", type=int, default=0)
@@ -77,22 +80,18 @@ def register(commands: SubParsers) -> None:
 def _register_lab(commands: SubParsers) -> None:
     lab = add_group(commands, "lab", "laboratory test types, ranges, and results")
     type_add = add_command(lab, "type-add", "add a laboratory test type", actor=True)
-    type_add.add_argument("--name", required=True)
-    type_add.add_argument("--unit", required=True)
+    add_required(type_add, "--name", "--unit")
     add_command(lab, "type-list", "list laboratory test types")
     range_set = add_command(lab, "range-set", "set a species reference range", actor=True)
-    range_set.add_argument("--test-type", required=True)
-    range_set.add_argument("--species", required=True)
-    range_set.add_argument("--low-milli", required=True, type=int)
-    range_set.add_argument("--high-milli", required=True, type=int)
+    add_required(range_set, "--test-type", "--species")
+    add_required_ints(range_set, "--low-milli", "--high-milli")
     range_list = add_command(lab, "range-list", "list reference ranges")
-    range_list.add_argument("--test-type", default=None)
+    add_optional(range_list, "--test-type")
     record = add_command(lab, "record", "record a laboratory result", actor=True)
-    record.add_argument("--patient", required=True)
-    record.add_argument("--test-type", required=True)
-    record.add_argument("--value-milli", required=True, type=int)
+    add_required(record, "--patient", "--test-type")
+    add_required_ints(record, "--value-milli")
     record.add_argument("--sampled-at", required=True, help="ISO-8601 with offset")
-    record.add_argument("--recorded-by", required=True)
+    add_required(record, "--recorded-by")
     record.add_argument("--note", default="")
     listing = add_command(lab, "list", "list a patient's laboratory results")
     listing.add_argument("patient")
@@ -100,7 +99,7 @@ def _register_lab(commands: SubParsers) -> None:
     abnormal.add_argument("--all", action="store_true", help="include reviewed results")
     review = add_command(lab, "review", "vet sign-off on a lab result", actor=True)
     review.add_argument("result_id", type=int)
-    review.add_argument("--reviewer", required=True)
+    add_required(review, "--reviewer")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:

@@ -108,13 +108,7 @@ def record_sighting(
             (int(patient["id"]), site_id, seen_stamp, observer, condition, notes.strip(), stamp),
         )
         sighting_id = int(cursor.lastrowid or 0)
-        store.audit(
-            actor=actor,
-            action="sighting",
-            entity="patient",
-            entity_id=patient_code,
-            detail=f"{condition} at {seen_stamp} by {observer}",
-            now=now,
-        )
+        detail = f"{condition} at {seen_stamp} by {observer}"
+        store.audit(actor, "sighting", "patient", patient_code, detail, now)
     row = store.connection.execute(f"{_SELECT} WHERE sightings.id = ?", (sighting_id,)).fetchone()
     return row_record(Sighting, row)

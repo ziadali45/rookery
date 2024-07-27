@@ -119,14 +119,8 @@ def generate_care_tasks(
                 ),
             )
             created += cursor.rowcount
-        store.audit(
-            actor=actor,
-            action="round:generate",
-            entity="patient",
-            entity_id=patient_code,
-            detail=f"plan={plan.id} {from_date} to {to_date} created={created}",
-            now=now,
-        )
+        detail = f"plan={plan.id} {from_date} to {to_date} created={created}"
+        store.audit(actor, "round:generate", "patient", patient_code, detail, now)
     return GenerationResult(
         patient_code=patient_code,
         care_plan_id=plan.id,
@@ -201,14 +195,8 @@ def complete_care_task(
             " WHERE id = ?",
             (int(person["id"]), stamp, dose, weight, stamp, task_id),
         )
-        store.audit(
-            actor=actor,
-            action="round:complete",
-            entity="patient",
-            entity_id=str(task["patient_code"]),
-            detail=f"task={task_id} by {completed_by_slug} dose_milli_mg={dose}",
-            now=now,
-        )
+        detail = f"task={task_id} by {completed_by_slug} dose_milli_mg={dose}"
+        store.audit(actor, "round:complete", "patient", str(task["patient_code"]), detail, now)
     return get_care_task(store, task_id)
 
 
@@ -238,12 +226,6 @@ def skip_care_task(
             " WHERE id = ?",
             (reason, stamp, task_id),
         )
-        store.audit(
-            actor=actor,
-            action="round:skip",
-            entity="patient",
-            entity_id=str(task["patient_code"]),
-            detail=f"task={task_id} reason={reason}",
-            now=now,
-        )
+        detail = f"task={task_id} reason={reason}"
+        store.audit(actor, "round:skip", "patient", str(task["patient_code"]), detail, now)
     return get_care_task(store, task_id)

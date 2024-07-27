@@ -124,14 +124,8 @@ def record_donation(
                 stamp,
             ),
         )
-        store.audit(
-            actor=actor,
-            action="donate",
-            entity="donation",
-            entity_id=receipt_code,
-            detail=f"{amount_cents} cents via {method} fund={fund or 'general'}",
-            now=now,
-        )
+        detail = f"{amount_cents} cents via {method} fund={fund or 'general'}"
+        store.audit(actor, "donate", "donation", receipt_code, detail, now)
     return get_donation(store, receipt_code)
 
 
@@ -181,12 +175,6 @@ def reverse_donation(
             " VALUES (?, ?, ?, ?, ?, ?, ?)",
             (int(row["id"]), kind, amount_cents, reason, actor, reversed_on.isoformat(), stamp),
         )
-        store.audit(
-            actor=actor,
-            action=f"donation-{kind}",
-            entity="donation",
-            entity_id=receipt_code,
-            detail=f"{amount_cents} cents: {reason}",
-            now=now,
-        )
+        detail = f"{amount_cents} cents: {reason}"
+        store.audit(actor, f"donation-{kind}", "donation", receipt_code, detail, now)
     return get_donation(store, receipt_code)

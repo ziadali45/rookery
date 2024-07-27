@@ -62,14 +62,8 @@ def set_reference_range(
             " updated_at = excluded.updated_at",
             (type_id, species_id, low_milli, high_milli, stamp, stamp),
         )
-        store.audit(
-            actor=actor,
-            action="set-range",
-            entity="lab_test_type",
-            entity_id=test_type_slug,
-            detail=f"{species_slug} {low_milli}..{high_milli}",
-            now=now,
-        )
+        detail = f"{species_slug} {low_milli}..{high_milli}"
+        store.audit(actor, "set-range", "lab_test_type", test_type_slug, detail, now)
     row = store.connection.execute(
         f"{_SELECT} WHERE lab_test_types.slug = ? AND species.slug = ?",
         (test_type_slug, species_slug),

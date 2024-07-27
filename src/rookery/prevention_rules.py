@@ -80,13 +80,7 @@ def create_prevention_rule(
                 "updated_at": stamp,
             },
         )
-        store.audit(
-            actor=actor,
-            action="create",
-            entity="prevention_rule",
-            entity_id=f"{species_slug}/{product_name}",
-            now=now,
-        )
+        store.audit(actor, "create", "prevention_rule", f"{species_slug}/{product_name}", "", now)
     row = store.connection.execute(
         f"{_SELECT} WHERE prevention_rules.id = ?", (rule_id,)
     ).fetchone()

@@ -204,14 +204,8 @@ def assess_release(
                 " VALUES (?, ?, ?, ?)",
                 (assessment_id, item.criterion, item.result, item.evidence),
             )
-        store.audit(
-            actor=actor,
-            action="release-assess",
-            entity="patient",
-            entity_id=patient_code,
-            detail=f"assessment {assessment_id} {overall} by {assessor_slug}",
-            now=now,
-        )
+        detail = f"assessment {assessment_id} {overall} by {assessor_slug}"
+        store.audit(actor, "release-assess", "patient", patient_code, detail, now)
     return get_release_assessment(store, assessment_id)
 
 
@@ -252,12 +246,6 @@ def sign_off_assessment(
         patient = conn.execute(
             "SELECT code FROM patients WHERE id = ?", (int(row["patient_id"]),)
         ).fetchone()
-        store.audit(
-            actor=actor,
-            action="release-sign-off",
-            entity="patient",
-            entity_id=str(patient["code"]),
-            detail=f"assessment {assessment_id} signed by {signer_slug}",
-            now=now,
-        )
+        detail = f"assessment {assessment_id} signed by {signer_slug}"
+        store.audit(actor, "release-sign-off", "patient", str(patient["code"]), detail, now)
     return get_release_assessment(store, assessment_id)

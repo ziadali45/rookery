@@ -108,14 +108,8 @@ def assign_transport(
             "UPDATE intake_reports SET status = 'transporting', updated_at = ? WHERE code = ?",
             (stamp, intake_code),
         )
-        store.audit(
-            actor=actor,
-            action="assign",
-            entity="transport",
-            entity_id=code,
-            detail=f"intake={intake_code} driver={person_slug}",
-            now=now,
-        )
+        detail = f"intake={intake_code} driver={person_slug}"
+        store.audit(actor, "assign", "transport", code, detail, now)
     return get_transport(store, code)
 
 
@@ -182,11 +176,6 @@ def transition_transport(
                 (stamp, int(row["intake_report_id"])),
             )
         store.audit(
-            actor=actor,
-            action=f"status:{new_status}",
-            entity="transport",
-            entity_id=code,
-            detail=f"{current} -> {new_status}",
-            now=now,
+            actor, f"status:{new_status}", "transport", code, f"{current} -> {new_status}", now
         )
     return get_transport(store, code)

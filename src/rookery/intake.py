@@ -184,14 +184,7 @@ def create_intake_report(
                 "updated_at": stamp,
             },
         )
-        store.audit(
-            actor=actor,
-            action="report",
-            entity="intake",
-            entity_id=code,
-            detail=f"condition={condition} priority={score}",
-            now=now,
-        )
+        store.audit(actor, "report", "intake", code, f"condition={condition} priority={score}", now)
     return get_intake_report(store, code)
 
 
@@ -240,5 +233,5 @@ def mark_triaged(
             "UPDATE intake_reports SET status = 'triaged', updated_at = ? WHERE code = ?",
             (stamp, code),
         )
-        store.audit(actor=actor, action="triage", entity="intake", entity_id=code, now=now)
+        store.audit(actor, "triage", "intake", code, "", now)
     return get_intake_report(store, code)

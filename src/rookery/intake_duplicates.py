@@ -74,12 +74,5 @@ def mark_duplicate(
             " updated_at = ? WHERE code = ?",
             (stamp, duplicate_of, stamp, code),
         )
-        store.audit(
-            actor=actor,
-            action="duplicate",
-            entity="intake",
-            entity_id=code,
-            detail=f"duplicate of {duplicate_of}",
-            now=now,
-        )
+        store.audit(actor, "duplicate", "intake", code, f"duplicate of {duplicate_of}", now)
     return get_intake_report(store, code)

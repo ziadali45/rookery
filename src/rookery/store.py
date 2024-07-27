@@ -14,7 +14,7 @@ import json
 import os
 import re
 import sqlite3
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,6 +22,7 @@ from pathlib import Path
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StorageError
 from rookery.migrations import MIGRATIONS
 from rookery.observability import log_mutation
+from rookery.schema_tables import TABLES
 from rookery.validation import format_timestamp, require_actor
 
 __all__ = [
@@ -30,6 +31,7 @@ __all__ = [
     "TABLES",
     "Store",
     "check_migration_sequence",
+    "create_slug_row",
     "fetch_by_slug",
     "insert_row",
     "json_id_list",
@@ -39,54 +41,6 @@ __all__ = [
 ]
 
 _SORTABLE_COLUMNS = frozenset({"id", "created_at", "name", "slug"})
-
-# Every table the schema defines, in foreign-key dependency order.
-# Identifiers reach SQL only through this closed allowlist; values are
-# always bound parameters.
-TABLES = (
-    "audit_log",
-    "species",
-    "enclosures",
-    "people",
-    "qualifications",
-    "patients",
-    "weight_records",
-    "examinations",
-    "care_plans",
-    "medication_items",
-    "shifts",
-    "care_tasks",
-    "stock_items",
-    "stock_batches",
-    "stock_movements",
-    "release_sites",
-    "release_assessments",
-    "release_criteria",
-    "sightings",
-    "donors",
-    "donations",
-    "donation_reversals",
-    "costs",
-    "intake_reports",
-    "transports",
-    "work_orders",
-    "inspections",
-    "inspection_items",
-    "cleaning_records",
-    "courses",
-    "course_sessions",
-    "enrolments",
-    "attendance_records",
-    "volunteer_hours",
-    "incidents",
-    "incident_actions",
-    "lab_test_types",
-    "lab_reference_ranges",
-    "lab_results",
-    "prevention_rules",
-    "prevention_administrations",
-    "behaviour_observations",
-)
 
 _IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -161,6 +115,35 @@ def require_key_free(
 
 def require_slug_free(conn: sqlite3.Connection, table: str, slug: str, *, label: str) -> None:
     require_key_free(conn, table, "slug", slug, label=label)
+
+
+def create_slug_row(
+    store: Store,
+    table: str,
+    slug: str,
+    *,
+    label: str,
+    entity: str,
+    actor: str,
+    values: Mapping[str, object],
+    detail: str = "",
+    now: datetime | None = None,
+    check: Callable[[sqlite3.Connection], Mapping[str, object]] | None = None,
+) -> None:
+    """Insert one slug-keyed record with audit, inside one transaction.
+
+    The shared shape behind catalogue-style creates: slug uniqueness
+    re-read inside the lock, created/updated stamps, one audit row.
+    ``check`` runs inside the lock and may add resolved foreign keys.
+    """
+    stamp = (
+        format_timestamp(now) if now is not None else format_timestamp(datetime.now(timezone.utc))
+    )
+    with store.transaction() as conn:
+        extra = check(conn) if check is not None else {}
+        require_slug_free(conn, table, slug, label=label)
+        insert_row(conn, table, {**values, **extra, "created_at": stamp, "updated_at": stamp})
+        store.audit(actor, "create", entity, slug, detail, now)
 
 
 def fetch_by_slug(conn: sqlite3.Connection, table: str, slug: str, *, label: str) -> sqlite3.Row:
@@ -266,7 +249,6 @@ class Store:
 
     def audit(
         self,
-        *,
         actor: str,
         action: str,
         entity: str,
