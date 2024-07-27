@@ -22,6 +22,7 @@ from pathlib import Path
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StorageError
 from rookery.migrations import MIGRATIONS
 from rookery.observability import log_mutation
+from rookery.schema_tables import TABLES
 from rookery.validation import format_timestamp, require_actor
 
 __all__ = [
@@ -40,66 +41,6 @@ __all__ = [
 ]
 
 _SORTABLE_COLUMNS = frozenset({"id", "created_at", "name", "slug"})
-
-# Every table the schema defines, in foreign-key dependency order.
-# Identifiers reach SQL only through this closed allowlist; values are
-# always bound parameters.
-TABLES = (
-    "audit_log",
-    "species",
-    "enclosures",
-    "people",
-    "qualifications",
-    "patients",
-    "weight_records",
-    "examinations",
-    "care_plans",
-    "medication_items",
-    "shifts",
-    "care_tasks",
-    "stock_items",
-    "stock_batches",
-    "stock_movements",
-    "release_sites",
-    "release_assessments",
-    "release_criteria",
-    "sightings",
-    "donors",
-    "donations",
-    "donation_reversals",
-    "costs",
-    "intake_reports",
-    "transports",
-    "work_orders",
-    "inspections",
-    "inspection_items",
-    "cleaning_records",
-    "courses",
-    "course_sessions",
-    "enrolments",
-    "attendance_records",
-    "volunteer_hours",
-    "incidents",
-    "incident_actions",
-    "lab_test_types",
-    "lab_reference_ranges",
-    "lab_results",
-    "prevention_rules",
-    "prevention_administrations",
-    "behaviour_observations",
-    "diet_plans",
-    "diet_items",
-    "diet_supplements",
-    "feeding_records",
-    "enrichment_items",
-    "enrichment_rotations",
-    "enrichment_sessions",
-    "membership_tiers",
-    "members",
-    "membership_periods",
-    "events",
-    "event_bookings",
-)
 
 _IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 
