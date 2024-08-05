@@ -65,3 +65,27 @@ def link_cost(
         )
         store.audit(actor, "spend", "grant", grant_slug, f"cost {cost_id}", now)
     return get_grant(store, grant_slug)
+
+
+def unlink_cost(
+    store: Store,
+    *,
+    actor: str,
+    grant_slug: str,
+    cost_id: int,
+    now: datetime | None = None,
+) -> Grant:
+    """Remove one attribution; the cost itself stays in the ledger."""
+    actor = require_actor(actor)
+    with store.transaction() as conn:
+        grant = conn.execute("SELECT id FROM grants WHERE slug = ?", (grant_slug,)).fetchone()
+        if grant is None:
+            raise NotFoundError(f"no such grant: {grant_slug}")
+        cursor = conn.execute(
+            "DELETE FROM grant_costs WHERE grant_id = ? AND cost_id = ?",
+            (int(grant["id"]), cost_id),
+        )
+        if cursor.rowcount == 0:
+            raise NotFoundError(f"cost {cost_id} is not linked to grant {grant_slug}")
+        store.audit(actor, "spend-unlink", "grant", grant_slug, f"cost {cost_id}", now)
+    return get_grant(store, grant_slug)
