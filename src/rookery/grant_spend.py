@@ -7,10 +7,12 @@ transaction that re-reads the derived remaining balance.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 
 from rookery.errors import ConflictError, NotFoundError
 from rookery.grants import Grant, get_grant
+from rookery.records import DictRecord, list_records
 from rookery.store import Store, insert_row
 from rookery.validation import require_actor, stamp_now
 
@@ -89,3 +91,26 @@ def unlink_cost(
             raise NotFoundError(f"cost {cost_id} is not linked to grant {grant_slug}")
         store.audit(actor, "spend-unlink", "grant", grant_slug, f"cost {cost_id}", now)
     return get_grant(store, grant_slug)
+
+
+@dataclass(frozen=True)
+class GrantSpend(DictRecord):
+    cost_id: int
+    category: str
+    amount_cents: int
+    incurred_on: str
+    supplier: str
+
+
+def list_spend(store: Store, grant_slug: str) -> list[GrantSpend]:
+    get_grant(store, grant_slug)
+    return list_records(
+        store.connection,
+        GrantSpend,
+        "SELECT costs.id AS cost_id, costs.category, costs.amount_cents,"
+        " costs.incurred_on, costs.supplier FROM grant_costs"
+        " JOIN grants ON grants.id = grant_costs.grant_id"
+        " JOIN costs ON costs.id = grant_costs.cost_id"
+        " WHERE grants.slug = ? ORDER BY costs.incurred_on, costs.id",
+        (grant_slug,),
+    )
