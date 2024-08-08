@@ -39,4 +39,17 @@ FUNDING_MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        40,
+        """
+        CREATE TABLE budgets (
+            id INTEGER PRIMARY KEY,
+            year INTEGER NOT NULL CHECK (year BETWEEN 2000 AND 2100),
+            category TEXT NOT NULL,
+            amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            UNIQUE (year, category)
+        );
+        """,
+    ),
 )

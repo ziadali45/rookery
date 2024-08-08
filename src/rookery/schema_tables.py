@@ -64,4 +64,5 @@ TABLES = (
     "grants",
     "grant_deadlines",
     "grant_costs",
+    "budgets",
 )
