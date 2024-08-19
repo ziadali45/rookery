@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from rookery.costs import COST_CATEGORIES
-from rookery.money import require_non_negative
+from rookery.money import require_non_negative, split_cents
 from rookery.records import DictRecord, fetch_record, list_records
 from rookery.store import Store
 from rookery.validation import require_actor, require_choice, require_range, stamp_now
@@ -80,3 +80,22 @@ def list_budgets(store: Store, *, year: int) -> list[Budget]:
         "SELECT * FROM budgets WHERE year = ? ORDER BY category",
         (year,),
     )
+
+
+@dataclass(frozen=True)
+class BudgetMonth(DictRecord):
+    month: int
+    amount_cents: int
+
+
+def monthly_phasing(store: Store, *, year: int, category: str) -> list[BudgetMonth]:
+    """Twelve exact monthly shares; remainder cents go to January on.
+
+    Shares differ by at most one cent and always sum back to the
+    annual amount, so phasing never invents or loses money.
+    """
+    budget = get_budget(store, year=year, category=category)
+    return [
+        BudgetMonth(month=month, amount_cents=amount)
+        for month, amount in enumerate(split_cents(budget.amount_cents, 12), start=1)
+    ]
