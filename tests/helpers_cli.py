@@ -195,6 +195,22 @@ def add_stock_item_cli(db: str, *extra: str) -> int:
     )
 
 
+def add_grant_cli(db: str, *extra: str) -> int:
+    return _call(
+        db,
+        "grant",
+        "add",
+        extra=extra,
+        actor="ada",
+        funder="River Trust",
+        title="Aviary Roof",
+        amount="5000.00",
+        starts_on="2027-01-01",
+        ends_on="2027-12-31",
+        category="facilities",
+    )
+
+
 def receive_batch_cli(db: str, *extra: str) -> int:
     return _call(
         db,
