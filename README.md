@@ -383,7 +383,7 @@ answer.
 | `donor add` / `list` | Donor records |
 | `donate add` / `list` / `void` / `report` | Donations, reversals, totals by month/fund |
 | `cost add` / `list` / `report` | Care costs, totals, and net position (`--by net`) |
-| `grant add` / `list` / `show` | Grants with derived spend and remaining |
+| `grant add` / `list` / `show` / `status` | Grants with derived spend and remaining |
 | `doctor` | Read-only health checks; exit 1 findings, 2 unusable |
 | `audit list` / `show` / `export` | Audit trail filters; JSON-lines export |
 | `backup PATH` / `restore PATH` | Online snapshot + SHA-256 sidecar; verified restore |
