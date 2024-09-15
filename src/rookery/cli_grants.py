@@ -5,7 +5,12 @@ from __future__ import annotations
 import argparse
 
 from rookery.cli_common import SubParsers, add_command, add_group, add_required, emit_list
-from rookery.grant_deadlines import add_deadline, list_deadlines
+from rookery.grant_deadlines import (
+    add_deadline,
+    list_deadlines,
+    overdue_deadlines,
+    submit_deadline,
+)
 from rookery.grants import (
     GRANT_STATUSES,
     change_grant_status,
@@ -41,6 +46,11 @@ def register(commands: SubParsers) -> None:
     deadline.add_argument("--note", default="")
     deadlines = add_command(group, "deadlines", "list reporting deadlines")
     deadlines.add_argument("--grant", default=None)
+    submit = add_command(group, "submit", "submit a reporting deadline", actor=True)
+    submit.add_argument("slug")
+    add_required(submit, "--label", "--on")
+    overdue = add_command(group, "overdue", "overdue reporting deadlines")
+    add_required(overdue, "--as-of")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -59,6 +69,19 @@ def run(store: Store, args: argparse.Namespace) -> int:
         )
         text = f"grant {grant.slug} {grant.status} {format_cents(grant.amount_cents)}"
         return emit_record(grant, as_json=args.json, text=text)
+    if verb == "submit":
+        row = submit_deadline(
+            store,
+            actor=args.actor,
+            grant_slug=args.slug,
+            label=args.label,
+            submitted_on=parse_date(args.on, field="on"),
+        )
+        return emit_record(row, as_json=args.json, text=f"deadline {row.label} submitted")
+    if verb == "overdue":
+        columns = ["grant_slug", "label", "due_on", "days_overdue"]
+        rows = overdue_deadlines(store, as_of=parse_date(args.as_of, field="as-of"))
+        return emit_list(rows, args, columns, "no overdue grant deadlines")
     if verb == "deadline":
         row = add_deadline(
             store,
