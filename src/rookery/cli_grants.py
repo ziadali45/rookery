@@ -11,6 +11,7 @@ from rookery.grant_deadlines import (
     overdue_deadlines,
     submit_deadline,
 )
+from rookery.grant_spend import link_cost, list_spend, unlink_cost
 from rookery.grants import (
     GRANT_STATUSES,
     change_grant_status,
@@ -51,6 +52,15 @@ def register(commands: SubParsers) -> None:
     add_required(submit, "--label", "--on")
     overdue = add_command(group, "overdue", "overdue reporting deadlines")
     add_required(overdue, "--as-of")
+    for verb, help_text in (
+        ("link-cost", "attribute a cost to this grant"),
+        ("unlink-cost", "remove a cost attribution"),
+    ):
+        command = add_command(group, verb, help_text, actor=True)
+        command.add_argument("slug")
+        command.add_argument("--cost-id", required=True, type=int)
+    spend = add_command(group, "spend", "list costs attributed to a grant")
+    spend.add_argument("slug")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -69,6 +79,14 @@ def run(store: Store, args: argparse.Namespace) -> int:
         )
         text = f"grant {grant.slug} {grant.status} {format_cents(grant.amount_cents)}"
         return emit_record(grant, as_json=args.json, text=text)
+    if verb in ("link-cost", "unlink-cost"):
+        action = link_cost if verb == "link-cost" else unlink_cost
+        grant = action(store, actor=args.actor, grant_slug=args.slug, cost_id=args.cost_id)
+        text = f"grant {grant.slug} remaining {format_cents(grant.remaining_cents)}"
+        return emit_record(grant, as_json=args.json, text=text)
+    if verb == "spend":
+        columns = ["cost_id", "category", "amount_cents", "incurred_on"]
+        return emit_list(list_spend(store, args.slug), args, columns, "no grant spend yet")
     if verb == "submit":
         row = submit_deadline(
             store,
