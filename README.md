@@ -386,6 +386,7 @@ answer.
 | `grant add` / `list` / `show` / `status` | Grants with derived spend and remaining |
 | `grant deadline` / `deadlines` / `submit` / `overdue` | Reporting deadlines per grant |
 | `grant link-cost` / `unlink-cost` / `spend` / `report` | Attribute costs; overspend refused |
+| `budget set` / `list` | Annual category budgets in exact cents |
 | `doctor` | Read-only health checks; exit 1 findings, 2 unusable |
 | `audit list` / `show` / `export` | Audit trail filters; JSON-lines export |
 | `backup PATH` / `restore PATH` | Online snapshot + SHA-256 sidecar; verified restore |
