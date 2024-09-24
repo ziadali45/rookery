@@ -13,7 +13,7 @@ from datetime import date, datetime, timezone
 
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError
 from rookery.money import require_positive
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.store import Store, require_key_free
 from rookery.validation import (
     format_timestamp,
@@ -71,12 +71,13 @@ def get_donation(store: Store, receipt_code: str) -> Donation:
 def list_donations(
     store: Store, *, donor_slug: str | None = None, fund: str | None = None
 ) -> list[Donation]:
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        Donation,
         f"{_SELECT} WHERE (? IS NULL OR donors.slug = ?) AND (? IS NULL OR donations.fund = ?)"
         " GROUP BY donations.id ORDER BY donations.donated_on, donations.id",
         (donor_slug, donor_slug, fund, fund),
-    ).fetchall()
-    return [row_record(Donation, row) for row in rows]
+    )
 
 
 def record_donation(

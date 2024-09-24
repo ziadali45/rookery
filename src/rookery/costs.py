@@ -13,7 +13,7 @@ from datetime import date, datetime, timezone
 from rookery.errors import NotFoundError
 from rookery.money import require_positive
 from rookery.patient_refs import require_patient_id
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -58,13 +58,13 @@ def list_costs(
         require_choice(category, COST_CATEGORIES, field="category")
     if patient_code is not None:
         require_patient_id(store, patient_code)
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        Cost,
         f"{_SELECT} WHERE (? IS NULL OR costs.category = ?)"
-        " AND (? IS NULL OR patients.code = ?)"
-        " ORDER BY costs.incurred_on, costs.id",
+        " AND (? IS NULL OR patients.code = ?) ORDER BY costs.incurred_on, costs.id",
         (category, category, patient_code, patient_code),
-    ).fetchall()
-    return [row_record(Cost, row) for row in rows]
+    )
 
 
 def record_cost(
