@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from rookery.errors import ConflictError, NotFoundError
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.store import Store, insert_row, require_slug_free
 from rookery.validation import (
     require_actor,
@@ -112,14 +112,13 @@ def list_species(
 ) -> list[Species]:
     if habitat is not None:
         require_choice(habitat, HABITATS, field="habitat")
-    rows = store.connection.execute(
-        "SELECT * FROM species"
-        " WHERE (? IS NULL OR habitat = ?)"
-        " AND (? = 1 OR archived_at IS NULL)"
-        " ORDER BY name, id",
+    return list_records(
+        store.connection,
+        Species,
+        "SELECT * FROM species WHERE (? IS NULL OR habitat = ?)"
+        " AND (? = 1 OR archived_at IS NULL) ORDER BY name, id",
         (habitat, habitat, int(include_archived)),
-    ).fetchall()
-    return [row_record(Species, row) for row in rows]
+    )
 
 
 def archive_species(store: Store, *, actor: str, slug: str, now: datetime | None = None) -> Species:
