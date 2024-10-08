@@ -93,3 +93,26 @@ def budget_forecast(store: Store, *, year: int, as_of: date) -> list[BudgetForec
             )
         )
     return forecasts
+
+
+@dataclass(frozen=True)
+class BudgetTotal(DictRecord):
+    year: int
+    category_count: int
+    budget_cents: int
+    actual_cents: int
+    variance_cents: int
+
+
+def budget_total(store: Store, *, year: int) -> BudgetTotal:
+    """Whole-year totals across every budgeted category."""
+    rows = budget_variance(store, year=year)
+    budget = sum(row.budget_cents for row in rows)
+    actual = sum(row.actual_cents for row in rows)
+    return BudgetTotal(
+        year=year,
+        category_count=len(rows),
+        budget_cents=budget,
+        actual_cents=actual,
+        variance_cents=budget - actual,
+    )
