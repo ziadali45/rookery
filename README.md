@@ -59,6 +59,11 @@ ready — released back where they belong.
   attributed to a patient or the centre generally. Reports total
   donations by month and fund, costs by category and patient, and the
   net position, all net of reversals.
+- **Grants and budgets** — grant applications with reporting
+  deadlines, spend attributed from the cost ledger with overspend,
+  category, and period restrictions refused, expiring-grant and
+  portfolio reports, and annual category budgets with exact monthly
+  phasing, variance, run-rate forecast, and monthly actuals.
 
 - **Intake and transports** — finder reports with reporter contact,
   found location/time, circumstances, and species guess, scored for
