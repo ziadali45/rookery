@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from rookery.errors import NotFoundError
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.store import Store, create_slug_row, fetch_by_slug
 from rookery.validation import (
     require_actor,
@@ -90,8 +90,9 @@ def require_stock_item_id(conn: sqlite3.Connection, slug: str) -> int:
 def list_stock_items(store: Store, *, kind: str | None = None) -> list[StockItem]:
     if kind is not None:
         require_choice(kind, STOCK_KINDS, field="kind")
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        StockItem,
         "SELECT * FROM stock_items WHERE (? IS NULL OR kind = ?) ORDER BY name, id",
         (kind, kind),
-    ).fetchall()
-    return [row_record(StockItem, row) for row in rows]
+    )

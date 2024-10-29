@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 from rookery.errors import InvalidInputError, NotFoundError
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.store import Store
 from rookery.validation import stamp_now
 
@@ -63,7 +63,9 @@ def list_care_tasks(
     if status is not None and status not in (*TASK_STATUSES, "missed"):
         raise InvalidInputError(f"status must be pending, done, skipped, or missed; got {status!r}")
     due_prefix = due_on.isoformat() if due_on is not None else None
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        CareTask,
         f"{_SELECT} WHERE (? IS NULL OR patients.code = ?)"
         " AND (? IS NULL OR substr(care_tasks.due_at, 1, 10) = ?)"
         " AND (? IS NULL OR care_tasks.status = ?"
@@ -80,15 +82,15 @@ def list_care_tasks(
             status,
             stamp_now(),
         ),
-    ).fetchall()
-    return [row_record(CareTask, row) for row in rows]
+    )
 
 
 def overdue_care_tasks(store: Store, *, now: datetime | None = None) -> list[CareTask]:
     """Pending tasks whose due time has passed; derived, never stored."""
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        CareTask,
         f"{_SELECT} WHERE care_tasks.status = 'pending' AND care_tasks.due_at < ?"
         " ORDER BY care_tasks.due_at, care_tasks.id",
         (stamp_now(now),),
-    ).fetchall()
-    return [row_record(CareTask, row) for row in rows]
+    )
