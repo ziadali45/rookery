@@ -7,12 +7,17 @@ derived from the due date, never stored, so it cannot go stale.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from rookery.errors import ConflictError, NotFoundError
 from rookery.records import DictRecord, fetch_record, list_records
 from rookery.store import Store, insert_row
-from rookery.validation import require_actor, require_name, stamp_now
+from rookery.validation import (
+    require_actor,
+    require_name,
+    require_non_negative_int,
+    stamp_now,
+)
 
 
 @dataclass(frozen=True)
@@ -152,4 +157,34 @@ def overdue_deadlines(store: Store, *, as_of: date) -> list[OverdueDeadline]:
         " AND grants.status IN ('applied', 'awarded')"
         " ORDER BY grant_deadlines.due_on, grant_deadlines.id",
         (as_of.isoformat(), as_of.isoformat()),
+    )
+
+
+@dataclass(frozen=True)
+class DueSoonDeadline(DictRecord):
+    grant_slug: str
+    label: str
+    due_on: str
+    days_left: int
+
+
+def due_soon_deadlines(
+    store: Store, *, as_of: date, within_days: int = 30
+) -> list[DueSoonDeadline]:
+    """Unsubmitted deadlines due today or within the window."""
+    require_non_negative_int(within_days, field="within_days")
+    horizon = (as_of + timedelta(days=within_days)).isoformat()
+    return list_records(
+        store.connection,
+        DueSoonDeadline,
+        "SELECT grants.slug AS grant_slug, grant_deadlines.label,"
+        " grant_deadlines.due_on,"
+        " CAST(julianday(grant_deadlines.due_on) - julianday(?) AS INTEGER)"
+        " AS days_left FROM grant_deadlines"
+        " JOIN grants ON grants.id = grant_deadlines.grant_id"
+        " WHERE grant_deadlines.submitted_on IS NULL"
+        " AND grant_deadlines.due_on BETWEEN ? AND ?"
+        " AND grants.status IN ('applied', 'awarded')"
+        " ORDER BY grant_deadlines.due_on, grant_deadlines.id",
+        (as_of.isoformat(), as_of.isoformat(), horizon),
     )
