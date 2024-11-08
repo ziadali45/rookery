@@ -389,7 +389,7 @@ answer.
 | `donate add` / `list` / `void` / `report` | Donations, reversals, totals by month/fund |
 | `cost add` / `list` / `report` | Care costs, totals, and net position (`--by net`) |
 | `grant add` / `list` / `show` / `status` | Grants with derived spend and remaining |
-| `grant deadline` / `deadlines` / `submit` / `overdue` | Reporting deadlines per grant |
+| `grant deadline` / `deadlines` / `submit` / `overdue` / `due-soon` | Grant deadlines |
 | `grant link-cost` / `unlink-cost` / `spend` / `report` / `expiring` | Grant spend and reports |
 | `budget set` / `list` / `phasing` / `variance` / `forecast` / `total` / `monthly` | Budgets |
 | `doctor` | Read-only health checks; exit 1 findings, 2 unusable |
