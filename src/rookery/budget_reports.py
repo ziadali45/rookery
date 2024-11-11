@@ -156,3 +156,26 @@ def monthly_actuals(store: Store, *, year: int, category: str) -> list[BudgetMon
             )
         )
     return result
+
+
+@dataclass(frozen=True)
+class UnbudgetedCategory(DictRecord):
+    category: str
+    actual_cents: int
+    cost_count: int
+
+
+def unbudgeted_categories(store: Store, *, year: int) -> list[UnbudgetedCategory]:
+    """Categories with recorded costs but no budget for the year."""
+    require_range(year, field="year", low=2000, high=2100)
+    return list_records(
+        store.connection,
+        UnbudgetedCategory,
+        "SELECT costs.category AS category,"
+        " SUM(costs.amount_cents) AS actual_cents, COUNT(*) AS cost_count"
+        " FROM costs LEFT JOIN budgets"
+        " ON budgets.category = costs.category AND budgets.year = ?"
+        " WHERE substr(costs.incurred_on, 1, 4) = ? AND budgets.id IS NULL"
+        " GROUP BY costs.category ORDER BY costs.category",
+        (year, str(year)),
+    )
