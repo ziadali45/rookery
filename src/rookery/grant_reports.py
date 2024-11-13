@@ -60,6 +60,31 @@ def grants_by_funder(store: Store) -> list[GrantSummary]:
 
 
 @dataclass(frozen=True)
+class GrantPortfolio(DictRecord):
+    grant_count: int
+    awarded_count: int
+    amount_cents: int
+    spent_cents: int
+    remaining_cents: int
+    spent_basis_points: int | None
+
+
+def grant_portfolio(store: Store) -> GrantPortfolio:
+    """Whole-portfolio totals; spend derived from linked costs."""
+    rows = grants_by_status(store)
+    amount = sum(row.amount_cents for row in rows)
+    spent = sum(row.spent_cents for row in rows)
+    return GrantPortfolio(
+        grant_count=sum(row.grant_count for row in rows),
+        awarded_count=sum(row.grant_count for row in rows if row.group_key == "awarded"),
+        amount_cents=amount,
+        spent_cents=spent,
+        remaining_cents=amount - spent,
+        spent_basis_points=basis_points(spent, amount),
+    )
+
+
+@dataclass(frozen=True)
 class ExpiringGrant(DictRecord):
     slug: str
     funder: str
