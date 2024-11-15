@@ -12,7 +12,12 @@ from rookery.grant_deadlines import (
     overdue_deadlines,
     submit_deadline,
 )
-from rookery.grant_reports import expiring_grants, grants_by_funder, grants_by_status
+from rookery.grant_reports import (
+    expiring_grants,
+    grant_portfolio,
+    grants_by_funder,
+    grants_by_status,
+)
 from rookery.grant_spend import link_cost, list_spend, unlink_cost
 from rookery.grants import (
     GRANT_STATUSES,
@@ -71,6 +76,7 @@ def register(commands: SubParsers) -> None:
     expiring = add_command(group, "expiring", "awarded grants ending soon unspent")
     add_required(expiring, "--as-of")
     expiring.add_argument("--within-days", type=int, default=90)
+    add_command(group, "portfolio", "whole-portfolio grant totals")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -97,6 +103,14 @@ def run(store: Store, args: argparse.Namespace) -> int:
         )
         columns = ["slug", "funder", "ends_on", "remaining_cents", "days_left"]
         return emit_list(expiring_rows, args, columns, "no expiring grants")
+    if verb == "portfolio":
+        total = grant_portfolio(store)
+        text = (
+            f"grants {total.grant_count} amount {format_cents(total.amount_cents)}"
+            f" spent {format_cents(total.spent_cents)}"
+            f" remaining {format_cents(total.remaining_cents)}"
+        )
+        return emit_record(total, as_json=args.json, text=text)
     if verb == "report":
         rows = grants_by_status(store) if args.by == "status" else grants_by_funder(store)
         columns = ["group_key", "grant_count", "amount_cents", "spent_cents", "remaining_cents"]
