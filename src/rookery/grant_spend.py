@@ -14,7 +14,7 @@ from rookery.errors import ConflictError, NotFoundError
 from rookery.grants import Grant, get_grant
 from rookery.records import DictRecord, list_records
 from rookery.store import Store, insert_row
-from rookery.validation import require_actor, stamp_now
+from rookery.validation import basis_points, require_actor, stamp_now
 
 
 def link_cost(
@@ -114,3 +114,36 @@ def list_spend(store: Store, grant_slug: str) -> list[GrantSpend]:
         " WHERE grants.slug = ? ORDER BY costs.incurred_on, costs.id",
         (grant_slug,),
     )
+
+
+@dataclass(frozen=True)
+class GrantSpendCategory(DictRecord):
+    category: str
+    cost_count: int
+    amount_cents: int
+    share_basis_points: int | None
+
+
+def spend_by_category(store: Store, grant_slug: str) -> list[GrantSpendCategory]:
+    """Linked spend grouped by cost category, with share of spend."""
+    grant = get_grant(store, grant_slug)
+    rows = list_records(
+        store.connection,
+        GrantSpendCategory,
+        "SELECT costs.category AS category, COUNT(*) AS cost_count,"
+        " SUM(costs.amount_cents) AS amount_cents,"
+        " NULL AS share_basis_points FROM grant_costs"
+        " JOIN grants ON grants.id = grant_costs.grant_id"
+        " JOIN costs ON costs.id = grant_costs.cost_id"
+        " WHERE grants.slug = ? GROUP BY costs.category ORDER BY costs.category",
+        (grant_slug,),
+    )
+    return [
+        GrantSpendCategory(
+            category=row.category,
+            cost_count=row.cost_count,
+            amount_cents=row.amount_cents,
+            share_basis_points=basis_points(row.amount_cents, grant.spent_cents),
+        )
+        for row in rows
+    ]
