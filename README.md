@@ -390,7 +390,7 @@ answer.
 | `cost add` / `list` / `report` | Care costs, totals, and net position (`--by net`) |
 | `grant add` / `list` / `show` / `status` | Grants with derived spend and remaining |
 | `grant deadline` / `deadlines` / `submit` / `overdue` / `due-soon` | Grant deadlines |
-| `grant link-cost` / `unlink-cost` / `spend` / `report` / `expiring` / `portfolio` | Grant reports |
+| `grant link-cost` / `unlink-cost` / `spend` / `spend-by-category` / `report` / `expiring` / `portfolio` | Grants |
 | `budget set` / `list` / `phasing` / `variance` / `forecast` / `total` / `monthly` / `unbudgeted` | Budgets |
 | `doctor` | Read-only health checks; exit 1 findings, 2 unusable |
 | `audit list` / `show` / `export` | Audit trail filters; JSON-lines export |

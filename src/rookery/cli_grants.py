@@ -18,7 +18,7 @@ from rookery.grant_reports import (
     grants_by_funder,
     grants_by_status,
 )
-from rookery.grant_spend import link_cost, list_spend, unlink_cost
+from rookery.grant_spend import link_cost, list_spend, spend_by_category, unlink_cost
 from rookery.grants import (
     GRANT_STATUSES,
     change_grant_status,
@@ -71,6 +71,8 @@ def register(commands: SubParsers) -> None:
         command.add_argument("--cost-id", required=True, type=int)
     spend = add_command(group, "spend", "list costs attributed to a grant")
     spend.add_argument("slug")
+    spend_category = add_command(group, "spend-by-category", "grant spend by category")
+    spend_category.add_argument("slug")
     report = add_command(group, "report", "grant totals by status or funder")
     report.add_argument("--by", choices=("status", "funder"), default="status")
     expiring = add_command(group, "expiring", "awarded grants ending soon unspent")
@@ -123,6 +125,10 @@ def run(store: Store, args: argparse.Namespace) -> int:
     if verb == "spend":
         columns = ["cost_id", "category", "amount_cents", "incurred_on"]
         return emit_list(list_spend(store, args.slug), args, columns, "no grant spend yet")
+    if verb == "spend-by-category":
+        columns = ["category", "cost_count", "amount_cents", "share_basis_points"]
+        category_rows = spend_by_category(store, args.slug)
+        return emit_list(category_rows, args, columns, "no grant spend yet")
     if verb == "submit":
         row = submit_deadline(
             store,
