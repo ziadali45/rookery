@@ -11,7 +11,7 @@ from rookery.budget_reports import (
     monthly_actuals,
     unbudgeted_categories,
 )
-from rookery.budgets import list_budgets, monthly_phasing, set_budget
+from rookery.budgets import get_budget, list_budgets, monthly_phasing, set_budget
 from rookery.cli_common import SubParsers, add_command, add_group, add_required, emit_list
 from rookery.costs import COST_CATEGORIES
 from rookery.money import format_cents, parse_cents
@@ -43,6 +43,9 @@ def register(commands: SubParsers) -> None:
     monthly.add_argument("--category", required=True, choices=COST_CATEGORIES)
     unbudgeted = add_command(group, "unbudgeted", "spend with no budget")
     unbudgeted.add_argument("--year", required=True, type=int)
+    show = add_command(group, "show", "show one category budget")
+    show.add_argument("--year", required=True, type=int)
+    show.add_argument("--category", required=True, choices=COST_CATEGORIES)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -54,6 +57,10 @@ def run(store: Store, args: argparse.Namespace) -> int:
             category=args.category,
             amount_cents=parse_cents(args.amount),
         )
+        text = f"budget {budget.year} {budget.category} {format_cents(budget.amount_cents)}"
+        return emit_record(budget, as_json=args.json, text=text)
+    if args.budget_command == "show":
+        budget = get_budget(store, year=args.year, category=args.category)
         text = f"budget {budget.year} {budget.category} {format_cents(budget.amount_cents)}"
         return emit_record(budget, as_json=args.json, text=text)
     if args.budget_command == "unbudgeted":
