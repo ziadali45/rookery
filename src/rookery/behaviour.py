@@ -49,7 +49,7 @@ _SELECT = (
     " FROM behaviour_observations"
     " JOIN patients ON patients.id = behaviour_observations.patient_id"
     " JOIN people ON people.id = behaviour_observations.observer_id"
-    f" JOIN (SELECT column1 AS code, column2 AS welfare_points FROM (VALUES {_POINTS})) points"
+    f" JOIN (SELECT column1 AS code, column2 AS welfare_points FROM (VALUES {_POINTS})) points"  # nosec B608 - _POINTS from literal ethogram
     " ON points.code = behaviour_observations.code"
 )
 
@@ -130,7 +130,7 @@ def welfare_summary(store: Store, patient_code: str) -> WelfareSummary:
         "   * behaviour_observations.duration_minutes), 0) AS weighted_points"
         " FROM behaviour_observations"
         " JOIN patients ON patients.id = behaviour_observations.patient_id"
-        f" JOIN (SELECT column1 AS code, column2 AS welfare_points"
+        f" JOIN (SELECT column1 AS code, column2 AS welfare_points"  # nosec B608
         f" FROM (VALUES {_POINTS})) points"
         " ON points.code = behaviour_observations.code"
         " WHERE patients.code = ?",

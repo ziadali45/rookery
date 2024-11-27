@@ -59,8 +59,8 @@ def transition_slug_status(
     require_choice(new_status, statuses, field="status")
     with store.transaction() as conn:
         row = conn.execute(
-            f"SELECT * FROM {table} WHERE slug = ?",
-            (slug,),  # nosec B608
+            f"SELECT * FROM {table} WHERE slug = ?",  # nosec B608 - allowlisted table
+            (slug,),
         ).fetchone()
         if row is None:
             raise NotFoundError(f"no such {label}: {slug}")

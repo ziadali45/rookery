@@ -50,7 +50,7 @@ def patient_timeline(
     return list_records(
         store.connection,
         TimelineEntry,
-        f"SELECT * FROM ({_SOURCES}) WHERE (? IS NULL OR kind = ?)"
+        f"SELECT * FROM ({_SOURCES}) WHERE (? IS NULL OR kind = ?)"  # nosec B608 - literal sources
         " ORDER BY occurred_at, kind, summary LIMIT ? OFFSET ?",
         (patient_id, patient_id, patient_id, patient_id, kind, kind, limit, offset),
     )
