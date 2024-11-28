@@ -19,7 +19,7 @@ from rookery.patient_refs import (
     require_patient_id,
 )
 from rookery.people import require_active_person
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -119,11 +119,12 @@ def record_examination(
 
 def list_examinations(store: Store, patient_code: str) -> list[Examination]:
     require_patient_id(store, patient_code)
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        Examination,
         f"{_SELECT} WHERE patients.code = ? ORDER BY examinations.examined_at, examinations.id",
         (patient_code,),
-    ).fetchall()
-    return [row_record(Examination, row) for row in rows]
+    )
 
 
 def latest_examination(store: Store, patient_code: str) -> Examination | None:

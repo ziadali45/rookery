@@ -17,6 +17,7 @@ from helpers_care import (
 from helpers_cli import (
     add_enclosure_cli,
     add_exam_cli,
+    add_grant_cli,
     add_person_cli,
     add_shift_cli,
     add_species_cli,
@@ -46,6 +47,7 @@ __all__ = [
     "PASSING_CRITERIA",
     "add_enclosure_cli",
     "add_exam_cli",
+    "add_grant_cli",
     "add_person_cli",
     "add_shift_cli",
     "add_species_cli",

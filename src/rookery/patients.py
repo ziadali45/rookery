@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from rookery.errors import ConflictError, NotFoundError
 from rookery.housing import validate_housing
 from rookery.patient_refs import TERMINAL_STATUSES
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.release_gate import require_release_clearance
 from rookery.species import get_species
 from rookery.store import Store, require_key_free
@@ -197,15 +197,15 @@ def list_patients(
 ) -> list[Patient]:
     if status is not None:
         require_choice(status, PATIENT_STATUSES, field="status")
-    rows = store.connection.execute(
-        f"{_SELECT}"
-        " WHERE (? IS NULL OR patients.status = ?)"
+    return list_records(
+        store.connection,
+        Patient,
+        f"{_SELECT} WHERE (? IS NULL OR patients.status = ?)"
         " AND (? IS NULL OR species.slug = ?)"
         " AND (? IS NULL OR enclosures.slug = ?)"
         " ORDER BY patients.admitted_at, patients.id",
         (status, status, species_slug, species_slug, enclosure_slug, enclosure_slug),
-    ).fetchall()
-    return [row_record(Patient, row) for row in rows]
+    )
 
 
 def count_patients(store: Store, *, status: str | None = None) -> int:

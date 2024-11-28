@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 
 from rookery.errors import InvalidInputError, NotFoundError
 from rookery.patient_refs import require_open_patient, require_patient_id
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -111,14 +111,14 @@ def record_weight(
 
 def list_weights(store: Store, patient_code: str) -> list[WeightRecord]:
     require_patient_id(store, patient_code)
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        WeightRecord,
         "SELECT weight_records.*, patients.code AS patient_code FROM weight_records"
         " JOIN patients ON patients.id = weight_records.patient_id"
-        " WHERE patients.code = ?"
-        " ORDER BY weight_records.recorded_at, weight_records.id",
+        " WHERE patients.code = ? ORDER BY weight_records.recorded_at, weight_records.id",
         (patient_code,),
-    ).fetchall()
-    return [row_record(WeightRecord, row) for row in rows]
+    )
 
 
 def weight_summary(store: Store, patient_code: str) -> WeightSummary:

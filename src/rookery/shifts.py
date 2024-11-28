@@ -20,7 +20,7 @@ from rookery.errors import (
     StateTransitionError,
 )
 from rookery.people import ROLES
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -124,15 +124,14 @@ def list_shifts(
     if on_date is not None:
         # Validate the date shape; the prefix match below does the rest.
         parse_date(on_date, field="date")
-    rows = store.connection.execute(
-        f"{_SELECT}"
-        " WHERE (? IS NULL OR people.slug = ?)"
+    return list_records(
+        store.connection,
+        Shift,
+        f"{_SELECT} WHERE (? IS NULL OR people.slug = ?)"
         " AND (? IS NULL OR substr(shifts.starts_at, 1, 10) = ?)"
-        " AND (? IS NULL OR shifts.status = ?)"
-        " ORDER BY shifts.starts_at, shifts.id",
+        " AND (? IS NULL OR shifts.status = ?) ORDER BY shifts.starts_at, shifts.id",
         (person_slug, person_slug, on_date, on_date, status, status),
-    ).fetchall()
-    return [row_record(Shift, row) for row in rows]
+    )
 
 
 def cancel_shift(

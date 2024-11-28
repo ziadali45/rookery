@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from rookery.errors import NotFoundError
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.store import Store
 from rookery.validation import require_positive_int
 
@@ -42,7 +42,9 @@ def list_audit(
     require_positive_int(limit, field="limit")
     start_stamp = f"{start.isoformat()}T00:00:00Z" if start else None
     end_stamp = f"{(end + timedelta(days=1)).isoformat()}T00:00:00Z" if end else None
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        AuditEntry,
         "SELECT * FROM audit_log"
         " WHERE (? IS NULL OR entity = ?)"
         " AND (? IS NULL OR entity_id = ?)"
@@ -66,8 +68,7 @@ def list_audit(
             end_stamp,
             limit,
         ),
-    ).fetchall()
-    return [row_record(AuditEntry, row) for row in rows]
+    )
 
 
 def get_audit_entry(store: Store, entry_id: int) -> AuditEntry:

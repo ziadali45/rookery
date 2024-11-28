@@ -20,9 +20,9 @@ from rookery.errors import (
     NotFoundError,
     PermissionRuleError,
 )
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.store import Store
-from rookery.transitions import require_transition
+from rookery.transitions import transition_slug_status
 from rookery.validation import (
     format_timestamp,
     require_actor,
@@ -124,14 +124,13 @@ def list_people(
 ) -> list[Person]:
     require_optional_choice(role, ROLES, field="role")
     require_optional_choice(status, PERSON_STATUSES, field="status")
-    rows = store.connection.execute(
-        "SELECT * FROM people"
-        " WHERE (? IS NULL OR role = ?)"
-        " AND (? IS NULL OR status = ?)"
-        " ORDER BY name, id",
+    return list_records(
+        store.connection,
+        Person,
+        "SELECT * FROM people WHERE (? IS NULL OR role = ?)"
+        " AND (? IS NULL OR status = ?) ORDER BY name, id",
         (role, role, status, status),
-    ).fetchall()
-    return [row_record(Person, row) for row in rows]
+    )
 
 
 def change_person_status(
@@ -142,28 +141,18 @@ def change_person_status(
     new_status: str,
     now: datetime | None = None,
 ) -> Person:
-    actor = require_actor(actor)
-    require_choice(new_status, PERSON_STATUSES, field="status")
-    stamp = format_timestamp(now if now is not None else datetime.now(timezone.utc))
-    with store.transaction() as conn:
-        row = conn.execute("SELECT status FROM people WHERE slug = ?", (slug,)).fetchone()
-        if row is None:
-            raise NotFoundError(f"no such person: {slug}")
-        current = str(row["status"])
-        require_transition(
-            label="person",
-            key=slug,
-            current=current,
-            new_status=new_status,
-            allowed=_ALLOWED_TRANSITIONS,
-        )
-        conn.execute(
-            "UPDATE people SET status = ?, updated_at = ? WHERE slug = ?",
-            (new_status, stamp, slug),
-        )
-        store.audit(
-            actor, f"status:{new_status}", "person", slug, f"{current} -> {new_status}", now
-        )
+    transition_slug_status(
+        store,
+        table="people",
+        label="person",
+        entity="person",
+        actor=actor,
+        slug=slug,
+        new_status=new_status,
+        statuses=PERSON_STATUSES,
+        allowed=_ALLOWED_TRANSITIONS,
+        now=now,
+    )
     return get_person(store, slug)
 
 
@@ -216,13 +205,14 @@ def grant_qualification(
 
 def list_qualifications(store: Store, person_slug: str) -> list[Qualification]:
     get_person(store, person_slug)
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        Qualification,
         "SELECT qualifications.*, people.slug AS person_slug FROM qualifications"
         " JOIN people ON people.id = qualifications.person_id"
         " WHERE people.slug = ? ORDER BY qualifications.kind, qualifications.issued_on",
         (person_slug,),
-    ).fetchall()
-    return [row_record(Qualification, row) for row in rows]
+    )
 
 
 def is_qualified_on(store: Store, person_slug: str, kind: str, day: date) -> bool:

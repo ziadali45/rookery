@@ -55,4 +55,9 @@ missing or damaged file is reported rather than created or migrated.
 ## Money
 
 Money is USD cents as integers everywhere. Command-line amounts are
-parsed with `Decimal` and fractional cents are refused.
+parsed with `Decimal` and fractional cents are refused. Grant spend
+is never stored as a total: it is derived by summing the cost rows
+linked in `grant_costs`, so remaining cannot drift from the ledger,
+and the overspend check re-reads that derived total inside the write
+transaction. Budgets are annual per category; monthly phasing and
+run-rate forecasts are stated integer formulas, not stored rows.
