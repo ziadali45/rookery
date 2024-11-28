@@ -5,6 +5,27 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-28
+
+### Added
+
+- Grants: applications with applied/awarded/declined/closed
+  lifecycle, reporting deadlines with overdue and due-soon reports,
+  spend attributed from the cost ledger with overspend, restricted
+  category, and period rules refused in transaction, expiring and
+  portfolio reports, and spend by category.
+- Budgets: annual category budgets in exact cents, monthly phasing
+  with exact remainder distribution, variance in basis points,
+  run-rate forecast, monthly actuals, whole-year total, and
+  unbudgeted-spend report.
+- Doctor check for overspent grants; grants and budgets included in
+  finance export/import.
+
+### Changed
+
+- Shared slug status-transition helper and record-listing helper,
+  removing repeated transition and list code across domains.
+
 ## [0.14.0] - 2026-12-28
 
 ### Added
