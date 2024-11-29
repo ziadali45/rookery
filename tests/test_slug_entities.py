@@ -1,0 +1,50 @@
+"""SlugEntity declaration guards and read behaviour."""
+
+from __future__ import annotations
+
+import pytest
+
+from rookery.errors import InvalidInputError, NotFoundError
+from rookery.membership_tiers import MembershipTier, create_tier
+from rookery.slug_entities import SlugEntity
+from rookery.store import Store
+
+TIERS = SlugEntity(
+    table="membership_tiers",
+    label="membership tier",
+    entity="membership_tier",
+    record_type=MembershipTier,
+    order_by="price_cents, id",
+)
+
+
+def test_unknown_table_is_refused_at_declaration() -> None:
+    with pytest.raises(InvalidInputError, match="unknown table"):
+        SlugEntity(
+            table="membership_tiers; DROP TABLE patients",
+            label="tier",
+            entity="tier",
+            record_type=MembershipTier,
+        )
+
+
+def test_unlisted_order_clause_is_refused_at_declaration() -> None:
+    with pytest.raises(InvalidInputError, match="cannot order"):
+        SlugEntity(
+            table="membership_tiers",
+            label="tier",
+            entity="tier",
+            record_type=MembershipTier,
+            order_by="price_cents; DELETE FROM patients",
+        )
+
+
+def test_get_list_and_require_share_the_labelled_refusal(store: Store) -> None:
+    create_tier(store, actor="ada", name="Patron", price_cents=5000, duration_days=365)
+    create_tier(store, actor="ada", name="Friend", price_cents=1200, duration_days=365)
+    assert TIERS.get(store, "patron").price_cents == 5000
+    assert [tier.slug for tier in TIERS.list(store)] == ["friend", "patron"]
+    with store.transaction() as conn:
+        assert TIERS.require_id(conn, "friend") == TIERS.get(store, "friend").id
+    with pytest.raises(NotFoundError, match="no such membership tier: ghost"):
+        TIERS.get(store, "ghost")
