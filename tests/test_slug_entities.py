@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from rookery.errors import InvalidInputError, NotFoundError
+from rookery.errors import ConflictError, InvalidInputError, NotFoundError
 from rookery.membership_tiers import MembershipTier, create_tier
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store
@@ -48,3 +48,23 @@ def test_get_list_and_require_share_the_labelled_refusal(store: Store) -> None:
         assert TIERS.require_id(conn, "friend") == TIERS.get(store, "friend").id
     with pytest.raises(NotFoundError, match="no such membership tier: ghost"):
         TIERS.get(store, "ghost")
+
+
+def test_create_audits_once_and_refuses_a_taken_slug(store: Store) -> None:
+    values = {
+        "slug": "patron",
+        "name": "Patron",
+        "price_cents": 5000,
+        "duration_days": 365,
+        "benefits": "",
+    }
+    created = TIERS.create(store, actor="ada", slug="patron", values=values)
+    assert created.slug == "patron"
+    rows = store.connection.execute(
+        "SELECT actor, action, entity FROM audit_log WHERE entity_id = 'patron'"
+    ).fetchall()
+    assert [(row["actor"], row["action"], row["entity"]) for row in rows] == [
+        ("ada", "create", "membership_tier")
+    ]
+    with pytest.raises(ConflictError, match="membership tier already exists: patron"):
+        TIERS.create(store, actor="ada", slug="patron", values=values)

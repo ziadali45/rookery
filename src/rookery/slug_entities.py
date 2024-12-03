@@ -12,13 +12,15 @@ clause from a closed set, so no caller text reaches SQL.
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Generic, TypeVar
 
 from rookery.errors import InvalidInputError
 from rookery.records import list_records, row_record
 from rookery.schema_tables import TABLES
-from rookery.store import Store, fetch_by_slug
+from rookery.store import Store, create_slug_row, fetch_by_slug
 
 T = TypeVar("T")
 
@@ -61,6 +63,36 @@ class SlugEntity(Generic[T]):
 
     def require_id(self, conn: sqlite3.Connection, slug: str) -> int:
         return int(self.require_row(conn, slug)["id"])
+
+    def create(
+        self,
+        store: Store,
+        *,
+        actor: str,
+        slug: str,
+        values: Mapping[str, object],
+        detail: str = "",
+        now: datetime | None = None,
+        check: Callable[[sqlite3.Connection], Mapping[str, object]] | None = None,
+    ) -> T:
+        """Insert through the shared slug-row shape and read it back.
+
+        Domain validation stays with the caller; uniqueness, stamps,
+        and the audit row are the shared transaction in the store.
+        """
+        create_slug_row(
+            store,
+            self.table,
+            slug,
+            label=self.label,
+            entity=self.entity,
+            actor=actor,
+            values=values,
+            detail=detail,
+            now=now,
+            check=check,
+        )
+        return self.get(store, slug)
 
     def list(self, store: Store) -> list[T]:
         # Table and order clause are allowlisted at declaration time.
