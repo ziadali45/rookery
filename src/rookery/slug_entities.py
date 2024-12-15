@@ -11,6 +11,7 @@ clause from a closed set, so no caller text reaches SQL.
 
 from __future__ import annotations
 
+import builtins
 import sqlite3
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -23,6 +24,8 @@ from rookery.schema_tables import TABLES
 from rookery.store import Store, create_slug_row, fetch_by_slug
 
 T = TypeVar("T")
+
+_FILTER_COLUMNS = frozenset({"habitat", "kind", "status", "category"})
 
 _ORDERS = frozenset(
     {
@@ -98,3 +101,22 @@ class SlugEntity(Generic[T]):
         # Table and order clause are allowlisted at declaration time.
         sql = f"SELECT * FROM {self.table} ORDER BY {self.order_by}"  # nosec B608
         return list_records(store.connection, self.record_type, sql)
+
+    def list_filtered(self, store: Store, **filters: str | None) -> builtins.list[T]:
+        """List with optional equality filters; absence means no filter.
+
+        Filter columns come from a closed set and values stay bound as
+        nullable parameters, so an omitted filter never becomes a
+        silently assumed default value.
+        """
+        clauses: list[str] = []
+        params: list[object] = []
+        for column, value in filters.items():
+            if column not in _FILTER_COLUMNS:
+                raise InvalidInputError(f"cannot filter {self.table} by {column!r}")
+            clauses.append(f"(? IS NULL OR {column} = ?)")
+            params.extend((value, value))
+        where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+        # Table, columns, and order are allowlisted; values are bound.
+        sql = f"SELECT * FROM {self.table}{where} ORDER BY {self.order_by}"  # nosec B608
+        return list_records(store.connection, self.record_type, sql, params)
