@@ -67,7 +67,7 @@ class SlugEntity(Generic[T]):
     def require_id(self, conn: sqlite3.Connection, slug: str) -> int:
         return int(self.require_row(conn, slug)["id"])
 
-    def create(
+    def create_row(
         self,
         store: Store,
         *,
@@ -77,11 +77,11 @@ class SlugEntity(Generic[T]):
         detail: str = "",
         now: datetime | None = None,
         check: Callable[[sqlite3.Connection], Mapping[str, object]] | None = None,
-    ) -> T:
-        """Insert through the shared slug-row shape and read it back.
+    ) -> None:
+        """Insert through the shared slug-row shape, without read-back.
 
-        Domain validation stays with the caller; uniqueness, stamps,
-        and the audit row are the shared transaction in the store.
+        For records whose read shape joins other tables, the domain
+        reads the created record its own way after this insert.
         """
         create_slug_row(
             store,
@@ -94,6 +94,22 @@ class SlugEntity(Generic[T]):
             detail=detail,
             now=now,
             check=check,
+        )
+
+    def create(
+        self,
+        store: Store,
+        *,
+        actor: str,
+        slug: str,
+        values: Mapping[str, object],
+        detail: str = "",
+        now: datetime | None = None,
+        check: Callable[[sqlite3.Connection], Mapping[str, object]] | None = None,
+    ) -> T:
+        """Insert and read back; validation stays with the caller."""
+        self.create_row(
+            store, actor=actor, slug=slug, values=values, detail=detail, now=now, check=check
         )
         return self.get(store, slug)
 

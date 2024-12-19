@@ -62,6 +62,22 @@ def test_create_audits_once_and_refuses_a_taken_slug(store: Store) -> None:
         TIERS.create(store, actor="ada", slug="patron", values=values)
 
 
+def test_create_row_inserts_without_read_back(store: Store) -> None:
+    TIERS.create_row(
+        store,
+        actor="ada",
+        slug="friend",
+        values={
+            "slug": "friend",
+            "name": "Friend",
+            "price_cents": 1200,
+            "duration_days": 365,
+            "benefits": "",
+        },
+    )
+    assert TIERS.get(store, "friend").price_cents == 1200
+
+
 def test_list_filtered_refuses_unlisted_columns(store: Store) -> None:
     with pytest.raises(InvalidInputError, match="cannot filter membership_tiers by 'slug'"):
         TIERS.list_filtered(store, slug="patron")
