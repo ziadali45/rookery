@@ -78,6 +78,23 @@ def test_create_row_inserts_without_read_back(store: Store) -> None:
     assert TIERS.get(store, "friend").price_cents == 1200
 
 
+def test_create_named_derives_slug_and_refuses_blank_actor(store: Store) -> None:
+    created = TIERS.create_named(
+        store,
+        actor="ada",
+        name="  Patron Circle ",
+        values={"price_cents": 5000, "duration_days": 365, "benefits": ""},
+    )
+    assert (created.slug, created.name) == ("patron-circle", "Patron Circle")
+    with pytest.raises(InvalidInputError):
+        TIERS.create_named(
+            store,
+            actor=" ",
+            name="Friend",
+            values={"price_cents": 1, "duration_days": 1, "benefits": ""},
+        )
+
+
 def test_list_filtered_refuses_unlisted_columns(store: Store) -> None:
     with pytest.raises(InvalidInputError, match="cannot filter membership_tiers by 'slug'"):
         TIERS.list_filtered(store, slug="patron")
