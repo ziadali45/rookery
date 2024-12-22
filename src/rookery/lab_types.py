@@ -14,7 +14,7 @@ from datetime import datetime
 from rookery.records import DictRecord
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store
-from rookery.validation import require_actor, require_name, slugify
+from rookery.validation import require_name
 
 
 @dataclass(frozen=True)
@@ -35,12 +35,10 @@ LAB_TEST_TYPES = SlugEntity(
 def create_lab_test_type(
     store: Store, *, actor: str, name: str, unit: str, now: datetime | None = None
 ) -> LabTestType:
-    actor = require_actor(actor)
-    name = require_name(name)
     unit = require_name(unit, field="unit")
-    slug = slugify(name)
-    values = {"slug": slug, "name": name, "unit": unit}
-    return LAB_TEST_TYPES.create(store, actor=actor, slug=slug, values=values, now=now)
+    return LAB_TEST_TYPES.create_named(
+        store, actor=actor, name=name, values={"unit": unit}, now=now
+    )
 
 
 def get_lab_test_type(store: Store, slug: str) -> LabTestType:
