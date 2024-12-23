@@ -14,13 +14,7 @@ from datetime import datetime
 from rookery.records import DictRecord
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store
-from rookery.validation import (
-    require_actor,
-    require_choice,
-    require_name,
-    require_non_negative_int,
-    slugify,
-)
+from rookery.validation import require_choice, require_non_negative_int
 
 STOCK_KINDS = ("food", "medicine", "consumable")
 STOCK_UNITS = ("gram", "millilitre", "tablet", "item")
@@ -53,20 +47,11 @@ def create_stock_item(
     reorder_threshold_milli: int = 0,
     now: datetime | None = None,
 ) -> StockItem:
-    actor = require_actor(actor)
-    name = require_name(name)
     require_choice(kind, STOCK_KINDS, field="kind")
     require_choice(unit, STOCK_UNITS, field="unit")
     require_non_negative_int(reorder_threshold_milli, field="reorder_threshold_milli")
-    slug = slugify(name)
-    values = {
-        "slug": slug,
-        "name": name,
-        "kind": kind,
-        "unit": unit,
-        "reorder_threshold_milli": reorder_threshold_milli,
-    }
-    return STOCK_ITEMS.create(store, actor=actor, slug=slug, values=values, now=now)
+    values = {"kind": kind, "unit": unit, "reorder_threshold_milli": reorder_threshold_milli}
+    return STOCK_ITEMS.create_named(store, actor=actor, name=name, values=values, now=now)
 
 
 def get_stock_item(store: Store, slug: str) -> StockItem:
