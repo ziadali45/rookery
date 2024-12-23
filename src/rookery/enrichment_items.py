@@ -10,13 +10,7 @@ from rookery.records import DictRecord
 from rookery.slug_entities import SlugEntity
 from rookery.species import HABITATS
 from rookery.store import Store
-from rookery.validation import (
-    require_actor,
-    require_choice,
-    require_name,
-    require_range,
-    slugify,
-)
+from rookery.validation import require_choice, require_range
 
 ENRICHMENT_KINDS = ("foraging", "sensory", "structural", "social", "cognitive")
 
@@ -51,21 +45,12 @@ def create_enrichment_item(
     lifespan_days: int,
     now: datetime | None = None,
 ) -> EnrichmentItem:
-    actor = require_actor(actor)
-    name = require_name(name)
     require_choice(kind, ENRICHMENT_KINDS, field="kind")
     require_choice(habitat, HABITATS, field="habitat")
     require_range(lifespan_days, field="lifespan_days", low=1, high=3650)
-    slug = slugify(name)
-    values = {
-        "slug": slug,
-        "name": name,
-        "kind": kind,
-        "habitat": habitat,
-        "lifespan_days": lifespan_days,
-    }
-    return ENRICHMENT_ITEMS.create(
-        store, actor=actor, slug=slug, values=values, detail=f"kind={kind}", now=now
+    values = {"kind": kind, "habitat": habitat, "lifespan_days": lifespan_days}
+    return ENRICHMENT_ITEMS.create_named(
+        store, actor=actor, name=name, values=values, detail=f"kind={kind}", now=now
     )
 
 
