@@ -14,7 +14,8 @@ from rookery.costs import COST_CATEGORIES
 from rookery.errors import InvalidInputError
 from rookery.money import require_positive
 from rookery.records import DictRecord, fetch_record, list_records
-from rookery.store import Store, create_slug_row
+from rookery.slug_entities import SlugEntity
+from rookery.store import Store
 from rookery.transitions import transition_slug_status
 from rookery.validation import (
     require_actor,
@@ -44,6 +45,8 @@ class Grant(DictRecord):
     created_at: str
     updated_at: str
 
+
+GRANTS = SlugEntity(table="grants", label="grant", entity="grant", record_type=Grant)
 
 _SELECT = (
     "SELECT grants.*, COALESCE(SUM(costs.amount_cents), 0) AS spent_cents,"
@@ -86,13 +89,10 @@ def create_grant(
     if ends_on < starts_on:
         raise InvalidInputError(f"ends_on {ends_on} is before starts_on {starts_on}")
     slug = slugify(f"{funder} {title}")
-    create_slug_row(
+    GRANTS.create_row(
         store,
-        "grants",
-        slug,
-        label="grant",
-        entity="grant",
         actor=actor,
+        slug=slug,
         values={
             "slug": slug,
             "funder": funder,
