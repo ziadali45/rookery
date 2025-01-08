@@ -44,12 +44,12 @@ ETHOGRAM = {
 OBSERVER_ROLES = frozenset({"vet", "vet-nurse", "keeper", "volunteer"})
 _POINTS = ", ".join(f"('{code}', {points})" for code, points in ETHOGRAM.items())
 _SELECT = (
-    "SELECT behaviour_observations.*, patients.code AS patient_code,"
+    "SELECT behaviour_observations.*, patients.code AS patient_code,"  # noqa: S608
     " people.slug AS observer_slug, points.welfare_points AS welfare_points"
     " FROM behaviour_observations"
     " JOIN patients ON patients.id = behaviour_observations.patient_id"
     " JOIN people ON people.id = behaviour_observations.observer_id"
-    f" JOIN (SELECT column1 AS code, column2 AS welfare_points FROM (VALUES {_POINTS})) points"  # nosec B608 - _POINTS from literal ethogram
+    f" JOIN (SELECT column1 AS code, column2 AS welfare_points FROM (VALUES {_POINTS})) points"  # nosec B608
     " ON points.code = behaviour_observations.code"
 )
 
@@ -124,7 +124,7 @@ def welfare_summary(store: Store, patient_code: str) -> WelfareSummary:
     """Duration-weighted mean welfare points; unknown with no data."""
     require_patient_id(store, patient_code)
     row = store.connection.execute(
-        "SELECT COUNT(*) AS observations,"
+        "SELECT COUNT(*) AS observations,"  # noqa: S608
         " COALESCE(SUM(behaviour_observations.duration_minutes), 0) AS total_minutes,"
         " COALESCE(SUM(points.welfare_points"
         "   * behaviour_observations.duration_minutes), 0) AS weighted_points"

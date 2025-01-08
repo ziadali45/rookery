@@ -28,7 +28,7 @@ def _summary(store: Store, column: str) -> list[GrantSummary]:
         GrantSummary,
         # Per-grant subquery first: joining costs directly would
         # multiply each grant amount by its number of linked costs.
-        f"SELECT group_key, COUNT(*) AS grant_count,"  # nosec B608
+        f"SELECT group_key, COUNT(*) AS grant_count,"  # nosec B608  # noqa: S608
         " SUM(amount_cents) AS amount_cents, SUM(spent_cents) AS spent_cents,"
         " SUM(amount_cents) - SUM(spent_cents) AS remaining_cents,"
         " NULL AS spent_basis_points FROM ("
