@@ -6,6 +6,7 @@ from datetime import date
 
 import pytest
 
+from helpers import foster_store, make_checked_carer
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StateTransitionError
 from rookery.foster_carers import (
     change_carer_status,
@@ -83,3 +84,11 @@ def test_carer_status_transitions(store: Store) -> None:
     assert left.status == "left"
     back = change_carer_status(store, actor="ada", slug="mina-hart", new_status="active")
     assert back.status == "active"
+
+
+def test_foster_helpers_seed_checked_carer_and_patient(store: Store) -> None:
+    foster_store(store)
+    carer = get_carer(store, "mina-hart")
+    assert carer.home_check_state(date(2026, 12, 28)) == "valid"
+    other = make_checked_carer(store, name="Jonas Reid", capacity=1)
+    assert other.capacity == 1
