@@ -12,10 +12,11 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from rookery.errors import InvalidInputError
+from rookery.errors import ConflictError, InvalidInputError
 from rookery.records import DictRecord
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store
+from rookery.transitions import transition_slug_status
 from rookery.validation import (
     require_actor,
     require_choice,
@@ -126,4 +127,46 @@ def record_home_check(
             (outcome, checked_on.isoformat(), expires_on.isoformat(), stamp_now(now), slug),
         )
         store.audit(actor, f"home-check:{outcome}", "foster_carer", slug, "", now)
+    return get_carer(store, slug)
+
+
+_ALLOWED: dict[str, frozenset[str]] = {
+    "active": frozenset({"paused", "left"}),
+    "paused": frozenset({"active", "left"}),
+    "left": frozenset({"active"}),
+}
+
+
+def change_carer_status(
+    store: Store, *, actor: str, slug: str, new_status: str, now: datetime | None = None
+) -> FosterCarer:
+    """Pause, leave, or return; never strand an active placement."""
+
+    def guard(conn: sqlite3.Connection, row: sqlite3.Row) -> None:
+        if new_status == "active":
+            return
+        active = conn.execute(
+            "SELECT COUNT(*) AS total FROM foster_placements"
+            " WHERE carer_id = ? AND status = 'active'",
+            (int(row["id"]),),
+        ).fetchone()
+        if int(active["total"]):
+            raise ConflictError(
+                f"foster carer {slug} still has {active['total']} active placement(s);"
+                f" return them before {new_status}"
+            )
+
+    transition_slug_status(
+        store,
+        table="foster_carers",
+        label="foster carer",
+        entity="foster_carer",
+        actor=actor,
+        slug=slug,
+        new_status=new_status,
+        statuses=CARER_STATUSES,
+        allowed=_ALLOWED,
+        guard=guard,
+        now=now,
+    )
     return get_carer(store, slug)

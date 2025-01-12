@@ -6,8 +6,14 @@ from datetime import date
 
 import pytest
 
-from rookery.errors import ConflictError, InvalidInputError, NotFoundError
-from rookery.foster_carers import create_carer, get_carer, list_carers, record_home_check
+from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StateTransitionError
+from rookery.foster_carers import (
+    change_carer_status,
+    create_carer,
+    get_carer,
+    list_carers,
+    record_home_check,
+)
 from rookery.store import Store
 
 
@@ -65,3 +71,15 @@ def test_home_check_state_derives_from_dates(store: Store) -> None:
             checked_on=date(2027, 6, 2),
             expires_on=date(2027, 6, 2),
         )
+
+
+def test_carer_status_transitions(store: Store) -> None:
+    create_carer(store, actor="ada", name="Mina Hart", capacity=2)
+    paused = change_carer_status(store, actor="ada", slug="mina-hart", new_status="paused")
+    assert paused.status == "paused"
+    with pytest.raises(StateTransitionError, match="already paused"):
+        change_carer_status(store, actor="ada", slug="mina-hart", new_status="paused")
+    left = change_carer_status(store, actor="ada", slug="mina-hart", new_status="left")
+    assert left.status == "left"
+    back = change_carer_status(store, actor="ada", slug="mina-hart", new_status="active")
+    assert back.status == "active"
