@@ -1,22 +1,10 @@
 import pytest
 
-from helpers import json_out, run_cli, run_cli_json
+from helpers import json_out, run_cli_json, set_budget_cli
 
 
 def test_budget_total_command(db: str, capsys: pytest.CaptureFixture[str]) -> None:
-    run_cli(
-        db,
-        "budget",
-        "set",
-        "--actor",
-        "ada",
-        "--year",
-        "2026",
-        "--category",
-        "food",
-        "--amount",
-        "1200.00",
-    )
+    set_budget_cli(db)
     capsys.readouterr()
     assert run_cli_json(db, "budget", "total", "--year", "2026") == 0
     row = json_out(capsys)
