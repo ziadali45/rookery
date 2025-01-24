@@ -15,7 +15,8 @@ from datetime import date, datetime, timedelta
 from rookery.errors import ConflictError, NotFoundError
 from rookery.membership_tiers import require_tier
 from rookery.records import DictRecord, list_records, row_record
-from rookery.store import Store, fetch_by_slug, insert_row, require_slug_free
+from rookery.slug_entities import SlugEntity
+from rookery.store import Store, insert_row, require_slug_free
 from rookery.validation import (
     current_moment,
     require_actor,
@@ -43,6 +44,9 @@ class Member(DictRecord):
     email: str
     created_at: str
     updated_at: str
+
+
+MEMBERS = SlugEntity(table="members", label="member", entity="member", record_type=Member)
 
 
 @dataclass(frozen=True)
@@ -145,7 +149,11 @@ def get_period(store: Store, period_id: int) -> MembershipPeriod:
 
 
 def get_member(store: Store, slug: str) -> Member:
-    return row_record(Member, fetch_by_slug(store.connection, "members", slug, label="member"))
+    return MEMBERS.get(store, slug)
+
+
+def list_members(store: Store) -> list[Member]:
+    return MEMBERS.list(store)
 
 
 def list_periods(store: Store, member_slug: str) -> list[MembershipPeriod]:
