@@ -4,22 +4,15 @@ from __future__ import annotations
 
 from datetime import date
 
-from helpers import foster_store, make_checked_carer
-from rookery.foster_placements import end_placement, place_patient
+from helpers import foster_store, make_checked_carer, make_placement
+from rookery.foster_placements import end_placement
 from rookery.foster_reports import allowance_by_carer, capacity_report, expiring_home_checks
 from rookery.store import Store
 
 
 def test_allowance_by_carer_is_exact_cents(store: Store) -> None:
     foster_store(store)
-    placement = place_patient(
-        store,
-        actor="ada",
-        patient_code="kite-001",
-        carer_slug="mina-hart",
-        starts_on=date(2026, 12, 28),
-        allowance_cents_per_day=450,
-    )
+    placement = make_placement(store)
     end_placement(
         store,
         actor="ada",
@@ -38,14 +31,7 @@ def test_allowance_by_carer_is_exact_cents(store: Store) -> None:
 def test_capacity_and_expiring_reports(store: Store) -> None:
     foster_store(store)
     make_checked_carer(store, name="Jonas Reid", capacity=1)
-    place_patient(
-        store,
-        actor="ada",
-        patient_code="kite-001",
-        carer_slug="mina-hart",
-        starts_on=date(2026, 12, 28),
-        allowance_cents_per_day=450,
-    )
+    make_placement(store)
     rows = {row.carer_slug: row for row in capacity_report(store, as_of=date(2026, 12, 28))}
     assert rows["mina-hart"].active_placements == 1
     assert rows["mina-hart"].free_places == 1
