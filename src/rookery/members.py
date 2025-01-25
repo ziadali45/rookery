@@ -152,10 +152,6 @@ def get_member(store: Store, slug: str) -> Member:
     return MEMBERS.get(store, slug)
 
 
-def list_members(store: Store) -> list[Member]:
-    return MEMBERS.list(store)
-
-
 def list_periods(store: Store, member_slug: str) -> list[MembershipPeriod]:
     get_member(store, member_slug)
     return list_records(

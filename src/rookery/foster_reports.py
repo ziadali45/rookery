@@ -10,8 +10,9 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from rookery.errors import InvalidInputError
+from rookery.foster_carers import FosterCarer
 from rookery.foster_placements import list_placements
-from rookery.records import DictRecord
+from rookery.records import DictRecord, row_record
 from rookery.store import Store
 
 
@@ -62,11 +63,7 @@ def allowance_by_carer(store: Store, *, as_of: date) -> list[CarerAllowance]:
 
 def capacity_report(store: Store, *, as_of: date) -> list[CarerCapacity]:
     rows = store.connection.execute(
-        "SELECT foster_carers.slug AS slug, foster_carers.status AS status,"
-        " foster_carers.capacity AS capacity,"
-        " foster_carers.home_check_status AS home_check_status,"
-        " foster_carers.home_check_expires_on AS expires_on,"
-        " COUNT(foster_placements.id) AS active_placements"
+        "SELECT foster_carers.*, COUNT(foster_placements.id) AS active_placements"
         " FROM foster_carers"
         " LEFT JOIN foster_placements ON foster_placements.carer_id = foster_carers.id"
         " AND foster_placements.status = 'active'"
@@ -74,22 +71,16 @@ def capacity_report(store: Store, *, as_of: date) -> list[CarerCapacity]:
     ).fetchall()
     report: list[CarerCapacity] = []
     for row in rows:
-        capacity = int(row["capacity"])
+        carer = row_record(FosterCarer, row)
         active = int(row["active_placements"])
-        if str(row["home_check_status"]) != "passed":
-            state = str(row["home_check_status"])
-        elif row["expires_on"] is None or as_of.isoformat() >= str(row["expires_on"]):
-            state = "expired"
-        else:
-            state = "valid"
         report.append(
             CarerCapacity(
-                carer_slug=str(row["slug"]),
-                status=str(row["status"]),
-                capacity=capacity,
+                carer_slug=carer.slug,
+                status=carer.status,
+                capacity=carer.capacity,
                 active_placements=active,
-                free_places=capacity - active,
-                home_check_state=state,
+                free_places=carer.capacity - active,
+                home_check_state=carer.home_check_state(as_of),
             )
         )
     return report
