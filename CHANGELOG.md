@@ -5,6 +5,27 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-28
+
+### Added
+
+- Foster care: carers with derived home-check validity, placements
+  for in-care patients with capacity and one-active-placement rules,
+  mandatory return reasons, fourteen-day check-ins with derived
+  overdue list, exact-cent daily allowance, capacity and
+  expiring-home-check reports, doctor warning, and clinical
+  export/import coverage.
+
+### Changed
+
+- Generic allowlisted slug-entity record layer now backs tiers, lab
+  test types, donors, enrichment and stock items, diet plans,
+  release sites, events, grants, courses, enclosures, members, and
+  foster carers; generic CLI slug/list registration and test builder
+  defaults remove repeated code.
+- Ruff security (`S`) rules enabled; allowlisted SQL annotated at
+  each site, test assertions exempted by declared per-file ignore.
+
 ## [0.15.0] - 2026-12-28
 
 ### Added
