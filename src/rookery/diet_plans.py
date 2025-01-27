@@ -13,7 +13,8 @@ from datetime import datetime
 
 from rookery.errors import NotFoundError
 from rookery.records import DictRecord, list_records, row_record
-from rookery.store import Store, create_slug_row, fetch_by_slug
+from rookery.slug_entities import SlugEntity
+from rookery.store import Store
 from rookery.validation import require_actor, require_name, slugify, stamp_now
 
 _SELECT = (
@@ -32,6 +33,11 @@ class DietPlan(DictRecord):
     active: bool
     created_at: str
     updated_at: str
+
+
+DIET_PLANS = SlugEntity(
+    table="diet_plans", label="diet plan", entity="diet_plan", record_type=DietPlan
+)
 
 
 def require_species_id(conn: sqlite3.Connection, slug: str) -> int:
@@ -57,13 +63,10 @@ def create_diet_plan(
     name = require_name(name)
     slug = slugify(name)
     values = {"slug": slug, "name": name, "notes": notes.strip()}
-    create_slug_row(
+    DIET_PLANS.create_row(
         store,
-        "diet_plans",
-        slug,
-        label="diet plan",
-        entity="diet_plan",
         actor=actor,
+        slug=slug,
         values=values,
         detail=f"species={species_slug}",
         now=now,
@@ -80,7 +83,7 @@ def get_diet_plan(store: Store, slug: str) -> DietPlan:
 
 
 def require_diet_plan(conn: sqlite3.Connection, slug: str) -> sqlite3.Row:
-    return fetch_by_slug(conn, "diet_plans", slug, label="diet plan")
+    return DIET_PLANS.require_row(conn, slug)
 
 
 def list_diet_plans(

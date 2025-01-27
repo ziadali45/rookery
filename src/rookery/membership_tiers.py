@@ -6,15 +6,10 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
 
-from rookery.records import DictRecord, list_records, row_record
-from rookery.store import Store, create_slug_row, fetch_by_slug
-from rookery.validation import (
-    require_actor,
-    require_name,
-    require_non_negative_int,
-    require_range,
-    slugify,
-)
+from rookery.records import DictRecord
+from rookery.slug_entities import SlugEntity
+from rookery.store import Store
+from rookery.validation import require_non_negative_int, require_range
 
 
 @dataclass(frozen=True)
@@ -29,6 +24,15 @@ class MembershipTier(DictRecord):
     updated_at: str
 
 
+TIERS = SlugEntity(
+    table="membership_tiers",
+    label="membership tier",
+    entity="membership_tier",
+    record_type=MembershipTier,
+    order_by="price_cents, id",
+)
+
+
 def create_tier(
     store: Store,
     *,
@@ -39,41 +43,23 @@ def create_tier(
     benefits: str = "",
     now: datetime | None = None,
 ) -> MembershipTier:
-    actor = require_actor(actor)
-    name = require_name(name)
     require_non_negative_int(price_cents, field="price_cents")
     require_range(duration_days, field="duration_days", low=1, high=3650)
-    slug = slugify(name)
     values = {
-        "slug": slug,
-        "name": name,
         "price_cents": price_cents,
         "duration_days": duration_days,
         "benefits": benefits.strip(),
     }
-    create_slug_row(
-        store,
-        "membership_tiers",
-        slug,
-        label="membership tier",
-        entity="membership_tier",
-        actor=actor,
-        values=values,
-        now=now,
-    )
-    return get_tier(store, slug)
+    return TIERS.create_named(store, actor=actor, name=name, values=values, now=now)
 
 
 def get_tier(store: Store, slug: str) -> MembershipTier:
-    row = fetch_by_slug(store.connection, "membership_tiers", slug, label="membership tier")
-    return row_record(MembershipTier, row)
+    return TIERS.get(store, slug)
 
 
 def require_tier(conn: sqlite3.Connection, slug: str) -> sqlite3.Row:
-    return fetch_by_slug(conn, "membership_tiers", slug, label="membership tier")
+    return TIERS.require_row(conn, slug)
 
 
 def list_tiers(store: Store) -> list[MembershipTier]:
-    return list_records(
-        store.connection, MembershipTier, "SELECT * FROM membership_tiers ORDER BY price_cents, id"
-    )
+    return TIERS.list(store)

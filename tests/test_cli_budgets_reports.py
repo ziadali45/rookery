@@ -1,35 +1,11 @@
 import pytest
 
-from helpers import json_rows, run_cli, run_cli_json
+from helpers import add_cost_cli, json_rows, run_cli_json, set_budget_cli
 
 
 def test_budget_variance_forecast_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
-    run_cli(
-        db,
-        "budget",
-        "set",
-        "--actor",
-        "ada",
-        "--year",
-        "2026",
-        "--category",
-        "food",
-        "--amount",
-        "1200.00",
-    )
-    run_cli(
-        db,
-        "cost",
-        "add",
-        "--actor",
-        "ada",
-        "--category",
-        "food",
-        "--amount",
-        "100.00",
-        "--on",
-        "2026-12-01",
-    )
+    set_budget_cli(db)
+    add_cost_cli(db)
     capsys.readouterr()
     assert run_cli_json(db, "budget", "variance", "--year", "2026") == 0
     assert json_rows(capsys)[0]["variance_cents"] == 110000

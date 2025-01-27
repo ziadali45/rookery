@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.cli_common import SubParsers, add_actor, add_command, add_group
+from rookery.cli_common import SubParsers, add_command, add_group, add_slug_command
 from rookery.render import emit_record, emit_records
 from rookery.species import (
     DIET_CLASSES,
@@ -35,12 +35,8 @@ def register(commands: SubParsers) -> None:
     listing.add_argument("--habitat", choices=HABITATS, default=None)
     listing.add_argument("--include-archived", action="store_true")
 
-    show = add_command(species_commands, "show", "show one species profile")
-    show.add_argument("slug")
-
-    archive = add_command(species_commands, "archive", "archive a species profile")
-    archive.add_argument("slug")
-    add_actor(archive)
+    add_slug_command(species_commands, "show", "show one species profile")
+    add_slug_command(species_commands, "archive", "archive a species profile", actor=True)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:

@@ -14,7 +14,8 @@ from datetime import datetime
 
 from rookery.errors import ConflictError, NotFoundError, StateTransitionError
 from rookery.records import DictRecord, list_records, row_record
-from rookery.store import Store, create_slug_row, fetch_by_slug, insert_row
+from rookery.slug_entities import SlugEntity
+from rookery.store import Store, insert_row
 from rookery.validation import (
     format_timestamp,
     require_actor,
@@ -40,6 +41,11 @@ class Event(DictRecord):
     capacity: int
     created_at: str
     updated_at: str
+
+
+EVENTS = SlugEntity(
+    table="events", label="event", entity="event", record_type=Event, order_by="starts_at, id"
+)
 
 
 @dataclass(frozen=True)
@@ -73,18 +79,15 @@ def create_event(
         "starts_at": format_timestamp(starts_at),
         "capacity": capacity,
     }
-    create_slug_row(
-        store, "events", slug, label="event", entity="event", actor=actor, values=values, now=now
-    )
-    return get_event(store, slug)
+    return EVENTS.create(store, actor=actor, slug=slug, values=values, now=now)
 
 
 def get_event(store: Store, slug: str) -> Event:
-    return row_record(Event, fetch_by_slug(store.connection, "events", slug, label="event"))
+    return EVENTS.get(store, slug)
 
 
 def list_events(store: Store) -> list[Event]:
-    return list_records(store.connection, Event, "SELECT * FROM events ORDER BY starts_at, id")
+    return EVENTS.list(store)
 
 
 def _confirmed_seats(conn: sqlite3.Connection, event_id: int) -> int:
@@ -111,7 +114,7 @@ def book_event(
     email = require_email(email)
     require_positive_int(seats, field="seats")
     with store.transaction() as conn:
-        event = fetch_by_slug(conn, "events", event_slug, label="event")
+        event = EVENTS.require_row(conn, event_slug)
         if conn.execute(
             "SELECT id FROM event_bookings WHERE event_id = ? AND email = ?",
             (int(event["id"]), email),

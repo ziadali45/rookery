@@ -16,18 +16,12 @@ from datetime import datetime
 
 from rookery.errors import ConflictError
 from rookery.maintenance import open_critical_work
-from rookery.records import DictRecord, list_records, row_record
+from rookery.records import DictRecord
+from rookery.slug_entities import SlugEntity
 from rookery.species import HABITATS, SIZE_CLASS_UNITS, Species
-from rookery.store import Store, create_slug_row, fetch_by_slug
+from rookery.store import Store
 from rookery.transitions import transition_slug_status
-from rookery.validation import (
-    require_actor,
-    require_choice,
-    require_name,
-    require_optional_choice,
-    require_positive_int,
-    slugify,
-)
+from rookery.validation import require_choice, require_optional_choice, require_positive_int
 
 ENCLOSURE_STATUSES = ("available", "maintenance", "quarantine", "closed")
 
@@ -65,6 +59,11 @@ class Enclosure(DictRecord):
         return SIZE_CLASS_UNITS[species.size_class] <= self.capacity_units
 
 
+ENCLOSURES = SlugEntity(
+    table="enclosures", label="enclosure", entity="enclosure", record_type=Enclosure
+)
+
+
 def create_enclosure(
     store: Store,
     *,
@@ -75,35 +74,19 @@ def create_enclosure(
     location: str = "",
     now: datetime | None = None,
 ) -> Enclosure:
-    actor = require_actor(actor)
-    name = require_name(name)
     require_choice(habitat, HABITATS, field="habitat")
     require_positive_int(capacity_units, field="capacity_units")
-    slug = slugify(name)
     values = {
-        "slug": slug,
-        "name": name,
         "habitat": habitat,
         "capacity_units": capacity_units,
         "status": "available",
         "location": location.strip(),
     }
-    create_slug_row(
-        store,
-        "enclosures",
-        slug,
-        label="enclosure",
-        entity="enclosure",
-        actor=actor,
-        values=values,
-        now=now,
-    )
-    return get_enclosure(store, slug)
+    return ENCLOSURES.create_named(store, actor=actor, name=name, values=values, now=now)
 
 
 def get_enclosure(store: Store, slug: str) -> Enclosure:
-    row = fetch_by_slug(store.connection, "enclosures", slug, label="enclosure")
-    return row_record(Enclosure, row)
+    return ENCLOSURES.get(store, slug)
 
 
 def list_enclosures(
@@ -111,13 +94,7 @@ def list_enclosures(
 ) -> list[Enclosure]:
     require_optional_choice(habitat, HABITATS, field="habitat")
     require_optional_choice(status, ENCLOSURE_STATUSES, field="status")
-    return list_records(
-        store.connection,
-        Enclosure,
-        "SELECT * FROM enclosures WHERE (? IS NULL OR habitat = ?)"
-        " AND (? IS NULL OR status = ?) ORDER BY name, id",
-        (habitat, habitat, status, status),
-    )
+    return ENCLOSURES.list_filtered(store, habitat=habitat, status=status)
 
 
 def change_enclosure_status(

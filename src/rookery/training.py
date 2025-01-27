@@ -13,8 +13,9 @@ from datetime import datetime
 
 from rookery.errors import ConflictError, InvalidInputError, PermissionRuleError
 from rookery.people import QUALIFICATION_KINDS, ROLES, is_qualified_on, require_active_person
-from rookery.records import DictRecord, fetch_record, list_records, row_record
-from rookery.store import Store, create_slug_row, fetch_by_slug, insert_row, require_key_free
+from rookery.records import DictRecord, fetch_record, list_records
+from rookery.slug_entities import SlugEntity
+from rookery.store import Store, insert_row, require_key_free
 from rookery.validation import (
     format_timestamp,
     require_actor,
@@ -42,6 +43,11 @@ class Course(DictRecord):
     updated_at: str
 
 
+COURSES = SlugEntity(
+    table="courses", label="course", entity="course", record_type=Course, order_by="title, id"
+)
+
+
 def create_course(
     store: Store,
     *,
@@ -67,18 +73,15 @@ def create_course(
         "qualification_kind": qualification_kind,
         "validity_days": validity_days,
     }
-    create_slug_row(
-        store, "courses", slug, label="course", entity="course", actor=actor, values=values, now=now
-    )
-    return get_course(store, slug)
+    return COURSES.create(store, actor=actor, slug=slug, values=values, now=now)
 
 
 def get_course(store: Store, slug: str) -> Course:
-    return row_record(Course, fetch_by_slug(store.connection, "courses", slug, label="course"))
+    return COURSES.get(store, slug)
 
 
 def list_courses(store: Store) -> list[Course]:
-    return list_records(store.connection, Course, "SELECT * FROM courses ORDER BY title, id")
+    return COURSES.list(store)
 
 
 @dataclass(frozen=True)

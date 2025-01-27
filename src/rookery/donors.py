@@ -10,9 +10,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from rookery.records import DictRecord, list_records, row_record
-from rookery.store import Store, create_slug_row, fetch_by_slug
-from rookery.validation import require_actor, require_email, require_name, slugify
+from rookery.records import DictRecord
+from rookery.slug_entities import SlugEntity
+from rookery.store import Store
+from rookery.validation import require_email
 
 
 @dataclass(frozen=True)
@@ -26,6 +27,9 @@ class Donor(DictRecord):
     updated_at: str
 
 
+DONORS = SlugEntity(table="donors", label="donor", entity="donor", record_type=Donor)
+
+
 def create_donor(
     store: Store,
     *,
@@ -35,20 +39,14 @@ def create_donor(
     notes: str = "",
     now: datetime | None = None,
 ) -> Donor:
-    actor = require_actor(actor)
-    name = require_name(name)
     email = require_email(email) if email.strip() else ""
-    slug = slugify(name)
-    values = {"slug": slug, "name": name, "email": email, "notes": notes.strip()}
-    create_slug_row(
-        store, "donors", slug, label="donor", entity="donor", actor=actor, values=values, now=now
-    )
-    return get_donor(store, slug)
+    values = {"email": email, "notes": notes.strip()}
+    return DONORS.create_named(store, actor=actor, name=name, values=values, now=now)
 
 
 def get_donor(store: Store, slug: str) -> Donor:
-    return row_record(Donor, fetch_by_slug(store.connection, "donors", slug, label="donor"))
+    return DONORS.get(store, slug)
 
 
 def list_donors(store: Store) -> list[Donor]:
-    return list_records(store.connection, Donor, "SELECT * FROM donors ORDER BY name, id")
+    return DONORS.list(store)

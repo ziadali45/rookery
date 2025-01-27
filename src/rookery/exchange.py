@@ -58,6 +58,9 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "enrichment_items",
         "enrichment_rotations",
         "enrichment_sessions",
+        "foster_carers",
+        "foster_placements",
+        "foster_checkins",
     ),
     "stock": ("stock_batches", "stock_movements"),
     "finance": (
@@ -184,7 +187,7 @@ def import_bundle(store: Store, bundle: object, *, actor: str) -> BundleReport:
             if not entries:
                 continue
             # table iterates the TABLES allowlist, never caller text.
-            existing = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]  # nosec B608
+            existing = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]  # nosec B608  # noqa: S608
             if existing:
                 raise ConflictError(
                     f"table {table} already has {existing} row(s); import needs an empty database"
@@ -263,7 +266,7 @@ def export_bundle(
     tables: dict[str, list[dict[str, object]]] = {}
     for table in group_tables(group):
         # table comes from group_tables over the TABLES allowlist.
-        rows = store.connection.execute(f"SELECT * FROM {table} ORDER BY id").fetchall()  # nosec B608
+        rows = store.connection.execute(f"SELECT * FROM {table} ORDER BY id").fetchall()  # nosec B608  # noqa: S608
         tables[table] = [dict(row) for row in rows]
     return {
         "format": BUNDLE_FORMAT,

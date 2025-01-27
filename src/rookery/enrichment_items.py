@@ -6,16 +6,11 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
 
-from rookery.records import DictRecord, list_records, row_record
+from rookery.records import DictRecord
+from rookery.slug_entities import SlugEntity
 from rookery.species import HABITATS
-from rookery.store import Store, create_slug_row, fetch_by_slug
-from rookery.validation import (
-    require_actor,
-    require_choice,
-    require_name,
-    require_range,
-    slugify,
-)
+from rookery.store import Store
+from rookery.validation import require_choice, require_range
 
 ENRICHMENT_KINDS = ("foraging", "sensory", "structural", "social", "cognitive")
 
@@ -32,6 +27,14 @@ class EnrichmentItem(DictRecord):
     updated_at: str
 
 
+ENRICHMENT_ITEMS = SlugEntity(
+    table="enrichment_items",
+    label="enrichment item",
+    entity="enrichment_item",
+    record_type=EnrichmentItem,
+)
+
+
 def create_enrichment_item(
     store: Store,
     *,
@@ -42,40 +45,21 @@ def create_enrichment_item(
     lifespan_days: int,
     now: datetime | None = None,
 ) -> EnrichmentItem:
-    actor = require_actor(actor)
-    name = require_name(name)
     require_choice(kind, ENRICHMENT_KINDS, field="kind")
     require_choice(habitat, HABITATS, field="habitat")
     require_range(lifespan_days, field="lifespan_days", low=1, high=3650)
-    slug = slugify(name)
-    values = {
-        "slug": slug,
-        "name": name,
-        "kind": kind,
-        "habitat": habitat,
-        "lifespan_days": lifespan_days,
-    }
-    create_slug_row(
-        store,
-        "enrichment_items",
-        slug,
-        label="enrichment item",
-        entity="enrichment_item",
-        actor=actor,
-        values=values,
-        detail=f"kind={kind}",
-        now=now,
+    values = {"kind": kind, "habitat": habitat, "lifespan_days": lifespan_days}
+    return ENRICHMENT_ITEMS.create_named(
+        store, actor=actor, name=name, values=values, detail=f"kind={kind}", now=now
     )
-    return get_enrichment_item(store, slug)
 
 
 def get_enrichment_item(store: Store, slug: str) -> EnrichmentItem:
-    row = fetch_by_slug(store.connection, "enrichment_items", slug, label="enrichment item")
-    return row_record(EnrichmentItem, row)
+    return ENRICHMENT_ITEMS.get(store, slug)
 
 
 def require_enrichment_item(conn: sqlite3.Connection, slug: str) -> sqlite3.Row:
-    return fetch_by_slug(conn, "enrichment_items", slug, label="enrichment item")
+    return ENRICHMENT_ITEMS.require_row(conn, slug)
 
 
 def list_enrichment_items(
@@ -85,10 +69,4 @@ def list_enrichment_items(
         require_choice(habitat, HABITATS, field="habitat")
     if kind is not None:
         require_choice(kind, ENRICHMENT_KINDS, field="kind")
-    return list_records(
-        store.connection,
-        EnrichmentItem,
-        "SELECT * FROM enrichment_items WHERE (? IS NULL OR habitat = ?)"
-        " AND (? IS NULL OR kind = ?) ORDER BY name, id",
-        (habitat, habitat, kind, kind),
-    )
+    return ENRICHMENT_ITEMS.list_filtered(store, habitat=habitat, kind=kind)
