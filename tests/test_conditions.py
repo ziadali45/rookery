@@ -22,6 +22,14 @@ def test_duplicate_condition_refused(store: Store) -> None:
         make_condition(store)
 
 
+def test_list_filtered_by_category(store: Store) -> None:
+    make_condition(store)
+    make_condition(store, name="Aspergillosis", category="fungal")
+    assert [c.slug for c in list_conditions(store, category="fungal")] == ["aspergillosis"]
+    with pytest.raises(InvalidInputError):
+        list_conditions(store, category="prion")
+
+
 def test_unknown_condition_refused(store: Store) -> None:
     with pytest.raises(NotFoundError):
         get_condition(store, "nope")
