@@ -29,4 +29,27 @@ DISEASE_MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        43,
+        """
+        CREATE TABLE diagnoses (
+            id INTEGER PRIMARY KEY,
+            patient_id INTEGER NOT NULL REFERENCES patients (id),
+            condition_id INTEGER NOT NULL REFERENCES conditions (id),
+            examination_id INTEGER REFERENCES examinations (id),
+            diagnosed_on TEXT NOT NULL,
+            diagnosed_by_id INTEGER NOT NULL REFERENCES people (id),
+            status TEXT NOT NULL CHECK (status IN
+                ('suspected', 'confirmed', 'ruled-out', 'cleared')),
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+        );
+        CREATE UNIQUE INDEX diagnoses_one_open
+            ON diagnoses (patient_id, condition_id)
+            WHERE status IN ('suspected', 'confirmed');
+        CREATE INDEX diagnoses_patient_idx ON diagnoses (patient_id, diagnosed_on, id);
+        CREATE INDEX diagnoses_condition_idx
+            ON diagnoses (condition_id, status, diagnosed_on, id);
+        """,
+    ),
 )
