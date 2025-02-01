@@ -18,6 +18,7 @@ from rookery.patient_refs import require_open_patient, require_patient_id
 from rookery.people import require_active_person
 from rookery.records import DictRecord, fetch_record, list_records
 from rookery.store import Store, insert_row
+from rookery.transitions import transition_id_status
 from rookery.validation import (
     current_moment,
     require_actor,
@@ -128,6 +129,38 @@ def record_diagnosis(
             },
         )
         store.audit(actor, f"diagnose:{status}", "patient", patient_code, condition_slug, now)
+    return get_diagnosis(store, diagnosis_id)
+
+
+_ALLOWED: dict[str, frozenset[str]] = {
+    "suspected": frozenset({"confirmed", "ruled-out"}),
+    "confirmed": frozenset({"ruled-out"}),
+    "ruled-out": frozenset(),
+    "cleared": frozenset(),
+}
+
+
+def transition_diagnosis(
+    store: Store,
+    *,
+    actor: str,
+    diagnosis_id: int,
+    new_status: str,
+    now: datetime | None = None,
+) -> Diagnosis:
+    """Confirm or rule out; clearing needs the clearance protocol."""
+    transition_id_status(
+        store,
+        table="diagnoses",
+        label="diagnosis",
+        entity="diagnosis",
+        actor=actor,
+        row_id=diagnosis_id,
+        new_status=new_status,
+        statuses=DIAGNOSIS_STATUSES,
+        allowed=_ALLOWED,
+        now=now,
+    )
     return get_diagnosis(store, diagnosis_id)
 
 
