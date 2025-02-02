@@ -52,4 +52,37 @@ DISEASE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON diagnoses (condition_id, status, diagnosed_on, id);
         """,
     ),
+    (
+        44,
+        """
+        CREATE TABLE isolations (
+            id INTEGER PRIMARY KEY,
+            diagnosis_id INTEGER NOT NULL REFERENCES diagnoses (id),
+            starts_on TEXT NOT NULL, ends_on TEXT NOT NULL,
+            ppe_level TEXT NOT NULL
+                CHECK (ppe_level IN ('standard', 'enhanced', 'full')),
+            status TEXT NOT NULL
+                CHECK (status IN ('active', 'completed', 'breached')),
+            breach_reason TEXT NOT NULL DEFAULT '',
+            completed_on TEXT,
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            CHECK (ends_on >= starts_on),
+            CHECK ((status = 'completed') = (completed_on IS NOT NULL)),
+            CHECK ((status = 'breached') = (breach_reason != ''))
+        );
+        CREATE UNIQUE INDEX isolations_one_active
+            ON isolations (diagnosis_id) WHERE status = 'active';
+        CREATE TABLE clearance_tests (
+            id INTEGER PRIMARY KEY,
+            diagnosis_id INTEGER NOT NULL REFERENCES diagnoses (id),
+            tested_on TEXT NOT NULL,
+            result TEXT NOT NULL CHECK (result IN ('negative', 'positive')),
+            lab_result_id INTEGER REFERENCES lab_results (id),
+            recorded_by_id INTEGER NOT NULL REFERENCES people (id),
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX clearance_tests_diagnosis_idx
+            ON clearance_tests (diagnosis_id, tested_on, id);
+        """,
+    ),
 )
