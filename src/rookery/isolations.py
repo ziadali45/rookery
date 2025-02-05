@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
+from rookery.clearance import consecutive_negatives
 from rookery.errors import ConflictError, InvalidInputError
 from rookery.records import DictRecord, fetch_record, list_records
 from rookery.store import Store, insert_row
@@ -168,6 +169,79 @@ def breach_isolation(
                 f"isolation {isolation_id} is {current.status}; only active can breach"
             )
         store.audit(actor, "isolation:breach", "isolation", str(isolation_id), reason, now)
+    return get_isolation(store, isolation_id)
+
+
+def complete_isolation(
+    store: Store,
+    *,
+    actor: str,
+    isolation_id: int,
+    completed_on: date,
+    now: datetime | None = None,
+) -> Isolation:
+    """End isolation only when protocol days and negatives both pass.
+
+    Completing also clears the diagnosis and lifts quarantine when
+    no other active isolation holds the patient, all in one lock.
+    """
+    actor = require_actor(actor)
+    require_not_future_date(completed_on, current_moment(now), field="completed_on")
+    stamp = stamp_now(now)
+    with store.transaction() as conn:
+        row = conn.execute(
+            "SELECT isolations.status, isolations.ends_on, isolations.diagnosis_id,"
+            " diagnoses.patient_id, patients.code AS patient_code,"
+            " conditions.clearance_negatives"
+            " FROM isolations"
+            " JOIN diagnoses ON diagnoses.id = isolations.diagnosis_id"
+            " JOIN patients ON patients.id = diagnoses.patient_id"
+            " JOIN conditions ON conditions.id = diagnoses.condition_id"
+            " WHERE isolations.id = ?",
+            (isolation_id,),
+        ).fetchone()
+        if row is None:
+            raise InvalidInputError(f"no such isolation: {isolation_id}")
+        if str(row["status"]) != "active":
+            raise ConflictError(f"isolation {isolation_id} is {row['status']}")
+        if completed_on.isoformat() < str(row["ends_on"]):
+            raise ConflictError(
+                f"isolation runs until {row['ends_on']}; cannot complete {completed_on}"
+            )
+        negatives = consecutive_negatives(store, int(row["diagnosis_id"]))
+        required = int(row["clearance_negatives"])
+        if negatives < required:
+            raise ConflictError(
+                f"clearance needs {required} consecutive negatives; has {negatives}"
+            )
+        conn.execute(
+            "UPDATE isolations SET status = 'completed', completed_on = ?,"
+            " updated_at = ? WHERE id = ?",
+            (completed_on.isoformat(), stamp, isolation_id),
+        )
+        conn.execute(
+            "UPDATE diagnoses SET status = 'cleared', updated_at = ? WHERE id = ?",
+            (stamp, int(row["diagnosis_id"])),
+        )
+        others = conn.execute(
+            "SELECT COUNT(*) AS total FROM isolations"
+            " JOIN diagnoses ON diagnoses.id = isolations.diagnosis_id"
+            " WHERE diagnoses.patient_id = ? AND isolations.status = 'active'",
+            (int(row["patient_id"]),),
+        ).fetchone()
+        if int(others["total"]) == 0:
+            conn.execute(
+                "UPDATE patients SET quarantined = 0, updated_at = ? WHERE id = ?",
+                (stamp, int(row["patient_id"])),
+            )
+        store.audit(
+            actor,
+            "isolation:complete",
+            "patient",
+            str(row["patient_code"]),
+            f"negatives={negatives}",
+            now,
+        )
     return get_isolation(store, isolation_id)
 
 
