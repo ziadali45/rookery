@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 
 from rookery.errors import ConflictError, NotFoundError
 from rookery.housing import validate_housing
+from rookery.housing_stays import close_stay, open_stay
 from rookery.patient_refs import TERMINAL_STATUSES
 from rookery.records import DictRecord, list_records, row_record
 from rookery.release_gate import require_release_clearance
@@ -154,7 +155,7 @@ def admit_patient(
                 enclosure_slug=enclosure_slug,
             )
         require_key_free(conn, "patients", "code", code, label="patient")
-        conn.execute(
+        cursor = conn.execute(
             "INSERT INTO patients"
             " (code, species_id, enclosure_id, name, status, quarantined, sex, age_class,"
             "  admission_cause, weight_g, found_location, condition_notes,"
@@ -177,6 +178,13 @@ def admit_patient(
                 stamp,
             ),
         )
+        if enclosure_id is not None:
+            open_stay(
+                conn,
+                patient_id=int(cursor.lastrowid or 0),
+                enclosure_id=enclosure_id,
+                stamp=admitted_stamp,
+            )
         store.audit(actor, "admit", "patient", code, f"species={species_slug}", now)
     return get_patient(store, code)
 
@@ -263,6 +271,8 @@ def transition_patient(
             " updated_at = ? WHERE code = ?",
             (new_status, closed_at, int(terminal), stamp, code),
         )
+        if terminal:
+            close_stay(conn, patient_id=int(row["id"]), stamp=stamp)
         detail = f"{current} -> {new_status}"
         if assessment_id is not None:
             detail += f"; assessment {assessment_id}"
