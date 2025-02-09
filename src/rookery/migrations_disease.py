@@ -105,4 +105,23 @@ DISEASE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             FROM patients WHERE enclosure_id IS NOT NULL;
         """,
     ),
+    (
+        46,
+        """
+        CREATE TABLE outbreaks (
+            id INTEGER PRIMARY KEY,
+            condition_id INTEGER NOT NULL REFERENCES conditions (id),
+            declared_on TEXT NOT NULL,
+            declared_by_id INTEGER NOT NULL REFERENCES people (id),
+            window_days INTEGER NOT NULL CHECK (window_days BETWEEN 1 AND 365),
+            case_count INTEGER NOT NULL CHECK (case_count >= 2),
+            status TEXT NOT NULL CHECK (status IN ('active', 'closed')),
+            closed_on TEXT, closure_note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            CHECK ((status = 'closed') = (closed_on IS NOT NULL))
+        );
+        CREATE UNIQUE INDEX outbreaks_one_active
+            ON outbreaks (condition_id) WHERE status = 'active';
+        """,
+    ),
 )

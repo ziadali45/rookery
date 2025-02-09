@@ -25,3 +25,8 @@ def test_isolation_tables_exist(store: Store) -> None:
 def test_housing_stays_table_exists(store: Store) -> None:
     assert BUILD_SCHEMA_VERSION >= 45
     assert "housing_stays" in TABLES
+
+
+def test_outbreaks_table_exists(store: Store) -> None:
+    assert BUILD_SCHEMA_VERSION >= 46
+    assert "outbreaks" in TABLES
