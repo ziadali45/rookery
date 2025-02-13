@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from helpers_cli import (
@@ -12,6 +14,8 @@ from helpers_cli import (
     run_cli,
     run_cli_json,
 )
+from helpers_disease import disease_store, make_diagnosis
+from rookery.store import Store
 
 
 def test_condition_add_list_show(db: str, capsys: pytest.CaptureFixture[str]) -> None:
@@ -91,3 +95,19 @@ def test_diagnose_list_and_confirm(db: str, capsys: pytest.CaptureFixture[str]) 
     capsys.readouterr()
     assert run_cli_json(db, "disease", "diagnoses", "--patient", "kite-001") == 0
     assert json_rows(capsys)[0]["status"] == "confirmed"
+
+
+def test_isolate_list_and_breach(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    store = Store(Path(db))
+    disease_store(store)
+    make_diagnosis(store, status="confirmed")
+    store.close()
+    assert run_cli(db, "disease", "isolate", "1", "--actor", "ada", "--on", "2026-12-28") == 0
+    assert "isolation 1 until 2027-01-11" in capsys.readouterr().out
+    assert run_cli_json(db, "disease", "isolations", "--status", "active") == 0
+    assert json_rows(capsys)[0]["patient_code"] == "kite-001"
+    assert (
+        run_cli(db, "disease", "isolation-breach", "1", "--actor", "ada", "--reason", "shared kit")
+        == 0
+    )
+    assert "breached" in capsys.readouterr().out
