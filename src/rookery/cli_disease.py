@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from rookery.clearance import RESULTS, list_clearance_tests, record_clearance_test
 from rookery.cli_common import (
     SubParsers,
     add_command,
@@ -21,6 +22,7 @@ from rookery.conditions import (
     create_condition,
     list_conditions,
 )
+from rookery.contact_tracing import trace_contacts
 from rookery.diagnoses import (
     DIAGNOSIS_STATUSES,
     OPEN_STATUSES,
@@ -77,6 +79,16 @@ def register(commands: SubParsers) -> None:
     complete = add_command(group, "isolation-complete", "complete isolation", actor=True)
     complete.add_argument("isolation_id", type=int)
     add_required(complete, "--on")
+    clearance = add_command(group, "clearance", "record a clearance test", actor=True)
+    clearance.add_argument("diagnosis_id", type=int)
+    add_required(clearance, "--on", "--by")
+    clearance.add_argument("--result", required=True, choices=RESULTS)
+    clearance.add_argument("--lab-result", type=int, default=None)
+    tests = add_command(group, "clearance-tests", "list clearance tests")
+    tests.add_argument("diagnosis_id", type=int)
+    contacts = add_command(group, "contacts", "trace cohabitation contacts")
+    contacts.add_argument("diagnosis_id", type=int)
+    contacts.add_argument("--window-days", type=int, default=14)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -165,10 +177,35 @@ def run(store: Store, args: argparse.Namespace) -> int:
             store, actor=args.actor, isolation_id=args.isolation_id, reason=args.reason
         )
         return emit_record(isolation, as_json=args.json, text=f"isolation {isolation.id} breached")
-    isolation = complete_isolation(
-        store,
-        actor=args.actor,
-        isolation_id=args.isolation_id,
-        completed_on=parse_date(args.on, field="on"),
+    if verb == "isolation-complete":
+        isolation = complete_isolation(
+            store,
+            actor=args.actor,
+            isolation_id=args.isolation_id,
+            completed_on=parse_date(args.on, field="on"),
+        )
+        return emit_record(isolation, as_json=args.json, text=f"isolation {isolation.id} completed")
+    if verb == "clearance":
+        test = record_clearance_test(
+            store,
+            actor=args.actor,
+            diagnosis_id=args.diagnosis_id,
+            tested_on=parse_date(args.on, field="on"),
+            result=args.result,
+            recorded_by_slug=args.by,
+            lab_result_id=args.lab_result,
+        )
+        return emit_record(test, as_json=args.json, text=f"clearance {test.id} {test.result}")
+    if verb == "clearance-tests":
+        return emit_list(
+            list_clearance_tests(store, args.diagnosis_id),
+            args,
+            ["id", "tested_on", "result"],
+            "no clearance tests",
+        )
+    return emit_list(
+        trace_contacts(store, args.diagnosis_id, window_days=args.window_days),
+        args,
+        ["patient_code", "enclosure_slug", "overlap_days"],
+        "no contacts",
     )
-    return emit_record(isolation, as_json=args.json, text=f"isolation {isolation.id} completed")
