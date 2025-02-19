@@ -23,6 +23,8 @@ def test_export_all_and_group(store: Store) -> None:
     assert tables["species"][0]["slug"] == "red-kite"
     reference = export_bundle(store, group="reference")
     assert set(reference["tables"]) == {"species", "enclosures", "release_sites", "stock_items"}
+    clinical = export_bundle(store, group="clinical")
+    assert {"conditions", "diagnoses", "isolations", "outbreaks"} <= set(clinical["tables"])
 
 
 def test_validate_bundle_reports_every_problem(store: Store) -> None:
