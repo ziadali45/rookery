@@ -1,0 +1,48 @@
+"""School visits: safeguarding, guide qualification, capacity."""
+
+from __future__ import annotations
+
+from datetime import date
+
+import pytest
+
+from helpers_education import education_store, make_visit
+from rookery.errors import ConflictError, InvalidInputError
+from rookery.school_visits import list_visits, required_adults
+from rookery.store import Store
+
+
+def test_book_visit(store: Store) -> None:
+    education_store(store)
+    visit = make_visit(store)
+    assert visit.status == "booked"
+    assert visit.visitors == 33
+    assert [row.id for row in list_visits(store)] == [visit.id]
+
+
+def test_safeguarding_ratio(store: Store) -> None:
+    education_store(store)
+    assert required_adults(30) == 3
+    assert required_adults(31) == 4
+    with pytest.raises(InvalidInputError, match="safeguarding"):
+        make_visit(store, children=31, adults=3)
+
+
+def test_guide_clash_and_capacity(store: Store) -> None:
+    education_store(store)
+    make_visit(store, children=100, adults=10)
+    with pytest.raises(ConflictError, match="daily capacity"):
+        make_visit(store, school_name="Other School", children=10, adults=1)
+
+
+def test_guide_one_visit_per_day(store: Store) -> None:
+    education_store(store)
+    make_visit(store)
+    with pytest.raises(ConflictError, match="already guides"):
+        make_visit(store, school_name="Other School", children=10, adults=1)
+
+
+def test_past_visit_refused(store: Store) -> None:
+    education_store(store)
+    with pytest.raises(InvalidInputError, match="past"):
+        make_visit(store, visit_on=date(2026, 12, 1))
