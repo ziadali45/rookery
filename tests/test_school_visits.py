@@ -8,7 +8,7 @@ import pytest
 
 from helpers_education import education_store, make_visit
 from rookery.errors import ConflictError, InvalidInputError
-from rookery.school_visits import list_visits, required_adults
+from rookery.school_visits import list_visits, required_adults, transition_visit
 from rookery.store import Store
 
 
@@ -40,6 +40,39 @@ def test_guide_one_visit_per_day(store: Store) -> None:
     make_visit(store)
     with pytest.raises(ConflictError, match="already guides"):
         make_visit(store, school_name="Other School", children=10, adults=1)
+
+
+def test_visit_lifecycle(store: Store) -> None:
+    education_store(store)
+    visit = make_visit(store)
+    with pytest.raises(ConflictError):
+        transition_visit(store, actor="ada", visit_id=visit.id, new_status="completed")
+    confirmed = transition_visit(store, actor="ada", visit_id=visit.id, new_status="confirmed")
+    assert confirmed.status == "confirmed"
+    with pytest.raises(ConflictError, match="early"):
+        transition_visit(
+            store,
+            actor="ada",
+            visit_id=visit.id,
+            new_status="completed",
+            on=date(2027, 1, 14),
+        )
+    done = transition_visit(
+        store, actor="ada", visit_id=visit.id, new_status="completed", on=date(2027, 1, 15)
+    )
+    assert done.status == "completed"
+
+
+def test_cancel_needs_reason_and_frees_capacity(store: Store) -> None:
+    education_store(store)
+    visit = make_visit(store)
+    with pytest.raises(InvalidInputError):
+        transition_visit(store, actor="ada", visit_id=visit.id, new_status="cancelled")
+    cancelled = transition_visit(
+        store, actor="ada", visit_id=visit.id, new_status="cancelled", reason="school closed"
+    )
+    assert cancelled.cancel_reason == "school closed"
+    assert make_visit(store).status == "booked"
 
 
 def test_past_visit_refused(store: Store) -> None:
