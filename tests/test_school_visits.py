@@ -7,8 +7,14 @@ from datetime import date
 import pytest
 
 from helpers_education import education_store, make_visit
+from rookery.donations import record_donation
 from rookery.errors import ConflictError, InvalidInputError
-from rookery.school_visits import list_visits, required_adults, transition_visit
+from rookery.school_visits import (
+    link_visit_fee,
+    list_visits,
+    required_adults,
+    transition_visit,
+)
 from rookery.store import Store
 
 
@@ -73,6 +79,24 @@ def test_cancel_needs_reason_and_frees_capacity(store: Store) -> None:
     )
     assert cancelled.cancel_reason == "school closed"
     assert make_visit(store).status == "booked"
+
+
+def test_link_visit_fee_exact_amount(store: Store) -> None:
+    education_store(store)
+    visit = make_visit(store)
+    record_donation(
+        store,
+        actor="ada",
+        receipt_code="rcpt-visit",
+        amount_cents=15000,
+        method="transfer",
+        donated_on=date(2026, 12, 28),
+        fund="education",
+    )
+    linked = link_visit_fee(store, actor="ada", visit_id=visit.id, receipt_code="rcpt-visit")
+    assert linked.donation_id is not None
+    with pytest.raises(ConflictError, match="already"):
+        link_visit_fee(store, actor="ada", visit_id=visit.id, receipt_code="rcpt-visit")
 
 
 def test_past_visit_refused(store: Store) -> None:
