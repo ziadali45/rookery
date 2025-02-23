@@ -51,4 +51,24 @@ EDUCATION_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX school_visits_guide_idx ON school_visits (guide_id, visit_on, id);
         """,
     ),
+    (
+        49,
+        """
+        CREATE TABLE talks (
+            id INTEGER PRIMARY KEY,
+            title TEXT NOT NULL,
+            topic TEXT NOT NULL CHECK (topic IN
+                ('species', 'habitat', 'rehabilitation', 'conservation', 'careers')),
+            speaker_id INTEGER NOT NULL REFERENCES people (id),
+            talk_on TEXT NOT NULL,
+            audience INTEGER NOT NULL CHECK (audience BETWEEN 1 AND 1000),
+            fee_cents INTEGER NOT NULL CHECK (fee_cents >= 0),
+            status TEXT NOT NULL CHECK (status IN ('scheduled', 'delivered', 'cancelled')),
+            cancel_reason TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            CHECK ((status = 'cancelled') = (cancel_reason != ''))
+        );
+        CREATE INDEX talks_date_idx ON talks (talk_on, status, id);
+        """,
+    ),
 )
