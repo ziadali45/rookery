@@ -71,4 +71,23 @@ EDUCATION_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX talks_date_idx ON talks (talk_on, status, id);
         """,
     ),
+    (
+        50,
+        """
+        CREATE TABLE education_feedback (
+            id INTEGER PRIMARY KEY,
+            visit_id INTEGER REFERENCES school_visits (id),
+            talk_id INTEGER REFERENCES talks (id),
+            score INTEGER NOT NULL CHECK (score BETWEEN 1 AND 5),
+            comment TEXT NOT NULL DEFAULT '',
+            recorded_on TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            CHECK ((visit_id IS NULL) != (talk_id IS NULL))
+        );
+        CREATE INDEX education_feedback_visit_idx
+            ON education_feedback (visit_id, id);
+        CREATE INDEX education_feedback_talk_idx
+            ON education_feedback (talk_id, id);
+        """,
+    ),
 )

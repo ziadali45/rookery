@@ -76,4 +76,5 @@ TABLES = (
     "outbreaks",
     "school_visits",
     "talks",
+    "education_feedback",
 )
