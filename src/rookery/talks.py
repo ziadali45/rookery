@@ -104,6 +104,38 @@ def schedule_talk(
     return get_talk(store, talk_id)
 
 
+def transition_talk(
+    store: Store,
+    *,
+    actor: str,
+    talk_id: int,
+    new_status: str,
+    reason: str = "",
+    on: date | None = None,
+    now: datetime | None = None,
+) -> Talk:
+    actor = require_actor(actor)
+    if new_status == "cancelled":
+        reason = require_name(reason, field="cancel reason")
+    with store.transaction() as conn:
+        row = conn.execute(
+            "SELECT status, talk_on, title FROM talks WHERE id = ?", (talk_id,)
+        ).fetchone()
+        if row is None:
+            raise InvalidInputError(f"no such talk: {talk_id}")
+        if str(row["status"]) != "scheduled" or new_status not in ("delivered", "cancelled"):
+            raise ConflictError(f"talk {talk_id} cannot go {row['status']} -> {new_status}")
+        effective = on or current_moment(now).date()
+        if new_status == "delivered" and effective.isoformat() < str(row["talk_on"]):
+            raise ConflictError(f"talk is on {row['talk_on']}; cannot deliver early")
+        conn.execute(
+            "UPDATE talks SET status = ?, cancel_reason = ?, updated_at = ? WHERE id = ?",
+            (new_status, reason if new_status == "cancelled" else "", stamp_now(now), talk_id),
+        )
+        store.audit(actor, f"talk:{new_status}", "talk", str(row["title"]), reason, now)
+    return get_talk(store, talk_id)
+
+
 def list_talks(store: Store, *, status: str | None = None) -> list[Talk]:
     return list_records(
         store.connection,
