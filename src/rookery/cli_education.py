@@ -13,7 +13,13 @@ from rookery.cli_common import (
     emit_list,
 )
 from rookery.render import emit_record
-from rookery.school_visits import VISIT_STATUSES, book_visit, list_visits
+from rookery.school_visits import (
+    VISIT_STATUSES,
+    book_visit,
+    link_visit_fee,
+    list_visits,
+    transition_visit,
+)
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -26,6 +32,14 @@ def register(commands: SubParsers) -> None:
     book.add_argument("--fee-cents", type=int, default=0)
     visits = add_command(group, "visits", "list school visits")
     visits.add_argument("--status", choices=VISIT_STATUSES, default=None)
+    status = add_command(group, "visit-status", "confirm/complete/cancel", actor=True)
+    status.add_argument("visit_id", type=int)
+    status.add_argument("--to", required=True, choices=VISIT_STATUSES)
+    status.add_argument("--reason", default="")
+    status.add_argument("--on", default=None)
+    fee = add_command(group, "visit-fee", "link fee receipt", actor=True)
+    fee.add_argument("visit_id", type=int)
+    add_required(fee, "--receipt")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -41,6 +55,21 @@ def run(store: Store, args: argparse.Namespace) -> int:
             fee_cents=args.fee_cents,
         )
         return emit_record(visit, as_json=args.json, text=f"visit {visit.id} {visit.school_name}")
+    if args.education_command == "visit-status":
+        visit = transition_visit(
+            store,
+            actor=args.actor,
+            visit_id=args.visit_id,
+            new_status=args.to,
+            reason=args.reason,
+            on=parse_date(args.on, field="on") if args.on else None,
+        )
+        return emit_record(visit, as_json=args.json, text=f"visit {visit.id} {visit.status}")
+    if args.education_command == "visit-fee":
+        visit = link_visit_fee(
+            store, actor=args.actor, visit_id=args.visit_id, receipt_code=args.receipt
+        )
+        return emit_record(visit, as_json=args.json, text=f"visit {visit.id} fee linked")
     return emit_list(
         list_visits(store, status=args.status),
         args,
