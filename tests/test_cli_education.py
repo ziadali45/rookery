@@ -47,3 +47,30 @@ def test_visit_book_and_list(db: str, capsys: pytest.CaptureFixture[str]) -> Non
     assert json_rows(capsys)[0]["children"] == 30
     assert run_cli(db, "education", "visit-status", "1", "--actor", "ada", "--to", "confirmed") == 0
     assert "confirmed" in capsys.readouterr().out
+
+
+def test_talk_cli(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    seed(db)
+    assert (
+        run_cli(
+            db,
+            "education",
+            "talk-schedule",
+            "--actor",
+            "ada",
+            "--title",
+            "Kites",
+            "--speaker",
+            "gina-guide",
+            "--on",
+            "2027-01-15",
+            "--topic",
+            "species",
+            "--audience",
+            "40",
+        )
+        == 0
+    )
+    assert "talk 1" in capsys.readouterr().out
+    assert run_cli_json(db, "education", "talks") == 0
+    assert json_rows(capsys)[0]["topic"] == "species"
