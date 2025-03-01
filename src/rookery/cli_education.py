@@ -12,6 +12,13 @@ from rookery.cli_common import (
     add_required_ints,
     emit_list,
 )
+from rookery.education_feedback import list_feedback, record_feedback
+from rookery.education_reports import (
+    education_income,
+    feedback_summary,
+    guide_workload,
+    visits_by_month,
+)
 from rookery.render import emit_record
 from rookery.school_visits import (
     VISIT_STATUSES,
@@ -53,6 +60,17 @@ def register(commands: SubParsers) -> None:
     talk_status.add_argument("--to", required=True, choices=TALK_STATUSES)
     talk_status.add_argument("--reason", default="")
     talk_status.add_argument("--on", default=None)
+    feedback = add_command(group, "feedback", "record feedback", actor=True)
+    feedback.add_argument("--visit", type=int, default=None)
+    feedback.add_argument("--talk", type=int, default=None)
+    add_required_ints(feedback, "--score")
+    add_required(feedback, "--on")
+    feedback.add_argument("--comment", default="")
+    add_command(group, "feedback-list", "list feedback")
+    add_command(group, "monthly", "visits by month")
+    add_command(group, "guides", "guide workload")
+    add_command(group, "income", "education income")
+    add_command(group, "feedback-summary", "feedback average")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -112,6 +130,38 @@ def run(store: Store, args: argparse.Namespace) -> int:
             on=parse_date(args.on, field="on") if args.on else None,
         )
         return emit_record(talk, as_json=args.json, text=f"talk {talk.id} {talk.status}")
+    verb = args.education_command
+    if verb == "feedback":
+        row = record_feedback(
+            store,
+            actor=args.actor,
+            visit_id=args.visit,
+            talk_id=args.talk,
+            score=args.score,
+            recorded_on=parse_date(args.on, field="on"),
+            comment=args.comment,
+        )
+        return emit_record(row, as_json=args.json, text=f"feedback {row.id} score={row.score}")
+    if verb == "feedback-list":
+        return emit_list(
+            list_feedback(store), args, ["id", "visit_id", "talk_id", "score"], "no feedback"
+        )
+    if verb == "monthly":
+        return emit_list(visits_by_month(store), args, ["month", "visits", "children"], "no visits")
+    if verb == "guides":
+        return emit_list(
+            guide_workload(store), args, ["guide_slug", "visits", "children"], "no guides"
+        )
+    if verb == "income":
+        income = education_income(store)
+        return emit_record(income, as_json=args.json, text=f"total_cents={income.total_cents}")
+    if verb == "feedback-summary":
+        summary = feedback_summary(store)
+        return emit_record(
+            summary,
+            as_json=args.json,
+            text=f"responses={summary.responses} avg_bp={summary.average_basis_points}",
+        )
     return emit_list(
         list_visits(store, status=args.status),
         args,
