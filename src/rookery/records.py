@@ -81,6 +81,28 @@ def list_records(
     return [row_record(record_type, row) for row in rows]
 
 
+def get_by_id(
+    conn: sqlite3.Connection,
+    record_type: type[T],
+    select: str,
+    *,
+    table: str,
+    label: str,
+    record_id: int,
+) -> T:
+    """One record by primary key; table is an allowlisted identifier."""
+    if table not in TABLES:
+        raise ValueError(f"unlisted table: {table}")
+    return fetch_record(
+        conn,
+        record_type,
+        f"{select} WHERE {table}.id = ?",
+        (record_id,),
+        label=label,
+        key=record_id,
+    )
+
+
 _ORDER_RE = re.compile(r"^[\w.]+(, [\w.]+)*$")
 
 

@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta
 
 from rookery.clearance import consecutive_negatives
 from rookery.errors import ConflictError, InvalidInputError
-from rookery.records import DictRecord, fetch_record, list_by_status
+from rookery.records import DictRecord, get_by_id, list_by_status
 from rookery.store import Store, insert_row
 from rookery.validation import (
     current_moment,
@@ -59,13 +59,13 @@ class Isolation(DictRecord):
 
 
 def get_isolation(store: Store, isolation_id: int) -> Isolation:
-    return fetch_record(
+    return get_by_id(
         store.connection,
         Isolation,
-        f"{_SELECT} WHERE isolations.id = ?",
-        (isolation_id,),
+        _SELECT,
+        table="isolations",
         label="isolation",
-        key=isolation_id,
+        record_id=isolation_id,
     )
 
 

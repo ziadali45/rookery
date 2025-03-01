@@ -16,7 +16,7 @@ from rookery.conditions import require_condition
 from rookery.errors import ConflictError, InvalidInputError
 from rookery.patient_refs import require_open_patient, require_patient_id
 from rookery.people import require_active_person
-from rookery.records import DictRecord, fetch_record, list_records
+from rookery.records import DictRecord, get_by_id, list_records
 from rookery.store import Store, insert_row
 from rookery.transitions import transition_id_status
 from rookery.validation import (
@@ -57,13 +57,13 @@ class Diagnosis(DictRecord):
 
 
 def get_diagnosis(store: Store, diagnosis_id: int) -> Diagnosis:
-    return fetch_record(
+    return get_by_id(
         store.connection,
         Diagnosis,
-        f"{_SELECT} WHERE diagnoses.id = ?",
-        (diagnosis_id,),
+        _SELECT,
+        table="diagnoses",
         label="diagnosis",
-        key=diagnosis_id,
+        record_id=diagnosis_id,
     )
 
 
