@@ -7,7 +7,7 @@ from datetime import date, datetime
 
 from rookery.errors import ConflictError, InvalidInputError
 from rookery.people import ROLES, require_active_person
-from rookery.records import DictRecord, fetch_record, list_records
+from rookery.records import DictRecord, fetch_record, list_by_status
 from rookery.store import Store, insert_row
 from rookery.validation import (
     current_moment,
@@ -137,9 +137,11 @@ def transition_talk(
 
 
 def list_talks(store: Store, *, status: str | None = None) -> list[Talk]:
-    return list_records(
+    return list_by_status(
         store.connection,
         Talk,
-        f"{_SELECT} WHERE (? IS NULL OR talks.status = ?) ORDER BY talks.talk_on, talks.id",
-        (status, status),
+        _SELECT,
+        table="talks",
+        status=status,
+        order_by="talks.talk_on, talks.id",
     )

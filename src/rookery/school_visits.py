@@ -13,7 +13,7 @@ from datetime import date, datetime
 
 from rookery.errors import ConflictError, InvalidInputError
 from rookery.people import ROLES, require_active_person
-from rookery.records import DictRecord, fetch_record, list_records
+from rookery.records import DictRecord, fetch_record, list_by_status
 from rookery.store import Store, insert_row
 from rookery.validation import (
     current_moment,
@@ -226,10 +226,11 @@ def link_visit_fee(
 
 
 def list_visits(store: Store, *, status: str | None = None) -> list[SchoolVisit]:
-    return list_records(
+    return list_by_status(
         store.connection,
         SchoolVisit,
-        f"{_SELECT} WHERE (? IS NULL OR school_visits.status = ?)"
-        " ORDER BY school_visits.visit_on, school_visits.id",
-        (status, status),
+        _SELECT,
+        table="school_visits",
+        status=status,
+        order_by="school_visits.visit_on, school_visits.id",
     )
