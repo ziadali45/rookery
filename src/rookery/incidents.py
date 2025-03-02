@@ -14,7 +14,7 @@ from datetime import datetime
 from rookery.errors import InvalidInputError, NotFoundError
 from rookery.maintenance import enclosure_id
 from rookery.people import ROLES, require_active_person
-from rookery.records import DictRecord, fetch_record, list_records
+from rookery.records import DictRecord, fetch_record, list_filtered
 from rookery.store import Store, insert_row, require_key_free
 from rookery.validation import (
     current_moment,
@@ -152,12 +152,14 @@ def list_incidents(
     require_optional_choice(status, INCIDENT_STATUSES, field="status")
     require_optional_choice(kind, INCIDENT_KINDS, field="kind")
     require_optional_choice(severity, INCIDENT_SEVERITIES, field="severity")
-    return list_records(
+    return list_filtered(
         store.connection,
         Incident,
-        _SELECT + " WHERE (? IS NULL OR incidents.status = ?)"
-        " AND (? IS NULL OR incidents.kind = ?)"
-        " AND (? IS NULL OR incidents.severity = ?)"
-        " ORDER BY incidents.occurred_at DESC, incidents.id DESC",
-        (status, status, kind, kind, severity, severity),
+        _SELECT,
+        filters={
+            "incidents.status": status,
+            "incidents.kind": kind,
+            "incidents.severity": severity,
+        },
+        order_by="incidents.occurred_at DESC, incidents.id DESC",
     )
