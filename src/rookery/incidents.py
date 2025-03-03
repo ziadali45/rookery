@@ -14,7 +14,7 @@ from datetime import datetime
 from rookery.errors import InvalidInputError, NotFoundError
 from rookery.maintenance import enclosure_id
 from rookery.people import ROLES, require_active_person
-from rookery.records import DictRecord, fetch_record, list_filtered
+from rookery.records import DictRecord, get_by_key, list_filtered
 from rookery.store import Store, insert_row, require_key_free
 from rookery.validation import (
     current_moment,
@@ -132,11 +132,12 @@ def report_incident(
 
 
 def get_incident(store: Store, code: str) -> Incident:
-    return fetch_record(
+    return get_by_key(
         store.connection,
         Incident,
-        _SELECT + " WHERE incidents.code = ?",
-        (code,),
+        _SELECT,
+        table="incidents",
+        column="code",
         label="incident",
         key=code,
     )

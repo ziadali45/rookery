@@ -12,7 +12,7 @@ from datetime import date, datetime
 
 from rookery.errors import InvalidInputError
 from rookery.people import require_active_person
-from rookery.records import DictRecord, fetch_record, list_records
+from rookery.records import DictRecord, get_by_id, list_records
 from rookery.store import Store, insert_row
 from rookery.validation import (
     current_moment,
@@ -112,13 +112,13 @@ def record_clearance_test(
             f"diagnosis {diagnosis_id}",
             now,
         )
-    return fetch_record(
+    return get_by_id(
         store.connection,
         ClearanceTest,
-        f"{_SELECT} WHERE clearance_tests.id = ?",
-        (test_id,),
+        _SELECT,
+        table="clearance_tests",
         label="clearance test",
-        key=test_id,
+        record_id=test_id,
     )
 
 
