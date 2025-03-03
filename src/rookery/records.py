@@ -90,16 +90,26 @@ def get_by_id(
     label: str,
     record_id: int,
 ) -> T:
-    """One record by primary key; table is an allowlisted identifier."""
-    if table not in TABLES:
-        raise ValueError(f"unlisted table: {table}")
+    return get_by_key(
+        conn, record_type, select, table=table, column="id", label=label, key=record_id
+    )
+
+
+def get_by_key(
+    conn: sqlite3.Connection,
+    record_type: type[T],
+    select: str,
+    *,
+    table: str,
+    column: str,
+    label: str,
+    key: str | int,
+) -> T:
+    """One record by key column; identifiers are allowlisted."""
+    if table not in TABLES or column not in ("id", "code", "slug"):
+        raise ValueError(f"unlisted key: {table}.{column}")
     return fetch_record(
-        conn,
-        record_type,
-        f"{select} WHERE {table}.id = ?",
-        (record_id,),
-        label=label,
-        key=record_id,
+        conn, record_type, f"{select} WHERE {table}.{column} = ?", (key,), label=label, key=key
     )
 
 

@@ -14,7 +14,7 @@ from typing import NamedTuple
 from rookery.errors import InvalidInputError
 from rookery.maintenance import enclosure_id
 from rookery.people import ROLES, require_active_person
-from rookery.records import DictRecord, fetch_record, list_records
+from rookery.records import DictRecord, get_by_key, list_records
 from rookery.store import Store, insert_row, require_key_free
 from rookery.validation import (
     current_moment,
@@ -136,11 +136,12 @@ _SELECT = (
 
 
 def get_inspection(store: Store, code: str) -> Inspection:
-    return fetch_record(
+    return get_by_key(
         store.connection,
         Inspection,
-        _SELECT + " WHERE inspections.code = ?",
-        (code,),
+        _SELECT,
+        table="inspections",
+        column="code",
         label="inspection",
         key=code,
     )

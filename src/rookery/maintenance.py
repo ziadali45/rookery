@@ -15,7 +15,7 @@ from datetime import date, datetime
 
 from rookery.errors import ConflictError, NotFoundError
 from rookery.people import ROLES, require_active_person
-from rookery.records import DictRecord, fetch_record, list_records
+from rookery.records import DictRecord, get_by_key, list_records
 from rookery.store import Store, insert_row, require_key_free
 from rookery.transitions import require_transition
 from rookery.validation import (
@@ -121,11 +121,12 @@ def create_work_order(
 
 
 def get_work_order(store: Store, code: str) -> WorkOrder:
-    return fetch_record(
+    return get_by_key(
         store.connection,
         WorkOrder,
-        WORK_ORDER_SELECT + " WHERE work_orders.code = ?",
-        (code,),
+        WORK_ORDER_SELECT,
+        table="work_orders",
+        column="code",
         label="work order",
         key=code,
     )
