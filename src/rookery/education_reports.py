@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date, timedelta
 
 from rookery.records import DictRecord, list_records
 from rookery.store import Store
-from rookery.validation import basis_points
+from rookery.validation import basis_points, require_positive_int
 
 
 @dataclass(frozen=True)
@@ -82,3 +83,29 @@ def education_income(store: Store) -> EducationIncome:
     visits = int(row["visit_fees"])
     talks = int(row["talk_fees"])
     return EducationIncome(visits, talks, visits + talks)
+
+
+@dataclass(frozen=True)
+class UpcomingVisit(DictRecord):
+    id: int
+    school_name: str
+    visit_on: str
+    children: int
+    guide_slug: str
+    status: str
+
+
+def upcoming_visits(store: Store, *, as_of: date, within_days: int = 14) -> list[UpcomingVisit]:
+    require_positive_int(within_days, field="within_days")
+    horizon = (as_of + timedelta(days=within_days)).isoformat()
+    return list_records(
+        store.connection,
+        UpcomingVisit,
+        "SELECT school_visits.id, school_visits.school_name, school_visits.visit_on,"
+        " school_visits.children, people.slug AS guide_slug, school_visits.status"
+        " FROM school_visits JOIN people ON people.id = school_visits.guide_id"
+        " WHERE school_visits.status IN ('booked', 'confirmed')"
+        " AND school_visits.visit_on BETWEEN ? AND ?"
+        " ORDER BY school_visits.visit_on, school_visits.id",
+        (as_of.isoformat(), horizon),
+    )

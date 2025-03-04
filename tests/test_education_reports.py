@@ -10,6 +10,7 @@ from rookery.education_reports import (
     education_income,
     feedback_summary,
     guide_workload,
+    upcoming_visits,
     visits_by_month,
 )
 from rookery.school_visits import transition_visit
@@ -42,3 +43,12 @@ def test_reports(store: Store) -> None:
     assert guide_workload(store)[0].guide_slug == "gina-guide"
     income = education_income(store)
     assert income.total_cents == 20000
+    assert upcoming_visits(store, as_of=date(2027, 1, 10)) == []
+
+
+def test_upcoming_visits_window(store: Store) -> None:
+    education_store(store)
+    make_visit(store)
+    rows = upcoming_visits(store, as_of=date(2027, 1, 10), within_days=7)
+    assert [row.school_name for row in rows] == ["Riverside Primary"]
+    assert upcoming_visits(store, as_of=date(2027, 1, 10), within_days=3) == []
