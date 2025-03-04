@@ -5,7 +5,11 @@ from __future__ import annotations
 from datetime import date
 
 from helpers_disease import disease_store, make_diagnosis, make_isolation
-from rookery.disease_reports import cases_by_condition, isolation_pressure
+from rookery.disease_reports import (
+    cases_by_condition,
+    isolation_pressure,
+    notifiable_cases,
+)
 from rookery.store import Store
 
 
@@ -19,3 +23,5 @@ def test_cases_and_pressure(store: Store) -> None:
     pressure = isolation_pressure(store, as_of=date(2027, 1, 12))
     assert pressure.active == 1
     assert pressure.overdue == 1
+    cases = notifiable_cases(store)
+    assert [(c.patient_code, c.status) for c in cases] == [("kite-001", "confirmed")]

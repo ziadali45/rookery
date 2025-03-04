@@ -51,3 +51,26 @@ def isolation_pressure(store: Store, *, as_of: date) -> IsolationPressure:
         overdue=int(row["overdue"] or 0),
         breached=int(row["breached"] or 0),
     )
+
+
+@dataclass(frozen=True)
+class NotifiableCase(DictRecord):
+    patient_code: str
+    condition_slug: str
+    diagnosed_on: str
+    status: str
+
+
+def notifiable_cases(store: Store) -> list[NotifiableCase]:
+    """Open cases of notifiable conditions, for authority reporting."""
+    return list_records(
+        store.connection,
+        NotifiableCase,
+        "SELECT patients.code AS patient_code, conditions.slug AS condition_slug,"
+        " diagnoses.diagnosed_on, diagnoses.status FROM diagnoses"
+        " JOIN patients ON patients.id = diagnoses.patient_id"
+        " JOIN conditions ON conditions.id = diagnoses.condition_id"
+        " WHERE conditions.notifiable = 1"
+        " AND diagnoses.status IN ('suspected', 'confirmed')"
+        " ORDER BY diagnoses.diagnosed_on, patients.code",
+    )
