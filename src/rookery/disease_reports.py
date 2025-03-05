@@ -74,3 +74,36 @@ def notifiable_cases(store: Store) -> list[NotifiableCase]:
         " AND diagnoses.status IN ('suspected', 'confirmed')"
         " ORDER BY diagnoses.diagnosed_on, patients.code",
     )
+
+
+@dataclass(frozen=True)
+class ClearancePending(DictRecord):
+    diagnosis_id: int
+    patient_code: str
+    condition_slug: str
+    ends_on: str
+    negatives: int
+    required: int
+
+
+def clearance_pending(store: Store, *, as_of: date) -> list[ClearancePending]:
+    """Active isolations past protocol end, with negative-test progress."""
+    return list_records(
+        store.connection,
+        ClearancePending,
+        "SELECT diagnoses.id AS diagnosis_id, patients.code AS patient_code,"
+        " conditions.slug AS condition_slug, isolations.ends_on,"
+        " (SELECT COUNT(*) FROM clearance_tests t"
+        "   WHERE t.diagnosis_id = diagnoses.id AND t.result = 'negative'"
+        "   AND t.id > COALESCE((SELECT MAX(p.id) FROM clearance_tests p"
+        "     WHERE p.diagnosis_id = diagnoses.id AND p.result = 'positive'), 0))"
+        "   AS negatives,"
+        " conditions.clearance_negatives AS required"
+        " FROM isolations"
+        " JOIN diagnoses ON diagnoses.id = isolations.diagnosis_id"
+        " JOIN patients ON patients.id = diagnoses.patient_id"
+        " JOIN conditions ON conditions.id = diagnoses.condition_id"
+        " WHERE isolations.status = 'active' AND isolations.ends_on <= ?"
+        " ORDER BY isolations.ends_on, diagnoses.id",
+        (as_of.isoformat(),),
+    )
