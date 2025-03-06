@@ -31,7 +31,12 @@ from rookery.diagnoses import (
     record_diagnosis,
     transition_diagnosis,
 )
-from rookery.disease_reports import cases_by_condition, isolation_pressure
+from rookery.disease_reports import (
+    cases_by_condition,
+    clearance_pending,
+    isolation_pressure,
+    notifiable_cases,
+)
 from rookery.isolations import (
     ISOLATION_STATUSES,
     breach_isolation,
@@ -112,6 +117,9 @@ def register(commands: SubParsers) -> None:
     add_command(group, "cases", "cases by condition")
     pressure = add_command(group, "pressure", "isolation pressure")
     pressure.add_argument("--as-of", default=None)
+    add_command(group, "notifiable", "open notifiable cases")
+    pending = add_command(group, "clearance-pending", "isolations awaiting clearance")
+    pending.add_argument("--as-of", default=None)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -276,7 +284,21 @@ def run(store: Store, args: argparse.Namespace) -> int:
             ["condition_slug", "suspected", "confirmed", "cleared"],
             "no cases",
         )
+    if verb == "notifiable":
+        return emit_list(
+            notifiable_cases(store),
+            args,
+            ["patient_code", "condition_slug", "diagnosed_on", "status"],
+            "no notifiable cases",
+        )
     as_of = parse_date(args.as_of, field="as-of") if args.as_of else date.today()
+    if verb == "clearance-pending":
+        return emit_list(
+            clearance_pending(store, as_of=as_of),
+            args,
+            ["patient_code", "condition_slug", "ends_on", "negatives", "required"],
+            "no clearance pending",
+        )
     pressure = isolation_pressure(store, as_of=as_of)
     return emit_record(
         pressure,
