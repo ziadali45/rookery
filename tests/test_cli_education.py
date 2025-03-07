@@ -78,3 +78,4 @@ def test_talk_cli(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert "total_cents=0" in capsys.readouterr().out
     assert run_cli(db, "education", "feedback-summary") == 0
     assert "responses=0" in capsys.readouterr().out
+    assert run_cli(db, "education", "upcoming", "--as-of", "2027-01-10") == 1
