@@ -16,7 +16,7 @@ from rookery.conditions import require_condition
 from rookery.errors import ConflictError, InvalidInputError
 from rookery.patient_refs import require_open_patient, require_patient_id
 from rookery.people import require_active_person
-from rookery.records import DictRecord, get_by_id, list_records
+from rookery.records import DictRecord, get_by_id, list_filtered
 from rookery.store import Store, insert_row
 from rookery.transitions import transition_id_status
 from rookery.validation import (
@@ -170,10 +170,10 @@ def list_diagnoses(
     require_patient_id(store, patient_code)
     if status is not None:
         require_choice(status, DIAGNOSIS_STATUSES, field="status")
-    return list_records(
+    return list_filtered(
         store.connection,
         Diagnosis,
-        f"{_SELECT} WHERE patients.code = ? AND (? IS NULL OR diagnoses.status = ?)"
-        " ORDER BY diagnoses.diagnosed_on, diagnoses.id",
-        (patient_code, status, status),
+        _SELECT,
+        filters={"patients.code": patient_code, "diagnoses.status": status},
+        order_by="diagnoses.diagnosed_on, diagnoses.id",
     )
