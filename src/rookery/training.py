@@ -13,7 +13,7 @@ from datetime import datetime
 
 from rookery.errors import ConflictError, InvalidInputError, PermissionRuleError
 from rookery.people import QUALIFICATION_KINDS, ROLES, is_qualified_on, require_active_person
-from rookery.records import DictRecord, get_by_key, list_records
+from rookery.records import DictRecord, get_by_key, list_filtered
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store, insert_row, require_key_free
 from rookery.validation import (
@@ -172,13 +172,12 @@ def list_sessions(
 ) -> list[CourseSession]:
     if status is not None:
         require_choice(status, SESSION_STATUSES, field="status")
-    return list_records(
+    return list_filtered(
         store.connection,
         CourseSession,
-        _SESSION_SELECT + " WHERE (? IS NULL OR courses.slug = ?)"
-        " AND (? IS NULL OR course_sessions.status = ?)"
-        " ORDER BY course_sessions.starts_at, course_sessions.id",
-        (course_slug, course_slug, status, status),
+        _SESSION_SELECT,
+        filters={"courses.slug": course_slug, "course_sessions.status": status},
+        order_by="course_sessions.starts_at, course_sessions.id",
     )
 
 
