@@ -109,3 +109,19 @@ def upcoming_visits(store: Store, *, as_of: date, within_days: int = 14) -> list
         " ORDER BY school_visits.visit_on, school_visits.id",
         (as_of.isoformat(), horizon),
     )
+
+
+@dataclass(frozen=True)
+class TopicAudience(DictRecord):
+    topic: str
+    talks: int
+    audience: int
+
+
+def audience_by_topic(store: Store) -> list[TopicAudience]:
+    return list_records(
+        store.connection,
+        TopicAudience,
+        "SELECT topic, COUNT(*) AS talks, SUM(audience) AS audience FROM talks"
+        " WHERE status = 'delivered' GROUP BY topic ORDER BY audience DESC, topic",
+    )
