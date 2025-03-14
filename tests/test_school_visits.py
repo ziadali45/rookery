@@ -12,6 +12,7 @@ from rookery.errors import ConflictError, InvalidInputError
 from rookery.school_visits import (
     link_visit_fee,
     list_visits,
+    remaining_capacity,
     required_adults,
     transition_visit,
 )
@@ -24,6 +25,8 @@ def test_book_visit(store: Store) -> None:
     assert visit.status == "booked"
     assert visit.visitors == 33
     assert [row.id for row in list_visits(store)] == [visit.id]
+    assert remaining_capacity(store, date(2027, 1, 15)) == 87
+    assert remaining_capacity(store, date(2027, 1, 16)) == 120
 
 
 def test_safeguarding_ratio(store: Store) -> None:

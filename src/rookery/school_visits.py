@@ -225,6 +225,16 @@ def link_visit_fee(
     return get_visit(store, visit_id)
 
 
+def remaining_capacity(store: Store, visit_on: date) -> int:
+    """Visitor places left on a date under the daily capacity rule."""
+    row = store.connection.execute(
+        "SELECT COALESCE(SUM(children + adults), 0) AS total FROM school_visits"
+        " WHERE visit_on = ? AND status != 'cancelled'",
+        (visit_on.isoformat(),),
+    ).fetchone()
+    return DAILY_CAPACITY - int(row["total"])
+
+
 def list_visits(store: Store, *, status: str | None = None) -> list[SchoolVisit]:
     return list_by_status(
         store.connection,
