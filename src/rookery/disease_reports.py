@@ -108,3 +108,23 @@ def clearance_pending(store: Store, *, as_of: date) -> list[ClearancePending]:
         " ORDER BY isolations.ends_on, diagnoses.id",
         (as_of.isoformat(),),
     )
+
+
+@dataclass(frozen=True)
+class OutbreakSummary(DictRecord):
+    condition_slug: str
+    outbreaks: int
+    active: int
+    cases: int
+
+
+def outbreak_summary(store: Store) -> list[OutbreakSummary]:
+    return list_records(
+        store.connection,
+        OutbreakSummary,
+        "SELECT conditions.slug AS condition_slug, COUNT(*) AS outbreaks,"
+        " SUM(outbreaks.status = 'active') AS active,"
+        " SUM(outbreaks.case_count) AS cases"
+        " FROM outbreaks JOIN conditions ON conditions.id = outbreaks.condition_id"
+        " GROUP BY conditions.slug ORDER BY conditions.slug",
+    )
