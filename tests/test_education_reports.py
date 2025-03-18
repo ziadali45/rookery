@@ -9,6 +9,7 @@ from rookery.education_feedback import record_feedback
 from rookery.education_reports import (
     audience_by_topic,
     education_income,
+    feedback_by_kind,
     feedback_summary,
     guide_workload,
     upcoming_visits,
@@ -47,6 +48,8 @@ def test_reports(store: Store) -> None:
     assert upcoming_visits(store, as_of=date(2027, 1, 10)) == []
     topics = audience_by_topic(store)
     assert [(row.topic, row.audience) for row in topics] == [("species", 40)]
+    kinds = feedback_by_kind(store)
+    assert [(row.kind, row.average_basis_points) for row in kinds] == [("visit", 10000)]
 
 
 def test_upcoming_visits_window(store: Store) -> None:

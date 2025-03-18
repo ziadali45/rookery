@@ -125,3 +125,26 @@ def audience_by_topic(store: Store) -> list[TopicAudience]:
         "SELECT topic, COUNT(*) AS talks, SUM(audience) AS audience FROM talks"
         " WHERE status = 'delivered' GROUP BY topic ORDER BY audience DESC, topic",
     )
+
+
+@dataclass(frozen=True)
+class FeedbackByKind(DictRecord):
+    kind: str
+    responses: int
+    average_basis_points: int | None
+
+
+def feedback_by_kind(store: Store) -> list[FeedbackByKind]:
+    rows = store.connection.execute(
+        "SELECT CASE WHEN visit_id IS NOT NULL THEN 'visit' ELSE 'talk' END AS kind,"
+        " COUNT(*) AS responses, SUM(score) AS total FROM education_feedback"
+        " GROUP BY kind ORDER BY kind"
+    ).fetchall()
+    return [
+        FeedbackByKind(
+            kind=str(row["kind"]),
+            responses=int(row["responses"]),
+            average_basis_points=basis_points(int(row["total"]), int(row["responses"]) * 5),
+        )
+        for row in rows
+    ]
