@@ -69,6 +69,15 @@ ready — released back where they belong.
   (capacity and one active placement enforced), mandatory return
   reasons, fourteen-day check-ins with a derived overdue list, and
   exact-cent daily allowance reports.
+- **Disease control** — condition protocols (isolation days, PPE,
+  clearance negatives, outbreak threshold), diagnoses linked to
+  examinations, isolation with breach recording and clearance only
+  after protocol days plus consecutive negative tests, contact
+  tracing from enclosure cohabitation windows, and outbreak
+  declarations refused below the confirmed-case threshold.
+- **Education** — school visits with a safeguarding ratio (one
+  adult per ten children), qualified guides, and a daily visitor
+  capacity; talks, feedback scores, and education income reports.
 
 - **Intake and transports** — finder reports with reporter contact,
   found location/time, circumstances, and species guess, scored for
@@ -401,6 +410,16 @@ answer.
 | `foster place` / `placements` / `end` | Foster placements and return reasons |
 | `foster checkin` / `checkins` / `overdue` | Fourteen-day foster check-ins |
 | `foster allowance` / `capacity` / `expiring` | Foster allowance and capacity reports |
+| `disease condition-add` / `condition-list` / `condition-show` | Condition protocols |
+| `disease diagnose` / `diagnoses` / `diagnosis-status` | Diagnoses and transitions |
+| `disease isolate` / `isolations` / `isolation-breach` / `isolation-complete` | Isolation |
+| `disease clearance` / `clearance-tests` / `contacts` | Clearance tests, contact tracing |
+| `disease outbreak-check` / `outbreak-declare` / `outbreaks` / `outbreak-close` | Outbreaks |
+| `disease cases` / `pressure` / `notifiable` / `clearance-pending` | Disease reports |
+| `education visit-book` / `visits` / `visit-status` / `visit-fee` / `upcoming` | School visits |
+| `education talk-schedule` / `talks` / `talk-status` | Talks |
+| `education feedback` / `feedback-list` / `feedback-summary` | Feedback scores |
+| `education monthly` / `guides` / `income` | Education reports |
 | `doctor` | Read-only health checks; exit 1 findings, 2 unusable |
 | `audit list` / `show` / `export` | Audit trail filters; JSON-lines export |
 | `backup PATH` / `restore PATH` | Online snapshot + SHA-256 sidecar; verified restore |
