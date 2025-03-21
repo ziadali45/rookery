@@ -8,6 +8,7 @@ from helpers_education import education_store, make_talk, make_visit
 from rookery.education_feedback import record_feedback
 from rookery.education_reports import (
     audience_by_topic,
+    available_guides,
     education_income,
     feedback_by_kind,
     feedback_summary,
@@ -55,6 +56,8 @@ def test_reports(store: Store) -> None:
 def test_upcoming_visits_window(store: Store) -> None:
     education_store(store)
     make_visit(store)
+    assert available_guides(store, date(2027, 1, 15)) == []
+    assert [g.guide_slug for g in available_guides(store, date(2027, 1, 16))] == ["gina-guide"]
     rows = upcoming_visits(store, as_of=date(2027, 1, 10), within_days=7)
     assert [row.school_name for row in rows] == ["Riverside Primary"]
     assert upcoming_visits(store, as_of=date(2027, 1, 10), within_days=3) == []

@@ -148,3 +148,28 @@ def feedback_by_kind(store: Store) -> list[FeedbackByKind]:
         )
         for row in rows
     ]
+
+
+@dataclass(frozen=True)
+class AvailableGuide(DictRecord):
+    guide_slug: str
+    name: str
+    expires_on: str
+
+
+def available_guides(store: Store, visit_on: date) -> list[AvailableGuide]:
+    """Active qualified guides with no visit booked that day."""
+    return list_records(
+        store.connection,
+        AvailableGuide,
+        "SELECT people.slug AS guide_slug, people.name,"
+        " MAX(qualifications.expires_on) AS expires_on"
+        " FROM people JOIN qualifications ON qualifications.person_id = people.id"
+        " WHERE people.status = 'active' AND qualifications.kind = 'education-guide'"
+        " AND qualifications.issued_on <= ? AND qualifications.expires_on >= ?"
+        " AND NOT EXISTS (SELECT 1 FROM school_visits"
+        "   WHERE school_visits.guide_id = people.id AND school_visits.visit_on = ?"
+        "   AND school_visits.status != 'cancelled')"
+        " GROUP BY people.slug, people.name ORDER BY people.slug",
+        (visit_on.isoformat(), visit_on.isoformat(), visit_on.isoformat()),
+    )
