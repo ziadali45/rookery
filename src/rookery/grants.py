@@ -13,7 +13,7 @@ from datetime import date, datetime
 from rookery.costs import COST_CATEGORIES
 from rookery.errors import InvalidInputError
 from rookery.money import require_positive
-from rookery.records import DictRecord, fetch_record, list_records
+from rookery.records import DictRecord, fetch_record, list_filtered
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store
 from rookery.transitions import transition_slug_status
@@ -115,13 +115,13 @@ def list_grants(
 ) -> list[Grant]:
     if status is not None:
         require_choice(status, GRANT_STATUSES, field="status")
-    return list_records(
+    return list_filtered(
         store.connection,
         Grant,
-        f"{_SELECT} WHERE (? IS NULL OR grants.status = ?)"
-        " AND (? IS NULL OR grants.funder = ?)"
-        " GROUP BY grants.id ORDER BY grants.ends_on, grants.slug",
-        (status, status, funder, funder),
+        _SELECT,
+        filters={"grants.status": status, "grants.funder": funder},
+        order_by="grants.ends_on, grants.slug",
+        group_by="grants.id",
     )
 
 

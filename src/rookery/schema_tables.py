@@ -68,4 +68,13 @@ TABLES = (
     "foster_carers",
     "foster_placements",
     "foster_checkins",
+    "conditions",
+    "diagnoses",
+    "isolations",
+    "clearance_tests",
+    "housing_stays",
+    "outbreaks",
+    "school_visits",
+    "talks",
+    "education_feedback",
 )

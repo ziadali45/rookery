@@ -14,7 +14,7 @@ from datetime import datetime
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StateTransitionError
 from rookery.intake import require_open_intake
 from rookery.people import ROLES, require_active_person
-from rookery.records import DictRecord, list_records, row_record
+from rookery.records import DictRecord, list_filtered, row_record
 from rookery.store import Store, insert_row, require_key_free
 from rookery.validation import format_timestamp, require_actor, require_slug, stamp_now
 
@@ -125,12 +125,12 @@ _ALLOWED: dict[str, frozenset[str]] = {
 def list_transports(
     store: Store, *, status: str | None = None, person_slug: str | None = None
 ) -> list[Transport]:
-    return list_records(
+    return list_filtered(
         store.connection,
         Transport,
-        f"{_SELECT} WHERE (? IS NULL OR transports.status = ?)"
-        " AND (? IS NULL OR people.slug = ?) ORDER BY transports.pickup_at, transports.id",
-        (status, status, person_slug, person_slug),
+        _SELECT,
+        filters={"transports.status": status, "people.slug": person_slug},
+        order_by="transports.pickup_at, transports.id",
     )
 
 

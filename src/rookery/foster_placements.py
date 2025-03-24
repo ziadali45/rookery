@@ -17,7 +17,7 @@ from datetime import date, datetime
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StateTransitionError
 from rookery.foster_carers import FosterCarer, require_carer
 from rookery.patient_refs import require_open_patient
-from rookery.records import DictRecord, fetch_record, list_records, row_record
+from rookery.records import DictRecord, fetch_record, list_filtered, row_record
 from rookery.store import Store, insert_row
 from rookery.validation import (
     require_actor,
@@ -152,14 +152,12 @@ def list_placements(
     store: Store, *, status: str | None = None, carer_slug: str | None = None
 ) -> list[FosterPlacement]:
     require_optional_choice(status, PLACEMENT_STATUSES, field="status")
-    return list_records(
+    return list_filtered(
         store.connection,
         FosterPlacement,
-        _SELECT
-        + " WHERE (? IS NULL OR foster_placements.status = ?)"
-        + " AND (? IS NULL OR foster_carers.slug = ?)"
-        + " ORDER BY foster_placements.starts_on, foster_placements.id",
-        (status, status, carer_slug, carer_slug),
+        _SELECT,
+        filters={"foster_placements.status": status, "foster_carers.slug": carer_slug},
+        order_by="foster_placements.starts_on, foster_placements.id",
     )
 
 
