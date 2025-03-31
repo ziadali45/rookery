@@ -150,6 +150,14 @@ def require_not_future_timestamp(moment_value: datetime, moment: datetime, *, fi
     return stamp
 
 
+def require_date_window(
+    start: date, end: date, *, start_field: str = "starts_on", end_field: str = "ends_on"
+) -> None:
+    """Refuse a validity window that ends before it starts."""
+    if end < start:
+        raise InvalidInputError(f"{end_field} {end} is before {start_field} {start}")
+
+
 def require_period(start: date | None, end: date | None) -> tuple[str | None, str | None]:
     """Inclusive report period as ISO text; reversed periods refused."""
     if start is not None and end is not None and end < start:
