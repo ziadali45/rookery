@@ -39,10 +39,14 @@ def seed_active_care_plan(store: Store, *, weight_g: int | None = 1000) -> CareP
 
 
 def seed_ready_patient(
-    store: Store, *, weight_g: int | None = 1300, release_min_weight_g: int | None = 1200
+    store: Store,
+    *,
+    weight_g: int | None = 1300,
+    release_min_weight_g: int | None = 1200,
+    protected: bool = False,
 ) -> Patient:
     """Species, two vets, and a patient walked to ready-for-release."""
-    make_species(store, release_min_weight_g=release_min_weight_g)
+    make_species(store, release_min_weight_g=release_min_weight_g, protected=protected)
     make_person(store)
     make_person(store, name="Victor Vet", email="victor@example.org")
     patient = make_patient(store, weight_g=weight_g, admitted_at=ADMITTED)
