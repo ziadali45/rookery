@@ -34,4 +34,20 @@ COMPLIANCE_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX permits_type_idx ON permits (permit_type, status, id);
         """,
     ),
+    (
+        52,
+        """
+        CREATE TABLE permit_species (
+            id INTEGER PRIMARY KEY,
+            permit_id INTEGER NOT NULL REFERENCES permits (id),
+            species_id INTEGER NOT NULL REFERENCES species (id),
+            max_individuals INTEGER CHECK (max_individuals IS NULL
+                OR max_individuals > 0),
+            created_at TEXT NOT NULL,
+            UNIQUE (permit_id, species_id)
+        );
+        CREATE INDEX permit_species_species_idx
+            ON permit_species (species_id, permit_id, id);
+        """,
+    ),
 )

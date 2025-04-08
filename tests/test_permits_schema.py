@@ -37,6 +37,14 @@ def test_permits_table_refuses_reversed_window(store: Store) -> None:
         _insert(store, expires_on="2025-01-01")
 
 
+def test_permit_species_table_exists(store: Store) -> None:
+    row = store.connection.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'permit_species'"
+    ).fetchone()
+    assert row is not None
+    assert store.schema_version >= 52
+
+
 def test_permits_table_refuses_active_with_reason(store: Store) -> None:
     with pytest.raises(sqlite3.IntegrityError):
         _insert(store, status_reason="under review")
