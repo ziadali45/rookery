@@ -79,4 +79,5 @@ TABLES = (
     "education_feedback",
     "permits",
     "permit_species",
+    "permit_renewals",
 )
