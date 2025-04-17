@@ -47,6 +47,10 @@ def test_permit_species_table_exists(store: Store) -> None:
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'permit_renewals'"
     ).fetchone()
     assert renewals is not None
+    inspections = store.connection.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'permit_inspections'"
+    ).fetchone()
+    assert inspections is not None
 
 
 def test_permits_table_refuses_active_with_reason(store: Store) -> None:
