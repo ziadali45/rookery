@@ -37,3 +37,28 @@ def test_permit_add_list_show(db: str, capsys: pytest.CaptureFixture[str]) -> No
     assert rows[0]["validity"] == "valid"
     assert run_cli_json(db, "permit", "show", "keeping-permit-2026", "--as-of", "2027-02-01") == 0
     assert json_out(capsys)["validity"] == "expired"
+
+
+def test_permit_status_command(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert _add(db) == 0
+    capsys.readouterr()
+    assert (
+        run_cli(
+            db,
+            "permit",
+            "status",
+            "keeping-permit-2026",
+            "--actor",
+            "ada",
+            "--to",
+            "suspended",
+            "--reason",
+            "review",
+        )
+        == 0
+    )
+    assert "suspended" in capsys.readouterr().out
+    assert (
+        run_cli(db, "permit", "status", "keeping-permit-2026", "--actor", "ada", "--to", "revoked")
+        == 2
+    )
