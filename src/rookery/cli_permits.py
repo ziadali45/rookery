@@ -14,9 +14,10 @@ from rookery.cli_common import (
     add_slug_command,
     emit_list,
 )
+from rookery.permit_species import cover_species, list_coverage, uncover_species
 from rookery.permit_status import change_permit_status
 from rookery.permits import PERMIT_STATUSES, PERMIT_TYPES, create_permit, get_permit, list_permits
-from rookery.render import emit_record
+from rookery.render import emit, emit_record
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -40,6 +41,14 @@ def register(commands: SubParsers) -> None:
     status = add_slug_command(group, "status", "suspend, reinstate, or revoke", actor=True)
     status.add_argument("--to", required=True, choices=PERMIT_STATUSES)
     status.add_argument("--reason", default="")
+    cover = add_slug_command(group, "cover", "cover a species", actor=True)
+    add_required(cover, "--species")
+    cover.add_argument("--max-individuals", type=int, default=None)
+    uncover = add_slug_command(group, "uncover", "remove species coverage", actor=True)
+    add_required(uncover, "--species")
+    coverage = add_command(group, "coverage", "list species coverage")
+    coverage.add_argument("--permit", default=None)
+    coverage.add_argument("--species", default=None)
 
 
 def _as_of(args: argparse.Namespace) -> date:
@@ -75,6 +84,34 @@ def run(store: Store, args: argparse.Namespace) -> int:
             args,
             _COLUMNS,
             "no permits",
+        )
+    if verb == "cover":
+        coverage = cover_species(
+            store,
+            actor=args.actor,
+            permit_slug=args.slug,
+            species_slug=args.species,
+            max_individuals=args.max_individuals,
+        )
+        return emit_record(
+            coverage,
+            as_json=args.json,
+            text=f"{coverage.permit_slug} covers {coverage.species_slug}",
+        )
+    if verb == "uncover":
+        uncover_species(store, actor=args.actor, permit_slug=args.slug, species_slug=args.species)
+        emit(
+            {"permit": args.slug, "species": args.species, "covered": False},
+            as_json=args.json,
+            text=f"{args.slug} no longer covers {args.species}",
+        )
+        return 0
+    if verb == "coverage":
+        return emit_list(
+            list_coverage(store, permit_slug=args.permit, species_slug=args.species),
+            args,
+            ["permit_slug", "species_slug", "protected", "max_individuals"],
+            "no coverage",
         )
     if verb == "status":
         permit = change_permit_status(
