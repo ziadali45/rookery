@@ -7,6 +7,7 @@ from datetime import date
 
 from rookery.cli_common import (
     SubParsers,
+    add_as_of,
     add_command,
     add_group,
     add_notes,
@@ -17,6 +18,7 @@ from rookery.cli_common import (
     add_slug_command,
     add_status_filter,
     emit_list,
+    parse_as_of,
 )
 from rookery.foster_carers import (
     CARER_STATUSES,
@@ -75,18 +77,14 @@ def register(commands: SubParsers) -> None:
     checkins = add_command(group, "checkins", "list check-ins for a placement")
     checkins.add_argument("placement_id", type=int)
     overdue = add_command(group, "overdue", "placements with overdue check-ins")
-    add_optional(overdue, "--as-of")
+    add_as_of(overdue)
     allowance = add_command(group, "allowance", "allowance accrued per carer")
-    add_optional(allowance, "--as-of")
+    add_as_of(allowance)
     capacity = add_command(group, "capacity", "carer capacity and home-check state")
-    add_optional(capacity, "--as-of")
+    add_as_of(capacity)
     expiring = add_command(group, "expiring", "home checks expiring soon")
-    add_optional(expiring, "--as-of")
+    add_as_of(expiring)
     expiring.add_argument("--within-days", type=int, default=30)
-
-
-def _as_of(args: argparse.Namespace) -> date:
-    return parse_date(args.as_of, field="as-of") if args.as_of else date.today()
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -180,26 +178,26 @@ def run(store: Store, args: argparse.Namespace) -> int:
         )
     if verb == "overdue":
         return emit_list(
-            overdue_checkins(store, as_of=_as_of(args)),
+            overdue_checkins(store, as_of=parse_as_of(args)),
             args,
             ["placement_id", "patient_code", "carer_slug", "due_on", "days_overdue"],
             "no overdue check-ins",
         )
     if verb == "allowance":
         return emit_list(
-            allowance_by_carer(store, as_of=_as_of(args)),
+            allowance_by_carer(store, as_of=parse_as_of(args)),
             args,
             ["carer_slug", "placements", "days", "allowance_cents"],
             "no foster allowance",
         )
     if verb == "capacity":
         return emit_list(
-            capacity_report(store, as_of=_as_of(args)),
+            capacity_report(store, as_of=parse_as_of(args)),
             args,
             ["carer_slug", "status", "capacity", "active_placements", "free_places"],
             "no foster carers",
         )
-    rows = expiring_home_checks(store, as_of=_as_of(args), within_days=args.within_days)
+    rows = expiring_home_checks(store, as_of=parse_as_of(args), within_days=args.within_days)
     return emit_list(
         rows, args, ["carer_slug", "home_check_expires_on"], "no home checks expiring soon"
     )

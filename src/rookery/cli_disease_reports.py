@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import argparse
-from datetime import date
 
-from rookery.cli_common import SubParsers, add_command, emit_list
+from rookery.cli_common import SubParsers, add_as_of, add_command, emit_list, parse_as_of
 from rookery.contact_tracing import trace_contacts
 from rookery.disease_reports import (
     cases_by_condition,
@@ -15,7 +14,6 @@ from rookery.disease_reports import (
 )
 from rookery.render import emit_record
 from rookery.store import Store
-from rookery.validation import parse_date
 
 REPORT_VERBS = frozenset({"cases", "pressure", "notifiable", "clearance-pending", "contacts"})
 
@@ -26,10 +24,10 @@ def register_reports(group: SubParsers) -> None:
     contacts.add_argument("--window-days", type=int, default=14)
     add_command(group, "cases", "cases by condition")
     pressure = add_command(group, "pressure", "isolation pressure")
-    pressure.add_argument("--as-of", default=None)
+    add_as_of(pressure)
     add_command(group, "notifiable", "open notifiable cases")
     pending = add_command(group, "clearance-pending", "isolations awaiting clearance")
-    pending.add_argument("--as-of", default=None)
+    add_as_of(pending)
 
 
 def run_report(store: Store, args: argparse.Namespace) -> int:
@@ -55,7 +53,7 @@ def run_report(store: Store, args: argparse.Namespace) -> int:
             ["patient_code", "condition_slug", "diagnosed_on", "status"],
             "no notifiable cases",
         )
-    as_of = parse_date(args.as_of, field="as-of") if args.as_of else date.today()
+    as_of = parse_as_of(args)
     if verb == "clearance-pending":
         return emit_list(
             clearance_pending(store, as_of=as_of),
