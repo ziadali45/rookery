@@ -15,6 +15,7 @@ from rookery.cli_common import (
     emit_list,
     parse_as_of,
 )
+from rookery.permit_renewals import list_renewals, renew_permit
 from rookery.permit_species import cover_species, list_coverage, uncover_species
 from rookery.permit_status import change_permit_status
 from rookery.permits import PERMIT_STATUSES, PERMIT_TYPES, create_permit, get_permit, list_permits
@@ -50,6 +51,10 @@ def register(commands: SubParsers) -> None:
     coverage = add_command(group, "coverage", "list species coverage")
     coverage.add_argument("--permit", default=None)
     coverage.add_argument("--species", default=None)
+    renew = add_slug_command(group, "renew", "renew a permit", actor=True)
+    add_required(renew, "--renewed-on", "--expires-on")
+    renew.add_argument("--reference", default="")
+    add_slug_command(group, "renewals", "renewal history for a permit")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -81,6 +86,25 @@ def run(store: Store, args: argparse.Namespace) -> int:
             args,
             _COLUMNS,
             "no permits",
+        )
+    if verb == "renew":
+        permit = renew_permit(
+            store,
+            actor=args.actor,
+            slug=args.slug,
+            renewed_on=parse_date(args.renewed_on, field="renewed-on"),
+            new_expires_on=parse_date(args.expires_on, field="expires-on"),
+            reference=args.reference,
+        )
+        return emit_record(
+            permit, as_json=args.json, text=f"{permit.slug} renewed until {permit.expires_on}"
+        )
+    if verb == "renewals":
+        return emit_list(
+            list_renewals(store, args.slug),
+            args,
+            ["renewed_on", "previous_expires_on", "new_expires_on", "reference"],
+            "no renewals",
         )
     if verb == "cover":
         coverage = cover_species(
