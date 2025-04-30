@@ -15,6 +15,7 @@ from rookery.cli_common import (
     emit_list,
     parse_as_of,
 )
+from rookery.permit_inspections import INSPECTION_OUTCOMES, list_inspections, record_inspection
 from rookery.permit_renewals import list_renewals, renew_permit
 from rookery.permit_species import cover_species, list_coverage, uncover_species
 from rookery.permit_status import change_permit_status
@@ -55,6 +56,14 @@ def register(commands: SubParsers) -> None:
     add_required(renew, "--renewed-on", "--expires-on")
     renew.add_argument("--reference", default="")
     add_slug_command(group, "renewals", "renewal history for a permit")
+    inspect = add_slug_command(group, "inspect", "record an authority inspection", actor=True)
+    add_required(inspect, "--inspected-on", "--inspector")
+    inspect.add_argument("--outcome", required=True, choices=INSPECTION_OUTCOMES)
+    inspect.add_argument("--findings", default="")
+    inspect.add_argument("--next-due-on", default=None)
+    inspections = add_command(group, "inspections", "list permit inspections")
+    inspections.add_argument("--permit", default=None)
+    add_choice_filter(inspections, "--outcome", INSPECTION_OUTCOMES)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -86,6 +95,31 @@ def run(store: Store, args: argparse.Namespace) -> int:
             args,
             _COLUMNS,
             "no permits",
+        )
+    if verb == "inspect":
+        inspection = record_inspection(
+            store,
+            actor=args.actor,
+            permit_slug=args.slug,
+            inspected_on=parse_date(args.inspected_on, field="inspected-on"),
+            inspector=args.inspector,
+            outcome=args.outcome,
+            findings=args.findings,
+            next_due_on=(
+                parse_date(args.next_due_on, field="next-due-on") if args.next_due_on else None
+            ),
+        )
+        return emit_record(
+            inspection,
+            as_json=args.json,
+            text=f"{inspection.permit_slug} inspection {inspection.outcome}",
+        )
+    if verb == "inspections":
+        return emit_list(
+            list_inspections(store, args.permit, outcome=args.outcome),
+            args,
+            ["permit_slug", "inspected_on", "inspector", "outcome", "next_due_on"],
+            "no inspections",
         )
     if verb == "renew":
         permit = renew_permit(
