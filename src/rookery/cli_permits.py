@@ -15,6 +15,7 @@ from rookery.cli_common import (
     emit_list,
     parse_as_of,
 )
+from rookery.cli_permit_reports import REPORT_VERBS, register_reports, run_report
 from rookery.permit_inspections import INSPECTION_OUTCOMES, list_inspections, record_inspection
 from rookery.permit_renewals import list_renewals, renew_permit
 from rookery.permit_species import cover_species, list_coverage, uncover_species
@@ -64,10 +65,13 @@ def register(commands: SubParsers) -> None:
     inspections = add_command(group, "inspections", "list permit inspections")
     inspections.add_argument("--permit", default=None)
     add_choice_filter(inspections, "--outcome", INSPECTION_OUTCOMES)
+    register_reports(group)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
     verb = args.permit_command
+    if verb in REPORT_VERBS:
+        return run_report(store, args)
     if verb == "add":
         permit = create_permit(
             store,
