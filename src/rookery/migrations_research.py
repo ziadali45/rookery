@@ -28,4 +28,28 @@ RESEARCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON research_projects (status, ethics_expires_on, id);
         """,
     ),
+    (
+        56,
+        """
+        CREATE TABLE research_samples (
+            id INTEGER PRIMARY KEY,
+            project_id INTEGER NOT NULL REFERENCES research_projects (id),
+            patient_id INTEGER REFERENCES patients (id),
+            sample_type TEXT NOT NULL,
+            collected_on TEXT NOT NULL,
+            collected_by_id INTEGER NOT NULL REFERENCES people (id),
+            quantity_milli INTEGER NOT NULL CHECK (quantity_milli > 0),
+            unit TEXT NOT NULL CHECK (unit IN ('ml', 'g', 'swab', 'count')),
+            storage_location TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'collected'
+                CHECK (status IN ('collected', 'stored', 'shipped',
+                                  'analysed', 'destroyed')),
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+        );
+        CREATE INDEX research_samples_project_idx
+            ON research_samples (project_id, status, id);
+        CREATE INDEX research_samples_patient_idx
+            ON research_samples (patient_id, collected_on, id);
+        """,
+    ),
 )

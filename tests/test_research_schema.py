@@ -9,6 +9,13 @@ import pytest
 from rookery.store import Store
 
 
+def test_research_samples_table(store: Store) -> None:
+    row = store.connection.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'research_samples'"
+    ).fetchone()
+    assert row is not None
+
+
 def test_research_projects_table(store: Store) -> None:
     row = store.connection.execute(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'research_projects'"
