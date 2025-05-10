@@ -52,4 +52,23 @@ RESEARCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON research_samples (patient_id, collected_on, id);
         """,
     ),
+    (
+        57,
+        """
+        CREATE TABLE sample_custody_events (
+            id INTEGER PRIMARY KEY,
+            sample_id INTEGER NOT NULL REFERENCES research_samples (id),
+            event TEXT NOT NULL
+                CHECK (event IN ('collected', 'transferred', 'shipped',
+                                 'received', 'analysed', 'destroyed')),
+            from_holder TEXT NOT NULL DEFAULT '',
+            to_holder TEXT NOT NULL,
+            occurred_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX sample_custody_sample_idx
+            ON sample_custody_events (sample_id, occurred_on, id);
+        """,
+    ),
 )
