@@ -8,6 +8,7 @@ from helpers import make_person
 from rookery.errors import NotFoundError
 from rookery.people import get_person
 from rookery.research_projects import ResearchProject, create_project
+from rookery.research_samples import ResearchSample, collect_sample
 from rookery.research_status import change_project_status
 from rookery.store import Store
 
@@ -35,6 +36,21 @@ def make_project(
         ethics_approved_on=ethics_approved_on,
         ethics_expires_on=ethics_expires_on,
         starts_on=starts_on,
+    )
+
+
+def make_sample(store: Store) -> ResearchSample:
+    project = make_active_project(store)
+    return collect_sample(
+        store,
+        actor="ada",
+        project_slug=project.slug,
+        sample_type="blood",
+        collected_on=date(2026, 3, 1),
+        collected_by="vera-vet",
+        quantity_milli=2500,
+        unit="ml",
+        storage_location="Freezer A",
     )
 
 
