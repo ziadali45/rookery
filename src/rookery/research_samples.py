@@ -102,6 +102,19 @@ def collect_sample(
                 "updated_at": stamp,
             },
         )
+        insert_row(
+            conn,
+            "sample_custody_events",
+            {
+                "sample_id": sample_id,
+                "event": "collected",
+                "from_holder": "",
+                "to_holder": collected_by,
+                "occurred_on": collected_on.isoformat(),
+                "notes": "",
+                "created_at": stamp,
+            },
+        )
         store.audit(actor, "collect-sample", "research-project", project_slug, sample_type, now)
     return get_sample(store, sample_id)
 
