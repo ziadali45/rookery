@@ -23,6 +23,13 @@ def test_custody_table(store: Store) -> None:
     assert row is not None
 
 
+def test_publications_table(store: Store) -> None:
+    row = store.connection.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'publications'"
+    ).fetchone()
+    assert row is not None
+
+
 def test_research_projects_table(store: Store) -> None:
     row = store.connection.execute(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'research_projects'"
