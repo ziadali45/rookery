@@ -22,6 +22,7 @@ from rookery.research_projects import (
     get_project,
     list_projects,
 )
+from rookery.research_status import change_project_status
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -47,6 +48,9 @@ def register(commands: SubParsers) -> None:
     add_as_of(listing)
     show = add_slug_command(group, "project-show", "show one project")
     add_as_of(show)
+    status = add_slug_command(group, "project-status", "change project status", actor=True)
+    status.add_argument("--to", required=True, choices=PROJECT_STATUSES)
+    status.add_argument("--on", default=None)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -76,6 +80,15 @@ def run(store: Store, args: argparse.Namespace) -> int:
             _COLUMNS,
             "no research projects",
         )
+    if verb == "project-status":
+        project = change_project_status(
+            store,
+            actor=args.actor,
+            slug=args.slug,
+            new_status=args.to,
+            on=parse_date(args.on, field="on") if args.on else None,
+        )
+        return emit_record(project, as_json=args.json, text=f"{project.slug} {project.status}")
     project = get_project(store, args.slug, as_of=parse_as_of(args))
     return emit_record(
         project,
