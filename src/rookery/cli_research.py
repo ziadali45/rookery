@@ -22,6 +22,7 @@ from rookery.research_projects import (
     get_project,
     list_projects,
 )
+from rookery.research_samples import SAMPLE_STATUSES, SAMPLE_UNITS, collect_sample, list_samples
 from rookery.research_status import change_project_status
 from rookery.store import Store
 from rookery.validation import parse_date
@@ -51,6 +52,15 @@ def register(commands: SubParsers) -> None:
     status = add_slug_command(group, "project-status", "change project status", actor=True)
     status.add_argument("--to", required=True, choices=PROJECT_STATUSES)
     status.add_argument("--on", default=None)
+    collect = add_command(group, "sample-collect", "collect a research sample", actor=True)
+    add_required(collect, "--project", "--sample-type", "--collected-on", "--collected-by")
+    collect.add_argument("--quantity-milli", type=int, required=True)
+    collect.add_argument("--unit", required=True, choices=SAMPLE_UNITS)
+    collect.add_argument("--patient", default=None)
+    collect.add_argument("--storage-location", default="")
+    samples = add_command(group, "sample-list", "list research samples")
+    samples.add_argument("--project", default=None)
+    add_choice_filter(samples, "--status", SAMPLE_STATUSES)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -79,6 +89,31 @@ def run(store: Store, args: argparse.Namespace) -> int:
             args,
             _COLUMNS,
             "no research projects",
+        )
+    if verb == "sample-collect":
+        sample = collect_sample(
+            store,
+            actor=args.actor,
+            project_slug=args.project,
+            sample_type=args.sample_type,
+            collected_on=parse_date(args.collected_on, field="collected-on"),
+            collected_by=args.collected_by,
+            quantity_milli=args.quantity_milli,
+            unit=args.unit,
+            patient_code=args.patient,
+            storage_location=args.storage_location,
+        )
+        return emit_record(
+            sample,
+            as_json=args.json,
+            text=f"sample {sample.id} {sample.sample_type} {sample.status}",
+        )
+    if verb == "sample-list":
+        return emit_list(
+            list_samples(store, project_slug=args.project, status=args.status),
+            args,
+            ["id", "project_slug", "sample_type", "collected_on", "status"],
+            "no samples",
         )
     if verb == "project-status":
         project = change_project_status(
