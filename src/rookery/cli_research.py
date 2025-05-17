@@ -15,6 +15,12 @@ from rookery.cli_common import (
     emit_list,
     parse_as_of,
 )
+from rookery.publications import (
+    PUBLICATION_STATUSES,
+    add_publication,
+    change_publication_status,
+    list_publications,
+)
 from rookery.render import emit_record
 from rookery.research_projects import (
     PROJECT_STATUSES,
@@ -75,6 +81,19 @@ def register(commands: SubParsers) -> None:
     custody.add_argument("--notes", default="")
     history = add_command(group, "custody-list", "chain of custody for a sample")
     history.add_argument("sample_id", type=int)
+    pub_add = add_command(group, "publication-add", "log a publication", actor=True)
+    add_required(pub_add, "--title", "--authors")
+    pub_add.add_argument("--project", default=None)
+    pub_add.add_argument("--venue", default="")
+    pub_add.add_argument("--doi", default="")
+    pub_list = add_command(group, "publication-list", "list publications")
+    add_choice_filter(pub_list, "--status", PUBLICATION_STATUSES)
+    pub_list.add_argument("--project", default=None)
+    pub_status = add_slug_command(
+        group, "publication-status", "change publication status", actor=True
+    )
+    pub_status.add_argument("--to", required=True, choices=PUBLICATION_STATUSES)
+    pub_status.add_argument("--published-on", default=None)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -104,6 +123,35 @@ def run(store: Store, args: argparse.Namespace) -> int:
             _COLUMNS,
             "no research projects",
         )
+    if verb == "publication-add":
+        pub = add_publication(
+            store,
+            actor=args.actor,
+            title=args.title,
+            authors=args.authors,
+            project_slug=args.project,
+            venue=args.venue,
+            doi=args.doi,
+        )
+        return emit_record(pub, as_json=args.json, text=f"{pub.slug} {pub.status}")
+    if verb == "publication-list":
+        return emit_list(
+            list_publications(store, status=args.status, project_slug=args.project),
+            args,
+            ["slug", "title", "venue", "status", "published_on"],
+            "no publications",
+        )
+    if verb == "publication-status":
+        pub = change_publication_status(
+            store,
+            actor=args.actor,
+            slug=args.slug,
+            new_status=args.to,
+            published_on=(
+                parse_date(args.published_on, field="published-on") if args.published_on else None
+            ),
+        )
+        return emit_record(pub, as_json=args.json, text=f"{pub.slug} {pub.status}")
     if verb == "sample-status":
         sample = change_sample_status(
             store,
