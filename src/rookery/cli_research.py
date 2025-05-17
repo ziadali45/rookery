@@ -24,6 +24,8 @@ from rookery.research_projects import (
 )
 from rookery.research_samples import SAMPLE_STATUSES, SAMPLE_UNITS, collect_sample, list_samples
 from rookery.research_status import change_project_status
+from rookery.sample_custody import CUSTODY_EVENTS, custody_history, record_custody
+from rookery.sample_status import change_sample_status
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -61,6 +63,18 @@ def register(commands: SubParsers) -> None:
     samples = add_command(group, "sample-list", "list research samples")
     samples.add_argument("--project", default=None)
     add_choice_filter(samples, "--status", SAMPLE_STATUSES)
+    sample_status = add_command(group, "sample-status", "change sample status", actor=True)
+    sample_status.add_argument("sample_id", type=int)
+    sample_status.add_argument("--to", required=True, choices=SAMPLE_STATUSES)
+    add_required(sample_status, "--holder")
+    sample_status.add_argument("--on", default=None)
+    custody = add_command(group, "custody-add", "record a custody hand-off", actor=True)
+    custody.add_argument("sample_id", type=int)
+    custody.add_argument("--event", required=True, choices=CUSTODY_EVENTS)
+    add_required(custody, "--to-holder", "--on")
+    custody.add_argument("--notes", default="")
+    history = add_command(group, "custody-list", "chain of custody for a sample")
+    history.add_argument("sample_id", type=int)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -89,6 +103,38 @@ def run(store: Store, args: argparse.Namespace) -> int:
             args,
             _COLUMNS,
             "no research projects",
+        )
+    if verb == "sample-status":
+        sample = change_sample_status(
+            store,
+            actor=args.actor,
+            sample_id=args.sample_id,
+            new_status=args.to,
+            holder=args.holder,
+            on=parse_date(args.on, field="on") if args.on else None,
+        )
+        return emit_record(sample, as_json=args.json, text=f"sample {sample.id} {sample.status}")
+    if verb == "custody-add":
+        event = record_custody(
+            store,
+            actor=args.actor,
+            sample_id=args.sample_id,
+            event=args.event,
+            to_holder=args.to_holder,
+            occurred_on=parse_date(args.on, field="on"),
+            notes=args.notes,
+        )
+        return emit_record(
+            event,
+            as_json=args.json,
+            text=f"sample {event.sample_id} {event.event} to {event.to_holder}",
+        )
+    if verb == "custody-list":
+        return emit_list(
+            custody_history(store, args.sample_id),
+            args,
+            ["occurred_on", "event", "from_holder", "to_holder"],
+            "no custody events",
         )
     if verb == "sample-collect":
         sample = collect_sample(
