@@ -64,6 +64,11 @@ PROJECT_SELECT = (
 )
 
 
+def project_select_params(as_of: date) -> tuple[str, str]:
+    day = as_of.isoformat()
+    return (day, day)
+
+
 def create_project(
     store: Store,
     *,
@@ -115,12 +120,11 @@ def create_project(
 
 
 def get_project(store: Store, slug: str, *, as_of: date | None = None) -> ResearchProject:
-    day = (as_of or date.today()).isoformat()
     return fetch_record(
         store.connection,
         ResearchProject,
         f"{PROJECT_SELECT} WHERE research_projects.slug = ?",
-        (day, day, slug),
+        (*project_select_params(as_of or date.today()), slug),
         label="research project",
         key=slug,
     )
@@ -131,11 +135,10 @@ def list_projects(
 ) -> list[ResearchProject]:
     if status is not None:
         require_choice(status, PROJECT_STATUSES, field="status")
-    day = (as_of or date.today()).isoformat()
     return list_records(
         store.connection,
         ResearchProject,
         f"{PROJECT_SELECT} WHERE (? IS NULL OR research_projects.status = ?)"
         " ORDER BY research_projects.starts_on, research_projects.slug",
-        (day, day, status, status),
+        (*project_select_params(as_of or date.today()), status, status),
     )
