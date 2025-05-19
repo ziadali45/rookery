@@ -4,7 +4,14 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.cli_common import SubParsers, add_as_of, add_command, emit_list, parse_as_of
+from rookery.cli_common import (
+    SubParsers,
+    add_as_of,
+    add_command,
+    add_within_days,
+    emit_list,
+    parse_as_of,
+)
 from rookery.research_reports import ethics_expired, ethics_expiring
 from rookery.store import Store
 
@@ -15,7 +22,7 @@ _COLUMNS = ["slug", "status", "ethics_body", "ethics_expires_on", "ethics_validi
 def register_reports(group: SubParsers) -> None:
     expiring = add_command(group, "ethics-expiring", "ethics approvals expiring soon")
     add_as_of(expiring)
-    expiring.add_argument("--within-days", type=int, default=90)
+    add_within_days(expiring, 90)
     add_as_of(add_command(group, "ethics-expired", "active projects past ethics expiry"))
 
 

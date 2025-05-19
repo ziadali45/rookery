@@ -12,6 +12,7 @@ from rookery.cli_common import (
     add_group,
     add_required,
     add_slug_command,
+    add_to_status,
     emit_list,
     parse_as_of,
 )
@@ -43,7 +44,7 @@ def register(commands: SubParsers) -> None:
     show = add_slug_command(group, "show", "show one permit")
     add_as_of(show)
     status = add_slug_command(group, "status", "suspend, reinstate, or revoke", actor=True)
-    status.add_argument("--to", required=True, choices=PERMIT_STATUSES)
+    add_to_status(status, PERMIT_STATUSES)
     status.add_argument("--reason", default="")
     cover = add_slug_command(group, "cover", "cover a species", actor=True)
     add_required(cover, "--species")

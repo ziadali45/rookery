@@ -67,6 +67,15 @@ def parse_as_of(args: argparse.Namespace) -> date:
     return parse_date(args.as_of, field="as-of") if args.as_of else date.today()
 
 
+def add_to_status(parser: argparse.ArgumentParser, choices: tuple[str, ...]) -> None:
+    """Required target-status flag shared by every status verb."""
+    parser.add_argument("--to", required=True, choices=choices)
+
+
+def add_within_days(parser: argparse.ArgumentParser, default: int = 30) -> None:
+    parser.add_argument("--within-days", type=int, default=default)
+
+
 def add_period(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--from", dest="start", default=None, help="YYYY-MM-DD")
     parser.add_argument("--to", dest="end", default=None, help="YYYY-MM-DD")

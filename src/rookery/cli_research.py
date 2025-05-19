@@ -12,6 +12,7 @@ from rookery.cli_common import (
     add_group,
     add_required,
     add_slug_command,
+    add_to_status,
     emit_list,
     parse_as_of,
 )
@@ -59,7 +60,7 @@ def register(commands: SubParsers) -> None:
     show = add_slug_command(group, "project-show", "show one project")
     add_as_of(show)
     status = add_slug_command(group, "project-status", "change project status", actor=True)
-    status.add_argument("--to", required=True, choices=PROJECT_STATUSES)
+    add_to_status(status, PROJECT_STATUSES)
     status.add_argument("--on", default=None)
     collect = add_command(group, "sample-collect", "collect a research sample", actor=True)
     add_required(collect, "--project", "--sample-type", "--collected-on", "--collected-by")
@@ -72,7 +73,7 @@ def register(commands: SubParsers) -> None:
     add_choice_filter(samples, "--status", SAMPLE_STATUSES)
     sample_status = add_command(group, "sample-status", "change sample status", actor=True)
     sample_status.add_argument("sample_id", type=int)
-    sample_status.add_argument("--to", required=True, choices=SAMPLE_STATUSES)
+    add_to_status(sample_status, SAMPLE_STATUSES)
     add_required(sample_status, "--holder")
     sample_status.add_argument("--on", default=None)
     custody = add_command(group, "custody-add", "record a custody hand-off", actor=True)
@@ -93,7 +94,7 @@ def register(commands: SubParsers) -> None:
     pub_status = add_slug_command(
         group, "publication-status", "change publication status", actor=True
     )
-    pub_status.add_argument("--to", required=True, choices=PUBLICATION_STATUSES)
+    add_to_status(pub_status, PUBLICATION_STATUSES)
     pub_status.add_argument("--published-on", default=None)
     register_reports(group)
 
