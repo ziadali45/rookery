@@ -17,6 +17,8 @@ from rookery.cli_common import (
     add_required_ints,
     add_slug_command,
     add_status_filter,
+    add_to_status,
+    add_within_days,
     emit_list,
     parse_as_of,
 )
@@ -59,7 +61,7 @@ def register(commands: SubParsers) -> None:
     check.add_argument("--outcome", required=True, choices=("passed", "failed"))
     add_required(check, "--checked-on", "--expires-on")
     status = add_slug_command(group, "carer-status", "pause, leave, or return a carer", actor=True)
-    status.add_argument("--to", required=True, choices=CARER_STATUSES)
+    add_to_status(status, CARER_STATUSES)
     place = add_command(group, "place", "place a patient with a foster carer", actor=True)
     add_required(place, "--patient", "--carer", "--starts-on", "--allowance")
     placements = add_command(group, "placements", "list foster placements")
@@ -84,7 +86,7 @@ def register(commands: SubParsers) -> None:
     add_as_of(capacity)
     expiring = add_command(group, "expiring", "home checks expiring soon")
     add_as_of(expiring)
-    expiring.add_argument("--within-days", type=int, default=30)
+    add_within_days(expiring)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:

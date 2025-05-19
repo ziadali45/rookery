@@ -11,6 +11,8 @@ from rookery.cli_common import (
     add_group,
     add_required,
     add_required_ints,
+    add_to_status,
+    add_within_days,
     emit_list,
     parse_as_of,
 )
@@ -46,7 +48,7 @@ def register(commands: SubParsers) -> None:
     visits.add_argument("--status", choices=VISIT_STATUSES, default=None)
     status = add_command(group, "visit-status", "confirm/complete/cancel", actor=True)
     status.add_argument("visit_id", type=int)
-    status.add_argument("--to", required=True, choices=VISIT_STATUSES)
+    add_to_status(status, VISIT_STATUSES)
     status.add_argument("--reason", default="")
     status.add_argument("--on", default=None)
     fee = add_command(group, "visit-fee", "link fee receipt", actor=True)
@@ -61,7 +63,7 @@ def register(commands: SubParsers) -> None:
     talks.add_argument("--status", choices=TALK_STATUSES, default=None)
     talk_status = add_command(group, "talk-status", "deliver/cancel a talk", actor=True)
     talk_status.add_argument("talk_id", type=int)
-    talk_status.add_argument("--to", required=True, choices=TALK_STATUSES)
+    add_to_status(talk_status, TALK_STATUSES)
     talk_status.add_argument("--reason", default="")
     talk_status.add_argument("--on", default=None)
     feedback = add_command(group, "feedback", "record feedback", actor=True)
@@ -77,7 +79,7 @@ def register(commands: SubParsers) -> None:
     add_command(group, "feedback-summary", "feedback average")
     upcoming = add_command(group, "upcoming", "upcoming visits")
     add_as_of(upcoming)
-    upcoming.add_argument("--within-days", type=int, default=14)
+    add_within_days(upcoming, 14)
     guides = add_command(group, "guides-available", "guides free on a date")
     add_required(guides, "--on")
 
