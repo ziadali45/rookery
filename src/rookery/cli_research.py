@@ -15,6 +15,7 @@ from rookery.cli_common import (
     emit_list,
     parse_as_of,
 )
+from rookery.cli_research_reports import REPORT_VERBS, register_reports, run_report
 from rookery.publications import (
     PUBLICATION_STATUSES,
     add_publication,
@@ -94,10 +95,13 @@ def register(commands: SubParsers) -> None:
     )
     pub_status.add_argument("--to", required=True, choices=PUBLICATION_STATUSES)
     pub_status.add_argument("--published-on", default=None)
+    register_reports(group)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
     verb = args.research_command
+    if verb in REPORT_VERBS:
+        return run_report(store, args)
     if verb == "project-add":
         project = create_project(
             store,
