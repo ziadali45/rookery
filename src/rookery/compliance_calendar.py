@@ -89,6 +89,24 @@ _FOSTER_SOURCE: Source = (
 )
 
 
+_WORK_ORDER_SOURCE: Source = (
+    "SELECT 'work-order-due' AS kind, code || ':' || title AS label,"
+    " due_on FROM work_orders WHERE status IN ('open', 'in-progress')",
+    (),
+)
+_INSPECTION_SOURCE: Source = (
+    "SELECT 'permit-inspection-due' AS kind, permits.slug AS label,"
+    " permit_inspections.next_due_on AS due_on FROM permit_inspections"
+    " JOIN permits ON permits.id = permit_inspections.permit_id"
+    " WHERE permit_inspections.next_due_on IS NOT NULL"
+    " AND permits.status = 'active'"
+    " AND permit_inspections.id = (SELECT MAX(latest.id)"
+    "  FROM permit_inspections latest"
+    "  WHERE latest.permit_id = permit_inspections.permit_id)",
+    (),
+)
+
+
 def compliance_calendar(store: Store, *, as_of: date, within_days: int = 90) -> list[Deadline]:
     return _deadlines(
         store,
@@ -100,5 +118,7 @@ def compliance_calendar(store: Store, *, as_of: date, within_days: int = 90) -> 
             _QUALIFICATION_SOURCE,
             _GRANT_SOURCE,
             _FOSTER_SOURCE,
+            _WORK_ORDER_SOURCE,
+            _INSPECTION_SOURCE,
         ],
     )
