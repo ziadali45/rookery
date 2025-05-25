@@ -20,6 +20,7 @@ from rookery import (
     cli_budgets,
     cli_care,
     cli_clinical,
+    cli_compliance,
     cli_disease,
     cli_education,
     cli_enclosures,
@@ -85,6 +86,7 @@ _MODULES = (
     cli_education,
     cli_permits,
     cli_research,
+    cli_compliance,
 )
 _HANDLERS = {
     "enclosure": cli_enclosures.run,
@@ -125,6 +127,7 @@ _HANDLERS = {
     "education": cli_education.run,
     "permit": cli_permits.run,
     "research": cli_research.run,
+    "compliance": cli_compliance.run,
     "audit": cli_operations.run_audit,
     "export": cli_operations.run_export,
     "import": cli_operations.run_import,
