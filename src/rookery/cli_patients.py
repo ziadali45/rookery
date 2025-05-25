@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.cli_common import add_status_filter
+from rookery.cli_common import add_status_filter, add_to_status
 from rookery.housing import house_patient, move_patient, set_quarantine, unhouse_patient
 from rookery.patients import (
     ADMISSION_CAUSES,
@@ -52,7 +52,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     transition = patient_commands.add_parser("transition", help="move a patient to a new status")
     transition.add_argument("code")
     transition.add_argument("--actor", required=True)
-    transition.add_argument("--to", required=True, choices=PATIENT_STATUSES)
+    add_to_status(transition, PATIENT_STATUSES)
 
     for verb, help_text in (
         ("house", "house an unhoused patient in an enclosure"),
