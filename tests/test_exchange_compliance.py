@@ -21,6 +21,7 @@ def test_compliance_research_round_trip(store: Store) -> None:
         "permit_species",
         "permit_renewals",
         "permit_inspections",
+        "permit_condition_checks",
     }
     assert "research_samples" in group_tables("research")
     bundle = export_bundle(store, group="all")

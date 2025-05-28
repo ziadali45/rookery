@@ -89,3 +89,25 @@ COMPLIANCE_MIGRATIONS: tuple[tuple[int, str], ...] = (
         """,
     ),
 )
+
+# Later compliance schema, sequenced after the research group (55-58).
+COMPLIANCE_LATE_MIGRATIONS: tuple[tuple[int, str], ...] = (
+    (
+        59,
+        """
+        CREATE TABLE permit_condition_checks (
+            id INTEGER PRIMARY KEY,
+            permit_id INTEGER NOT NULL REFERENCES permits (id),
+            condition_label TEXT NOT NULL,
+            checked_on TEXT NOT NULL,
+            checked_by TEXT NOT NULL,
+            result TEXT NOT NULL CHECK (result IN ('met', 'not-met', 'waived')),
+            evidence TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            CHECK (result = 'met' OR evidence <> '')
+        );
+        CREATE INDEX permit_condition_checks_permit_idx
+            ON permit_condition_checks (permit_id, checked_on, id);
+        """,
+    ),
+)
