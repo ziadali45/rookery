@@ -95,6 +95,18 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "incidents",
         "incident_actions",
     ),
+    "compliance": (
+        "permits",
+        "permit_species",
+        "permit_renewals",
+        "permit_inspections",
+    ),
+    "research": (
+        "research_projects",
+        "research_samples",
+        "sample_custody_events",
+        "publications",
+    ),
     "audit": ("audit_log",),
 }
 
