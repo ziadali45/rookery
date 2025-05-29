@@ -17,6 +17,11 @@ from rookery.cli_common import (
     parse_as_of,
 )
 from rookery.cli_permit_reports import REPORT_VERBS, register_reports, run_report
+from rookery.permit_conditions import (
+    CONDITION_RESULTS,
+    list_condition_checks,
+    record_condition_check,
+)
 from rookery.permit_inspections import INSPECTION_OUTCOMES, list_inspections, record_inspection
 from rookery.permit_renewals import list_renewals, renew_permit
 from rookery.permit_species import cover_species, list_coverage, uncover_species
@@ -66,6 +71,13 @@ def register(commands: SubParsers) -> None:
     inspections = add_command(group, "inspections", "list permit inspections")
     inspections.add_argument("--permit", default=None)
     add_choice_filter(inspections, "--outcome", INSPECTION_OUTCOMES)
+    condition = add_slug_command(group, "condition-check", "check a permit condition", actor=True)
+    add_required(condition, "--label", "--checked-on", "--checked-by")
+    condition.add_argument("--result", required=True, choices=CONDITION_RESULTS)
+    condition.add_argument("--evidence", default="")
+    conditions = add_command(group, "condition-checks", "list condition checks")
+    conditions.add_argument("--permit", default=None)
+    add_choice_filter(conditions, "--result", CONDITION_RESULTS)
     register_reports(group)
 
 
@@ -100,6 +112,29 @@ def run(store: Store, args: argparse.Namespace) -> int:
             args,
             _COLUMNS,
             "no permits",
+        )
+    if verb == "condition-check":
+        check = record_condition_check(
+            store,
+            actor=args.actor,
+            permit_slug=args.slug,
+            condition_label=args.label,
+            checked_on=parse_date(args.checked_on, field="checked-on"),
+            checked_by=args.checked_by,
+            result=args.result,
+            evidence=args.evidence,
+        )
+        return emit_record(
+            check,
+            as_json=args.json,
+            text=f"{check.permit_slug} condition {check.result}",
+        )
+    if verb == "condition-checks":
+        return emit_list(
+            list_condition_checks(store, args.permit, result=args.result),
+            args,
+            ["permit_slug", "condition_label", "checked_on", "result"],
+            "no condition checks",
         )
     if verb == "inspect":
         inspection = record_inspection(
