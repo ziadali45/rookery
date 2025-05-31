@@ -24,6 +24,7 @@ from rookery.publications import (
     list_publications,
 )
 from rookery.render import emit_record
+from rookery.research_milestones import add_milestone, complete_milestone, list_milestones
 from rookery.research_projects import (
     PROJECT_STATUSES,
     create_project,
@@ -96,6 +97,14 @@ def register(commands: SubParsers) -> None:
     )
     add_to_status(pub_status, PUBLICATION_STATUSES)
     pub_status.add_argument("--published-on", default=None)
+    milestone = add_command(group, "milestone-add", "add a project milestone", actor=True)
+    add_required(milestone, "--project", "--label", "--due-on")
+    milestones = add_command(group, "milestone-list", "list project milestones")
+    milestones.add_argument("--project", default=None)
+    milestones.add_argument("--open-only", action="store_true")
+    complete = add_command(group, "milestone-complete", "complete a milestone", actor=True)
+    complete.add_argument("milestone_id", type=int)
+    add_required(complete, "--on")
     register_reports(group)
 
 
@@ -127,6 +136,38 @@ def run(store: Store, args: argparse.Namespace) -> int:
             args,
             _COLUMNS,
             "no research projects",
+        )
+    if verb == "milestone-add":
+        milestone = add_milestone(
+            store,
+            actor=args.actor,
+            project_slug=args.project,
+            label=args.label,
+            due_on=parse_date(args.due_on, field="due-on"),
+        )
+        return emit_record(
+            milestone,
+            as_json=args.json,
+            text=f"milestone {milestone.id} due {milestone.due_on}",
+        )
+    if verb == "milestone-list":
+        return emit_list(
+            list_milestones(store, args.project, open_only=args.open_only),
+            args,
+            ["id", "project_slug", "label", "due_on", "completed_on"],
+            "no milestones",
+        )
+    if verb == "milestone-complete":
+        milestone = complete_milestone(
+            store,
+            actor=args.actor,
+            milestone_id=args.milestone_id,
+            completed_on=parse_date(args.on, field="on"),
+        )
+        return emit_record(
+            milestone,
+            as_json=args.json,
+            text=f"milestone {milestone.id} completed {milestone.completed_on}",
         )
     if verb == "publication-add":
         pub = add_publication(
