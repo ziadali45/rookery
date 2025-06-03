@@ -10,6 +10,7 @@ from rookery.cli_common import (
     add_group,
     add_period,
     add_status_filter,
+    add_to_status,
     parse_period,
 )
 from rookery.incident_actions import (
@@ -61,7 +62,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     actions.add_argument("code")
     finish = add_command(incident, "finish-action", "finish an action", actor=True)
     finish.add_argument("action_id", type=int)
-    finish.add_argument("--to", required=True, choices=("done", "cancelled"))
+    add_to_status(finish, ("done", "cancelled"))
     close = add_command(incident, "close", "close an incident", actor=True)
     close.add_argument("code")
     close.add_argument("--note", required=True)

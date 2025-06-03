@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from datetime import date
 
-from rookery.cli_common import add_actor, add_on_date, emit_list
+from rookery.cli_common import add_actor, add_on_date, add_within_days, emit_list
 from rookery.render import emit_record
 from rookery.stock_batches import list_batches, receive_batch
 from rookery.stock_items import STOCK_KINDS, STOCK_UNITS, create_stock_item, list_stock_items
@@ -83,7 +83,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
         report.add_argument("--as-of", default=None, help="YYYY-MM-DD; default today")
     expiry = stock_commands.add_parser("expiry", help="expired and expiring batches")
     expiry.add_argument("--as-of", default=None, help="YYYY-MM-DD; default today")
-    expiry.add_argument("--within-days", type=int, default=30)
+    add_within_days(expiry)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
