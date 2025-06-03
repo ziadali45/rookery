@@ -13,6 +13,7 @@ from rookery.foster_carers import create_carer, record_home_check
 from rookery.grant_deadlines import add_deadline
 from rookery.maintenance import create_work_order
 from rookery.permit_inspections import record_inspection
+from rookery.research_milestones import add_milestone
 from rookery.store import Store
 
 
@@ -87,4 +88,20 @@ def test_work_order_and_inspection_sources(store: Store) -> None:
         ("permit-expiry", "2027-01-01"),
         ("work-order-due", "2027-01-10"),
         ("permit-inspection-due", "2027-01-25"),
+    ]
+
+
+def test_milestone_source(store: Store) -> None:
+    project = make_project(store)
+    add_milestone(
+        store,
+        actor="ada",
+        project_slug=project.slug,
+        label="Interim report",
+        due_on=date(2026, 12, 20),
+    )
+    rows = compliance_calendar(store, as_of=date(2026, 12, 1), within_days=90)
+    assert [(r.kind, r.label) for r in rows] == [
+        ("research-milestone", "kite-diet-study:Interim report"),
+        ("ethics-expiry", "kite-diet-study"),
     ]
