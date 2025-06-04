@@ -37,6 +37,28 @@ def permit_portfolio(store: Store, *, as_of: date) -> list[PermitPortfolioRow]:
     )
 
 
+@dataclass(frozen=True)
+class AuthorityRow(DictRecord):
+    authority: str
+    permits: int
+    valid: int
+    expired: int
+
+
+def permits_by_authority(store: Store, *, as_of: date) -> list[AuthorityRow]:
+    day = as_of.isoformat()
+    return list_records(
+        store.connection,
+        AuthorityRow,
+        "SELECT authority, COUNT(*) AS permits,"
+        " SUM(CASE WHEN status = 'active' AND issued_on <= ? AND expires_on >= ?"
+        "  THEN 1 ELSE 0 END) AS valid,"
+        " SUM(CASE WHEN status = 'active' AND expires_on < ? THEN 1 ELSE 0 END)"
+        "  AS expired FROM permits GROUP BY authority ORDER BY authority",
+        (day, day, day),
+    )
+
+
 def overdue_inspections(store: Store, *, as_of: date) -> list[PermitInspection]:
     """Latest inspection per permit whose next due date has passed."""
     return list_records(
