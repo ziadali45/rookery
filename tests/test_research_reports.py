@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from datetime import date
 
-from helpers_research import make_active_project, make_project
-from rookery.research_reports import ethics_expired, ethics_expiring
+from helpers_research import make_active_project, make_project, make_sample
+from rookery.research_milestones import add_milestone
+from rookery.research_reports import ethics_expired, ethics_expiring, project_summary
 from rookery.store import Store
 
 
@@ -23,3 +24,16 @@ def test_ethics_queues(store: Store) -> None:
     ]
     assert ethics_expired(store, as_of=as_of) == []
     assert [p.slug for p in ethics_expired(store, as_of=date(2027, 2, 1))] == ["kite-diet-study"]
+
+
+def test_project_summary(store: Store) -> None:
+    sample = make_sample(store)
+    add_milestone(
+        store,
+        actor="ada",
+        project_slug=sample.project_slug,
+        label="Interim report",
+        due_on=date(2026, 6, 1),
+    )
+    rows = project_summary(store)
+    assert [(r.slug, r.samples, r.milestones_open) for r in rows] == [("kite-diet-study", 1, 1)]
