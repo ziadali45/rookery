@@ -12,11 +12,22 @@ from rookery.cli_common import (
     emit_list,
     parse_as_of,
 )
-from rookery.permit_portfolio import overdue_inspections, permit_portfolio
+from rookery.permit_portfolio import (
+    overdue_inspections,
+    permit_portfolio,
+    permits_by_authority,
+)
 from rookery.permit_reports import coverage_gaps, expired_permits, expiring_permits
 from rookery.store import Store
 
-REPORT_VERBS = ("expiring", "expired", "gaps", "portfolio", "overdue-inspections")
+REPORT_VERBS = (
+    "expiring",
+    "expired",
+    "gaps",
+    "portfolio",
+    "overdue-inspections",
+    "by-authority",
+)
 
 
 def register_reports(group: SubParsers) -> None:
@@ -28,6 +39,7 @@ def register_reports(group: SubParsers) -> None:
         ("gaps", "protected species without a valid covering permit"),
         ("portfolio", "permit counts by type and state"),
         ("overdue-inspections", "inspections past their next due date"),
+        ("by-authority", "permit counts by issuing authority"),
     ):
         add_as_of(add_command(group, verb, help_text))
 
@@ -61,6 +73,13 @@ def run_report(store: Store, args: argparse.Namespace) -> int:
             permit_portfolio(store, as_of=as_of),
             args,
             ["permit_type", "total", "valid", "expired", "suspended", "revoked"],
+            "no permits",
+        )
+    if verb == "by-authority":
+        return emit_list(
+            permits_by_authority(store, as_of=as_of),
+            args,
+            ["authority", "permits", "valid", "expired"],
             "no permits",
         )
     return emit_list(
