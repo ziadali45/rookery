@@ -87,4 +87,5 @@ TABLES = (
     "publications",
     "permit_condition_checks",
     "research_milestones",
+    "compliance_obligations",
 )

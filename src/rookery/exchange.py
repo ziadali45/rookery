@@ -101,6 +101,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "permit_renewals",
         "permit_inspections",
         "permit_condition_checks",
+        "compliance_obligations",
     ),
     "research": (
         "research_projects",
