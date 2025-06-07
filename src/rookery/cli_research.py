@@ -17,6 +17,7 @@ from rookery.cli_common import (
     parse_as_of,
 )
 from rookery.cli_research_reports import REPORT_VERBS, register_reports, run_report
+from rookery.ethics_renewal import renew_ethics
 from rookery.publications import (
     PUBLICATION_STATUSES,
     add_publication,
@@ -105,6 +106,9 @@ def register(commands: SubParsers) -> None:
     complete = add_command(group, "milestone-complete", "complete a milestone", actor=True)
     complete.add_argument("milestone_id", type=int)
     add_required(complete, "--on")
+    renew = add_slug_command(group, "ethics-renew", "renew ethics approval", actor=True)
+    add_required(renew, "--approved-on", "--expires-on")
+    renew.add_argument("--ethics-ref", default="")
     register_reports(group)
 
 
@@ -136,6 +140,20 @@ def run(store: Store, args: argparse.Namespace) -> int:
             args,
             _COLUMNS,
             "no research projects",
+        )
+    if verb == "ethics-renew":
+        project = renew_ethics(
+            store,
+            actor=args.actor,
+            slug=args.slug,
+            approved_on=parse_date(args.approved_on, field="approved-on"),
+            expires_on=parse_date(args.expires_on, field="expires-on"),
+            ethics_ref=args.ethics_ref,
+        )
+        return emit_record(
+            project,
+            as_json=args.json,
+            text=f"{project.slug} ethics until {project.ethics_expires_on}",
         )
     if verb == "milestone-add":
         milestone = add_milestone(
