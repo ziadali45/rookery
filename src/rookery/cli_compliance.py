@@ -7,14 +7,27 @@ import argparse
 from rookery.cli_common import (
     SubParsers,
     add_as_of,
+    add_choice_filter,
     add_command,
     add_group,
+    add_required,
+    add_slug_command,
+    add_to_status,
     add_within_days,
     emit_list,
     parse_as_of,
 )
 from rookery.compliance_calendar import compliance_calendar
+from rookery.obligations import (
+    OBLIGATION_STATUSES,
+    RECURRENCES,
+    close_obligation,
+    create_obligation,
+    list_obligations,
+)
+from rookery.render import emit_record
 from rookery.store import Store
+from rookery.validation import parse_date
 
 
 def register(commands: SubParsers) -> None:
@@ -23,9 +36,53 @@ def register(commands: SubParsers) -> None:
     add_as_of(calendar)
     add_within_days(calendar, 90)
     calendar.add_argument("--overdue-only", action="store_true")
+    add = add_command(group, "obligation-add", "register an obligation", actor=True)
+    add_required(add, "--title", "--owner", "--due-on")
+    add.add_argument("--recurrence", default="once", choices=RECURRENCES)
+    listing = add_command(group, "obligation-list", "list obligations")
+    add_choice_filter(listing, "--status", OBLIGATION_STATUSES)
+    listing.add_argument("--owner", default=None)
+    close = add_slug_command(group, "obligation-close", "close an obligation", actor=True)
+    add_to_status(close, OBLIGATION_STATUSES)
+    add_required(close, "--on")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
+    verb = args.compliance_command
+    if verb == "obligation-add":
+        obligation = create_obligation(
+            store,
+            actor=args.actor,
+            title=args.title,
+            owner=args.owner,
+            due_on=parse_date(args.due_on, field="due-on"),
+            recurrence=args.recurrence,
+        )
+        return emit_record(
+            obligation,
+            as_json=args.json,
+            text=f"{obligation.slug} due {obligation.due_on}",
+        )
+    if verb == "obligation-list":
+        return emit_list(
+            list_obligations(store, status=args.status, owner=args.owner),
+            args,
+            ["slug", "title", "owner", "due_on", "recurrence", "status"],
+            "no obligations",
+        )
+    if verb == "obligation-close":
+        obligation = close_obligation(
+            store,
+            actor=args.actor,
+            slug=args.slug,
+            new_status=args.to,
+            completed_on=parse_date(args.on, field="on"),
+        )
+        return emit_record(
+            obligation,
+            as_json=args.json,
+            text=f"{obligation.slug} {obligation.status}",
+        )
     rows = compliance_calendar(store, as_of=parse_as_of(args), within_days=args.within_days)
     if args.overdue_only:
         rows = [row for row in rows if row.overdue]
