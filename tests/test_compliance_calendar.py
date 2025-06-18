@@ -12,6 +12,7 @@ from rookery.compliance_calendar import compliance_calendar
 from rookery.foster_carers import create_carer, record_home_check
 from rookery.grant_deadlines import add_deadline
 from rookery.maintenance import create_work_order
+from rookery.obligations import create_obligation
 from rookery.permit_inspections import record_inspection
 from rookery.research_milestones import add_milestone
 from rookery.store import Store
@@ -105,3 +106,16 @@ def test_milestone_source(store: Store) -> None:
         ("research-milestone", "kite-diet-study:Interim report"),
         ("ethics-expiry", "kite-diet-study"),
     ]
+
+
+def test_obligation_source(store: Store) -> None:
+    create_obligation(
+        store,
+        actor="ada",
+        title="Annual permit return",
+        owner="ada",
+        due_on=date(2027, 1, 31),
+        recurrence="annual",
+    )
+    rows = compliance_calendar(store, as_of=date(2026, 12, 1), within_days=90)
+    assert [(r.kind, r.label) for r in rows] == [("obligation", "annual-permit-return")]
