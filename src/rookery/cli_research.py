@@ -15,6 +15,7 @@ from rookery.cli_common import (
     add_to_status,
     emit_list,
     parse_as_of,
+    parse_optional_date,
 )
 from rookery.cli_research_reports import REPORT_VERBS, register_reports, run_report
 from rookery.ethics_renewal import renew_ethics
@@ -127,7 +128,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             ethics_approved_on=parse_date(args.ethics_approved_on, field="ethics-approved-on"),
             ethics_expires_on=parse_date(args.ethics_expires_on, field="ethics-expires-on"),
             starts_on=parse_date(args.starts_on, field="starts-on"),
-            ends_on=parse_date(args.ends_on, field="ends-on") if args.ends_on else None,
+            ends_on=parse_optional_date(args.ends_on, field="ends-on"),
         )
         return emit_record(
             project,
@@ -211,9 +212,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             actor=args.actor,
             slug=args.slug,
             new_status=args.to,
-            published_on=(
-                parse_date(args.published_on, field="published-on") if args.published_on else None
-            ),
+            published_on=parse_optional_date(args.published_on, field="published-on"),
         )
         return emit_record(pub, as_json=args.json, text=f"{pub.slug} {pub.status}")
     if verb == "sample-status":
@@ -223,7 +222,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             sample_id=args.sample_id,
             new_status=args.to,
             holder=args.holder,
-            on=parse_date(args.on, field="on") if args.on else None,
+            on=parse_optional_date(args.on, field="on"),
         )
         return emit_record(sample, as_json=args.json, text=f"sample {sample.id} {sample.status}")
     if verb == "custody-add":
@@ -279,7 +278,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             actor=args.actor,
             slug=args.slug,
             new_status=args.to,
-            on=parse_date(args.on, field="on") if args.on else None,
+            on=parse_optional_date(args.on, field="on"),
         )
         return emit_record(project, as_json=args.json, text=f"{project.slug} {project.status}")
     project = get_project(store, args.slug, as_of=parse_as_of(args))

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-from datetime import date
 
 from rookery.cli_common import (
     SubParsers,
@@ -12,6 +11,7 @@ from rookery.cli_common import (
     add_slug_command,
     add_status_filter,
     add_to_status,
+    parse_optional_date,
 )
 from rookery.people import (
     PERSON_STATUSES,
@@ -120,7 +120,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
                 f" {qualification.issued_on} to {qualification.expires_on}"
             ),
         )
-    on_day: date | None = parse_date(args.on, field="on") if args.on is not None else None
+    on_day = parse_optional_date(args.on, field="on")
     rows = []
     for qualification in list_qualifications(store, args.slug):
         row = qualification.to_dict()
