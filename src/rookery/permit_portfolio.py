@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 
-from rookery.permit_inspections import PermitInspection
+from rookery.permit_inspections import INSPECTION_SELECT, PermitInspection
 from rookery.records import DictRecord, list_records
 from rookery.store import Store
 
@@ -64,13 +64,8 @@ def overdue_inspections(store: Store, *, as_of: date) -> list[PermitInspection]:
     return list_records(
         store.connection,
         PermitInspection,
-        "SELECT permit_inspections.id, permits.slug AS permit_slug,"
-        " permit_inspections.inspected_on, permit_inspections.inspector,"
-        " permit_inspections.outcome, permit_inspections.findings,"
-        " permit_inspections.next_due_on, permit_inspections.created_at"
-        " FROM permit_inspections"
-        " JOIN permits ON permits.id = permit_inspections.permit_id"
-        " WHERE permit_inspections.next_due_on IS NOT NULL"
+        # INSPECTION_SELECT is a module constant; values stay bound.
+        f"{INSPECTION_SELECT} WHERE permit_inspections.next_due_on IS NOT NULL"  # noqa: S608
         " AND permit_inspections.next_due_on < ?"
         " AND permit_inspections.id = (SELECT MAX(latest.id) FROM permit_inspections latest"
         "  WHERE latest.permit_id = permit_inspections.permit_id)"
