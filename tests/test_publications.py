@@ -8,7 +8,12 @@ import pytest
 
 from helpers_research import make_project
 from rookery.errors import InvalidInputError
-from rookery.publications import add_publication, change_publication_status, list_publications
+from rookery.publications import (
+    add_publication,
+    change_publication_status,
+    list_publications,
+    publication_summary,
+)
 from rookery.store import Store
 
 
@@ -36,3 +41,4 @@ def test_publication_lifecycle(store: Store) -> None:
     )
     assert pub.published_on == "2026-10-01"
     assert [p.slug for p in list_publications(store, status="published")] == [pub.slug]
+    assert [(r.status, r.publications) for r in publication_summary(store)] == [("published", 1)]
