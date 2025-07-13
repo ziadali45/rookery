@@ -96,6 +96,10 @@ def add_on_date(parser: argparse.ArgumentParser, *, help_text: str) -> None:
     parser.add_argument("--on", required=True, help=help_text)
 
 
+def add_optional_on(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--on", default=None, help="YYYY-MM-DD")
+
+
 def add_notes(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--notes", default="")
 
