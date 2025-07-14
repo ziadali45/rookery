@@ -25,6 +25,29 @@ def expiring_permits(store: Store, *, as_of: date, within_days: int = 90) -> lis
     )
 
 
+def renewal_reminders(store: Store, *, as_of: date, within_days: int = 90) -> list[Permit]:
+    """Expiring permits with no renewal recorded in the last year."""
+    require_non_negative_int(within_days, field="within_days")
+    horizon = as_of + timedelta(days=within_days)
+    return list_records(
+        store.connection,
+        Permit,
+        # PERMIT_SELECT is a module constant; values stay bound.
+        f"{PERMIT_SELECT} WHERE permits.status = 'active'"  # noqa: S608
+        " AND permits.expires_on BETWEEN ? AND ?"
+        " AND NOT EXISTS (SELECT 1 FROM permit_renewals"
+        "  WHERE permit_renewals.permit_id = permits.id"
+        "  AND permit_renewals.renewed_on > date(?, '-365 days'))"
+        " ORDER BY permits.expires_on, permits.slug",
+        (
+            *permit_select_params(as_of),
+            as_of.isoformat(),
+            horizon.isoformat(),
+            as_of.isoformat(),
+        ),
+    )
+
+
 def expired_permits(store: Store, *, as_of: date) -> list[Permit]:
     """Active-status permits whose window has already closed."""
     return list_records(
