@@ -27,6 +27,14 @@ def test_by_authority(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert json_rows(capsys)[0]["authority"] == "Wildlife Agency"
 
 
+def test_reminders_and_unmet(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert _add(db) == 0
+    capsys.readouterr()
+    assert run_cli_json(db, "permit", "renewal-reminders", "--as-of", "2026-12-01") == 0
+    assert json_rows(capsys)[0]["slug"] == "keeping-permit-2026"
+    assert run_cli(db, "permit", "unmet-conditions") == 1
+
+
 def test_gaps_empty_without_patients(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert add_species_cli(db) == 0
     capsys.readouterr()

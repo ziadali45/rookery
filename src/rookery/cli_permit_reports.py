@@ -12,12 +12,18 @@ from rookery.cli_common import (
     emit_list,
     parse_as_of,
 )
+from rookery.permit_conditions import unmet_conditions
 from rookery.permit_portfolio import (
     overdue_inspections,
     permit_portfolio,
     permits_by_authority,
 )
-from rookery.permit_reports import coverage_gaps, expired_permits, expiring_permits
+from rookery.permit_reports import (
+    coverage_gaps,
+    expired_permits,
+    expiring_permits,
+    renewal_reminders,
+)
 from rookery.store import Store
 
 REPORT_VERBS = (
@@ -27,6 +33,8 @@ REPORT_VERBS = (
     "portfolio",
     "overdue-inspections",
     "by-authority",
+    "renewal-reminders",
+    "unmet-conditions",
 )
 
 
@@ -42,6 +50,10 @@ def register_reports(group: SubParsers) -> None:
         ("by-authority", "permit counts by issuing authority"),
     ):
         add_as_of(add_command(group, verb, help_text))
+    reminders = add_command(group, "renewal-reminders", "expiring without recent renewal")
+    add_as_of(reminders)
+    add_within_days(reminders, 90)
+    add_command(group, "unmet-conditions", "latest condition checks not met")
 
 
 def run_report(store: Store, args: argparse.Namespace) -> int:
@@ -53,6 +65,20 @@ def run_report(store: Store, args: argparse.Namespace) -> int:
             args,
             ["slug", "permit_type", "authority", "expires_on", "days_to_expiry"],
             "nothing expiring",
+        )
+    if verb == "renewal-reminders":
+        return emit_list(
+            renewal_reminders(store, as_of=as_of, within_days=args.within_days),
+            args,
+            ["slug", "permit_type", "authority", "expires_on", "days_to_expiry"],
+            "no renewal reminders",
+        )
+    if verb == "unmet-conditions":
+        return emit_list(
+            unmet_conditions(store),
+            args,
+            ["permit_slug", "condition_label", "checked_on", "evidence"],
+            "no unmet conditions",
         )
     if verb == "expired":
         return emit_list(
