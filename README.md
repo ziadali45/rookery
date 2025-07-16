@@ -437,7 +437,7 @@ answer.
 | `permit renew` / `renewals` / `inspect` / `inspections` | Renewals and inspections |
 | `permit condition-check` / `condition-checks` | Condition evidence checks |
 | `permit expiring` / `expired` / `gaps` / `portfolio` / `by-authority` | Permit reports |
-| `permit overdue-inspections` | Inspections past next due date |
+| `permit overdue-inspections` / `renewal-reminders` / `unmet-conditions` | Permit queues |
 | `research project-add` / `project-list` / `project-show` / `project-status` | Research projects |
 | `research ethics-renew` / `ethics-expiring` / `ethics-expired` | Ethics approvals |
 | `research sample-collect` / `sample-list` / `sample-status` | Research samples |
@@ -445,6 +445,7 @@ answer.
 | `research milestone-add` / `milestone-list` / `milestone-complete` | Project milestones |
 | `research publication-add` / `publication-list` / `publication-status` | Publications log |
 | `research sample-inventory` / `sample-ageing` / `export-anonymised` | Sample reports; anonymised export |
+| `research project-summary` / `publication-summary` | Research summaries |
 | `compliance calendar` | Unified deadlines, `--overdue-only` supported |
 | `compliance obligation-add` / `obligation-list` / `obligation-close` | Compliance obligations |
 | `doctor` | Read-only health checks; exit 1 findings, 2 unusable |
