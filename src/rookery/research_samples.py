@@ -132,6 +132,7 @@ def list_samples(
     project_slug: str | None = None,
     status: str | None = None,
     sample_id: int | None = None,
+    patient_code: str | None = None,
 ) -> list[ResearchSample]:
     if status is not None:
         require_choice(status, SAMPLE_STATUSES, field="status")
@@ -141,6 +142,16 @@ def list_samples(
         f"{SAMPLE_SELECT} WHERE (? IS NULL OR research_projects.slug = ?)"
         " AND (? IS NULL OR research_samples.status = ?)"
         " AND (? IS NULL OR research_samples.id = ?)"
+        " AND (? IS NULL OR patients.code = ?)"
         " ORDER BY research_samples.collected_on, research_samples.id",
-        (project_slug, project_slug, status, status, sample_id, sample_id),
+        (
+            project_slug,
+            project_slug,
+            status,
+            status,
+            sample_id,
+            sample_id,
+            patient_code,
+            patient_code,
+        ),
     )

@@ -74,6 +74,7 @@ def register(commands: SubParsers) -> None:
     collect.add_argument("--storage-location", default="")
     samples = add_command(group, "sample-list", "list research samples")
     samples.add_argument("--project", default=None)
+    samples.add_argument("--patient", default=None)
     add_choice_filter(samples, "--status", SAMPLE_STATUSES)
     sample_status = add_command(group, "sample-status", "change sample status", actor=True)
     sample_status.add_argument("sample_id", type=int)
@@ -268,7 +269,12 @@ def run(store: Store, args: argparse.Namespace) -> int:
         )
     if verb == "sample-list":
         return emit_list(
-            list_samples(store, project_slug=args.project, status=args.status),
+            list_samples(
+                store,
+                project_slug=args.project,
+                status=args.status,
+                patient_code=args.patient,
+            ),
             args,
             ["id", "project_slug", "sample_type", "collected_on", "status"],
             "no samples",
