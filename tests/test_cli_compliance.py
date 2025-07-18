@@ -22,3 +22,5 @@ def test_calendar_command(db: str, capsys: pytest.CaptureFixture[str]) -> None:
         run_cli_json(db, "compliance", "calendar", "--as-of", "2027-02-01", "--overdue-only") == 0
     )
     assert json_rows(capsys)[0]["overdue"] == 1
+    assert run_cli(db, "compliance", "summary", "--as-of", "2026-12-01") == 0
+    assert "1 deadline(s), 0 overdue" in capsys.readouterr().out

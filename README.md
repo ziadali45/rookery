@@ -446,7 +446,7 @@ answer.
 | `research publication-add` / `publication-list` / `publication-status` | Publications log |
 | `research sample-inventory` / `sample-ageing` / `export-anonymised` | Sample reports; anonymised export |
 | `research project-summary` / `publication-summary` | Research summaries |
-| `compliance calendar` | Unified deadlines, `--overdue-only` supported |
+| `compliance calendar` / `summary` | Unified deadlines, `--overdue-only` supported |
 | `compliance obligation-add` / `obligation-list` / `obligation-close` | Compliance obligations |
 | `doctor` | Read-only health checks; exit 1 findings, 2 unusable |
 | `audit list` / `show` / `export` | Audit trail filters; JSON-lines export |

@@ -18,6 +18,7 @@ from rookery.cli_common import (
     parse_as_of,
 )
 from rookery.compliance_calendar import compliance_calendar
+from rookery.compliance_summary import compliance_summary
 from rookery.obligations import (
     OBLIGATION_STATUSES,
     RECURRENCES,
@@ -36,6 +37,9 @@ def register(commands: SubParsers) -> None:
     add_as_of(calendar)
     add_within_days(calendar, 90)
     calendar.add_argument("--overdue-only", action="store_true")
+    summary = add_command(group, "summary", "headline compliance counts")
+    add_as_of(summary)
+    add_within_days(summary, 90)
     add = add_command(group, "obligation-add", "register an obligation", actor=True)
     add_required(add, "--title", "--owner", "--due-on")
     add.add_argument("--recurrence", default="once", choices=RECURRENCES)
@@ -49,6 +53,16 @@ def register(commands: SubParsers) -> None:
 
 def run(store: Store, args: argparse.Namespace) -> int:
     verb = args.compliance_command
+    if verb == "summary":
+        summary = compliance_summary(store, as_of=parse_as_of(args), within_days=args.within_days)
+        return emit_record(
+            summary,
+            as_json=args.json,
+            text=(
+                f"{summary.deadlines} deadline(s), {summary.overdue} overdue, "
+                f"{summary.due_within_7_days} due within 7 days"
+            ),
+        )
     if verb == "obligation-add":
         obligation = create_obligation(
             store,
