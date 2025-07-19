@@ -47,3 +47,4 @@ def test_obligation_commands(db: str, capsys: pytest.CaptureFixture[str]) -> Non
         == 0
     )
     assert "done" in capsys.readouterr().out
+    assert run_cli(db, "compliance", "obligation-overdue", "--as-of", "2027-02-01") == 1
