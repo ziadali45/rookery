@@ -37,28 +37,23 @@ def test_permits_table_refuses_reversed_window(store: Store) -> None:
         _insert(store, expires_on="2025-01-01")
 
 
-def test_permit_species_table_exists(store: Store) -> None:
+@pytest.mark.parametrize(
+    "table",
+    [
+        "permit_species",
+        "permit_renewals",
+        "permit_inspections",
+        "permit_condition_checks",
+        "compliance_obligations",
+    ],
+)
+def test_compliance_table_exists(store: Store, table: str) -> None:
     row = store.connection.execute(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'permit_species'"
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+        (table,),
     ).fetchone()
     assert row is not None
     assert store.schema_version >= 52
-    renewals = store.connection.execute(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'permit_renewals'"
-    ).fetchone()
-    assert renewals is not None
-    inspections = store.connection.execute(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'permit_inspections'"
-    ).fetchone()
-    assert inspections is not None
-    checks = store.connection.execute(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'permit_condition_checks'"
-    ).fetchone()
-    assert checks is not None
-    obligations = store.connection.execute(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'compliance_obligations'"
-    ).fetchone()
-    assert obligations is not None
 
 
 def test_permits_table_refuses_active_with_reason(store: Store) -> None:
