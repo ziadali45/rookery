@@ -444,7 +444,7 @@ answer.
 | `research custody-add` / `custody-list` | Sample chain of custody |
 | `research milestone-add` / `milestone-list` / `milestone-complete` | Project milestones |
 | `research publication-add` / `publication-list` / `publication-status` | Publications log |
-| `research sample-inventory` / `sample-ageing` / `export-anonymised` | Sample reports; anonymised export |
+| `research sample-inventory` / `sample-ageing` / `sample-holders` / `export-anonymised` | Sample reports; anonymised export |
 | `research project-summary` / `publication-summary` | Research summaries |
 | `compliance calendar` / `summary` | Unified deadlines, `--overdue-only` supported |
 | `compliance obligation-add` / `obligation-list` / `obligation-close` / `obligation-overdue` | Compliance obligations |
