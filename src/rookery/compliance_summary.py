@@ -20,6 +20,26 @@ class ComplianceSummary(DictRecord):
     kinds: int
 
 
+@dataclass(frozen=True)
+class KindCountRow(DictRecord):
+    kind: str
+    deadlines: int
+    overdue: int
+
+
+def deadlines_by_kind(store: Store, *, as_of: date, within_days: int = 90) -> list[KindCountRow]:
+    rows = compliance_calendar(store, as_of=as_of, within_days=within_days)
+    kinds: dict[str, list[int]] = {}
+    for row in rows:
+        counts = kinds.setdefault(row.kind, [0, 0])
+        counts[0] += 1
+        counts[1] += row.overdue
+    return [
+        KindCountRow(kind=kind, deadlines=counts[0], overdue=counts[1])
+        for kind, counts in sorted(kinds.items())
+    ]
+
+
 def compliance_summary(store: Store, *, as_of: date, within_days: int = 90) -> ComplianceSummary:
     rows = compliance_calendar(store, as_of=as_of, within_days=within_days)
     return ComplianceSummary(
