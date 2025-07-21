@@ -445,7 +445,7 @@ answer.
 | `research milestone-add` / `milestone-list` / `milestone-complete` | Project milestones |
 | `research publication-add` / `publication-list` / `publication-status` | Publications log |
 | `research sample-inventory` / `sample-ageing` / `sample-holders` / `export-anonymised` | Sample reports; anonymised export |
-| `research project-summary` / `publication-summary` | Research summaries |
+| `research project-summary` / `publication-summary` / `lead-workload` | Research summaries |
 | `compliance calendar` / `summary` | Unified deadlines, `--overdue-only` supported |
 | `compliance obligation-add` / `obligation-list` / `obligation-close` / `obligation-overdue` | Compliance obligations |
 | `doctor` | Read-only health checks; exit 1 findings, 2 unusable |
