@@ -47,7 +47,8 @@ def test_command_metrics_count_outcomes(capsys: pytest.CaptureFixture[str]) -> N
     assert metrics.record(command="intake", exit_status=0) == 1
     assert metrics.record(command="intake", exit_status=0) == 2
     assert metrics.record(command="intake", exit_status=2) == 1
-    assert metrics.snapshot() == {"intake:0": 2, "intake:2": 1}
+    assert metrics.record(command="intake", exit_status=0, duration_ms=42) == 3
+    assert metrics.snapshot() == {"intake:0": 3, "intake:2": 1}
     lines = [json.loads(line) for line in capsys.readouterr().err.splitlines()]
     assert lines[-1]["command"] == "intake"
     assert lines[-1]["logger"] == "rookery.metrics"
