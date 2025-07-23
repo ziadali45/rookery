@@ -12,6 +12,7 @@ from rookery.cli_common import (
     add_notes,
     add_on_date,
     add_optional,
+    add_optional_on,
     add_required,
     add_required_ints,
     emit_list,
@@ -58,7 +59,7 @@ def register(commands: SubParsers) -> None:
     session_list = add_command(group, "session-list", "list sessions")
     session_list.add_argument("rotation_id", type=int)
     overdue = add_command(group, "overdue", "rotations past item lifespan")
-    overdue.add_argument("--on", default=None, help="YYYY-MM-DD, default today")
+    add_optional_on(overdue)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:

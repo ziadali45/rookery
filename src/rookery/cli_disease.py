@@ -3,19 +3,22 @@
 from __future__ import annotations
 
 import argparse
-from datetime import date
 
 from rookery.clearance import RESULTS, list_clearance_tests, record_clearance_test
 from rookery.cli_common import (
     SubParsers,
+    add_as_of,
     add_command,
     add_group,
     add_required,
     add_required_ints,
     add_slug_command,
+    add_to_status,
     emit_list,
+    parse_as_of,
     run_slug_show,
 )
+from rookery.cli_disease_reports import REPORT_VERBS, register_reports, run_report
 from rookery.conditions import (
     CATEGORIES,
     CONDITIONS,
@@ -23,19 +26,12 @@ from rookery.conditions import (
     create_condition,
     list_conditions,
 )
-from rookery.contact_tracing import trace_contacts
 from rookery.diagnoses import (
     DIAGNOSIS_STATUSES,
     OPEN_STATUSES,
     list_diagnoses,
     record_diagnosis,
     transition_diagnosis,
-)
-from rookery.disease_reports import (
-    cases_by_condition,
-    clearance_pending,
-    isolation_pressure,
-    notifiable_cases,
 )
 from rookery.isolations import (
     ISOLATION_STATUSES,
@@ -80,7 +76,7 @@ def register(commands: SubParsers) -> None:
     diagnoses.add_argument("--status", choices=DIAGNOSIS_STATUSES, default=None)
     status = add_command(group, "diagnosis-status", "confirm or rule out", actor=True)
     status.add_argument("diagnosis_id", type=int)
-    status.add_argument("--to", required=True, choices=DIAGNOSIS_STATUSES)
+    add_to_status(status, DIAGNOSIS_STATUSES)
     isolate = add_command(group, "isolate", "start isolation for a diagnosis", actor=True)
     isolate.add_argument("diagnosis_id", type=int)
     add_required(isolate, "--on")
@@ -99,11 +95,8 @@ def register(commands: SubParsers) -> None:
     clearance.add_argument("--lab-result", type=int, default=None)
     tests = add_command(group, "clearance-tests", "list clearance tests")
     tests.add_argument("diagnosis_id", type=int)
-    contacts = add_command(group, "contacts", "trace cohabitation contacts")
-    contacts.add_argument("diagnosis_id", type=int)
-    contacts.add_argument("--window-days", type=int, default=14)
     check = add_slug_command(group, "outbreak-check", "check outbreak threshold")
-    check.add_argument("--as-of", default=None)
+    add_as_of(check)
     check.add_argument("--window-days", type=int, default=30)
     declare = add_slug_command(group, "outbreak-declare", "declare an outbreak", actor=True)
     add_required(declare, "--on", "--by")
@@ -114,16 +107,13 @@ def register(commands: SubParsers) -> None:
     close.add_argument("outbreak_id", type=int)
     add_required(close, "--on")
     close.add_argument("--note", default="")
-    add_command(group, "cases", "cases by condition")
-    pressure = add_command(group, "pressure", "isolation pressure")
-    pressure.add_argument("--as-of", default=None)
-    add_command(group, "notifiable", "open notifiable cases")
-    pending = add_command(group, "clearance-pending", "isolations awaiting clearance")
-    pending.add_argument("--as-of", default=None)
+    register_reports(group)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
     verb = args.disease_command
+    if verb in REPORT_VERBS:
+        return run_report(store, args)
     if verb == "condition-add":
         condition = create_condition(
             store,
@@ -234,15 +224,8 @@ def run(store: Store, args: argparse.Namespace) -> int:
             ["id", "tested_on", "result"],
             "no clearance tests",
         )
-    if verb == "contacts":
-        return emit_list(
-            trace_contacts(store, args.diagnosis_id, window_days=args.window_days),
-            args,
-            ["patient_code", "enclosure_slug", "overlap_days"],
-            "no contacts",
-        )
     if verb == "outbreak-check":
-        as_of = parse_date(args.as_of, field="as-of") if args.as_of else date.today()
+        as_of = parse_as_of(args)
         check = check_outbreak(store, args.slug, as_of=as_of, window_days=args.window_days)
         return emit_record(
             check,
@@ -277,31 +260,4 @@ def run(store: Store, args: argparse.Namespace) -> int:
             closure_note=args.note,
         )
         return emit_record(outbreak, as_json=args.json, text=f"outbreak {outbreak.id} closed")
-    if verb == "cases":
-        return emit_list(
-            cases_by_condition(store),
-            args,
-            ["condition_slug", "suspected", "confirmed", "cleared"],
-            "no cases",
-        )
-    if verb == "notifiable":
-        return emit_list(
-            notifiable_cases(store),
-            args,
-            ["patient_code", "condition_slug", "diagnosed_on", "status"],
-            "no notifiable cases",
-        )
-    as_of = parse_date(args.as_of, field="as-of") if args.as_of else date.today()
-    if verb == "clearance-pending":
-        return emit_list(
-            clearance_pending(store, as_of=as_of),
-            args,
-            ["patient_code", "condition_slug", "ends_on", "negatives", "required"],
-            "no clearance pending",
-        )
-    pressure = isolation_pressure(store, as_of=as_of)
-    return emit_record(
-        pressure,
-        as_json=args.json,
-        text=f"active={pressure.active} overdue={pressure.overdue}",
-    )
+    raise AssertionError(f"unhandled disease verb: {verb}")

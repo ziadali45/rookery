@@ -540,6 +540,47 @@ python -m rookery --db centre.db education visit-book --actor ada \
 python -m rookery --db centre.db education upcoming --as-of 2027-01-10
 ```
 
+## Permits, research, and the compliance calendar
+
+Permit validity is derived from the issued/expires window and the
+stored status. Covering a protected species matters: releasing one
+is refused unless an active release or keeping permit covers the
+species on the release day.
+
+```bash
+python -m rookery --db centre.db permit add --actor ada \
+    --name "Keeping permit 2026" --type keeping \
+    --authority "Wildlife Agency" \
+    --issued-on 2026-01-01 --expires-on 2027-01-01
+python -m rookery --db centre.db permit cover keeping-permit-2026 \
+    --actor ada --species red-kite --max-individuals 5
+python -m rookery --db centre.db permit expiring --as-of 2026-12-01
+python -m rookery --db centre.db compliance calendar --as-of 2026-12-01
+```
+
+Research projects activate only while their ethics approval is
+valid, and samples collect only under a live approval. Every sample
+hand-off is a custody event; the anonymised export contains
+aggregated counts only — no patient codes, names, exact dates, or
+free text.
+
+```bash
+python -m rookery --db centre.db research project-add --actor ada \
+    --name "Kite diet study" --lead vera-vet \
+    --ethics-body "University Ethics Board" \
+    --ethics-approved-on 2026-01-01 --ethics-expires-on 2027-01-01 \
+    --starts-on 2026-02-01
+python -m rookery --db centre.db research project-status \
+    kite-diet-study --actor ada --to active --on 2026-02-01
+python -m rookery --db centre.db research sample-collect --actor ada \
+    --project kite-diet-study --sample-type blood \
+    --collected-on 2026-03-01 --collected-by vera-vet \
+    --quantity-milli 2500 --unit ml
+python -m rookery --db centre.db research custody-list 1
+python -m rookery --db centre.db research export-anonymised \
+    --as-of 2026-06-01
+```
+
 ## Reading the output
 
 Text output is for people; add `--json` before the command for scripts.

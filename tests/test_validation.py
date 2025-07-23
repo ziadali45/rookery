@@ -11,6 +11,7 @@ from rookery.validation import (
     parse_timestamp,
     require_actor,
     require_choice,
+    require_date_window,
     require_email,
     require_name,
     require_optional_choice,
@@ -92,6 +93,14 @@ def test_require_period_and_basis_points() -> None:
     assert basis_points(1, 8) == 1250
     assert basis_points(1, 160) == 63  # 62.5 rounds half-up
     assert basis_points(0, 0) is None
+
+
+def test_require_date_window() -> None:
+    require_date_window(date(2026, 1, 1), date(2026, 1, 1))
+    with pytest.raises(InvalidInputError, match=r"expires_on .* is before issued_on"):
+        require_date_window(
+            date(2026, 2, 1), date(2026, 1, 1), start_field="issued_on", end_field="expires_on"
+        )
 
 
 def test_require_optional_choice() -> None:

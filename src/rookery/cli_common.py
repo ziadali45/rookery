@@ -58,6 +58,25 @@ def add_actor(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--actor", required=True, help="name recorded in the audit trail")
 
 
+def add_as_of(parser: argparse.ArgumentParser) -> None:
+    """Optional as-of date; omitted means today at parse time."""
+    parser.add_argument("--as-of", default=None, help="YYYY-MM-DD; default today")
+
+
+def parse_as_of(args: argparse.Namespace) -> date:
+    value = getattr(args, "as_of", None)
+    return parse_date(value, field="as-of") if value else date.today()
+
+
+def add_to_status(parser: argparse.ArgumentParser, choices: tuple[str, ...]) -> None:
+    """Required target-status flag shared by every status verb."""
+    parser.add_argument("--to", required=True, choices=choices)
+
+
+def add_within_days(parser: argparse.ArgumentParser, default: int = 30) -> None:
+    parser.add_argument("--within-days", type=int, default=default)
+
+
 def add_period(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--from", dest="start", default=None, help="YYYY-MM-DD")
     parser.add_argument("--to", dest="end", default=None, help="YYYY-MM-DD")
@@ -75,6 +94,10 @@ def add_amount(parser: argparse.ArgumentParser, *, help_text: str) -> None:
 
 def add_on_date(parser: argparse.ArgumentParser, *, help_text: str) -> None:
     parser.add_argument("--on", required=True, help=help_text)
+
+
+def add_optional_on(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--on", default=None, help="YYYY-MM-DD")
 
 
 def add_notes(parser: argparse.ArgumentParser) -> None:

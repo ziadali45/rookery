@@ -26,7 +26,7 @@ from rookery.validation import require_actor, require_name, slugify
 
 T = TypeVar("T")
 
-_FILTER_COLUMNS = frozenset({"habitat", "kind", "status", "category"})
+_FILTER_COLUMNS = frozenset({"habitat", "kind", "status", "category", "owner"})
 
 _ORDERS = frozenset(
     {
@@ -35,6 +35,7 @@ _ORDERS = frozenset(
         "price_cents, id",
         "starts_at, id",
         "starts_on, id",
+        "due_on, id",
         "slug, id",
         "id",
     }

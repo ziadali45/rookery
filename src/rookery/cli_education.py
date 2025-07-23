@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 import argparse
-from datetime import date
 
 from rookery.cli_common import (
     SubParsers,
+    add_as_of,
     add_command,
     add_group,
+    add_optional_on,
     add_required,
     add_required_ints,
+    add_to_status,
+    add_within_days,
     emit_list,
+    parse_as_of,
+    parse_optional_date,
 )
 from rookery.education_feedback import list_feedback, record_feedback
 from rookery.education_reports import (
@@ -45,9 +50,9 @@ def register(commands: SubParsers) -> None:
     visits.add_argument("--status", choices=VISIT_STATUSES, default=None)
     status = add_command(group, "visit-status", "confirm/complete/cancel", actor=True)
     status.add_argument("visit_id", type=int)
-    status.add_argument("--to", required=True, choices=VISIT_STATUSES)
+    add_to_status(status, VISIT_STATUSES)
     status.add_argument("--reason", default="")
-    status.add_argument("--on", default=None)
+    add_optional_on(status)
     fee = add_command(group, "visit-fee", "link fee receipt", actor=True)
     fee.add_argument("visit_id", type=int)
     add_required(fee, "--receipt")
@@ -60,9 +65,9 @@ def register(commands: SubParsers) -> None:
     talks.add_argument("--status", choices=TALK_STATUSES, default=None)
     talk_status = add_command(group, "talk-status", "deliver/cancel a talk", actor=True)
     talk_status.add_argument("talk_id", type=int)
-    talk_status.add_argument("--to", required=True, choices=TALK_STATUSES)
+    add_to_status(talk_status, TALK_STATUSES)
     talk_status.add_argument("--reason", default="")
-    talk_status.add_argument("--on", default=None)
+    add_optional_on(talk_status)
     feedback = add_command(group, "feedback", "record feedback", actor=True)
     feedback.add_argument("--visit", type=int, default=None)
     feedback.add_argument("--talk", type=int, default=None)
@@ -75,8 +80,8 @@ def register(commands: SubParsers) -> None:
     add_command(group, "income", "education income")
     add_command(group, "feedback-summary", "feedback average")
     upcoming = add_command(group, "upcoming", "upcoming visits")
-    upcoming.add_argument("--as-of", default=None)
-    upcoming.add_argument("--within-days", type=int, default=14)
+    add_as_of(upcoming)
+    add_within_days(upcoming, 14)
     guides = add_command(group, "guides-available", "guides free on a date")
     add_required(guides, "--on")
 
@@ -101,7 +106,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             visit_id=args.visit_id,
             new_status=args.to,
             reason=args.reason,
-            on=parse_date(args.on, field="on") if args.on else None,
+            on=parse_optional_date(args.on, field="on"),
         )
         return emit_record(visit, as_json=args.json, text=f"visit {visit.id} {visit.status}")
     if args.education_command == "visit-fee":
@@ -135,7 +140,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             talk_id=args.talk_id,
             new_status=args.to,
             reason=args.reason,
-            on=parse_date(args.on, field="on") if args.on else None,
+            on=parse_optional_date(args.on, field="on"),
         )
         return emit_record(talk, as_json=args.json, text=f"talk {talk.id} {talk.status}")
     verb = args.education_command
@@ -171,7 +176,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             text=f"responses={summary.responses} avg_bp={summary.average_basis_points}",
         )
     if verb == "upcoming":
-        as_of = parse_date(args.as_of, field="as-of") if args.as_of else date.today()
+        as_of = parse_as_of(args)
         return emit_list(
             upcoming_visits(store, as_of=as_of, within_days=args.within_days),
             args,

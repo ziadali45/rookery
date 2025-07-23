@@ -10,6 +10,7 @@ from rookery.cli_common import (
     add_group,
     add_slug_command,
     add_status_filter,
+    add_to_status,
 )
 from rookery.enclosures import (
     ENCLOSURE_STATUSES,
@@ -42,7 +43,7 @@ def register(commands: SubParsers) -> None:
     status = add_slug_command(
         enclosure_commands, "status", "move an enclosure to a new status", actor=True
     )
-    status.add_argument("--to", required=True, choices=ENCLOSURE_STATUSES)
+    add_to_status(status, ENCLOSURE_STATUSES)
 
     occupancy = add_command(
         enclosure_commands, "occupancy", "report enclosure occupancy units and patients"

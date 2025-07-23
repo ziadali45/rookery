@@ -11,7 +11,6 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 from rookery.costs import COST_CATEGORIES
-from rookery.errors import InvalidInputError
 from rookery.money import require_positive
 from rookery.records import DictRecord, fetch_record, list_filtered
 from rookery.slug_entities import SlugEntity
@@ -20,6 +19,7 @@ from rookery.transitions import transition_slug_status
 from rookery.validation import (
     require_actor,
     require_choice,
+    require_date_window,
     require_name,
     require_optional_choice,
     slugify,
@@ -86,8 +86,7 @@ def create_grant(
     title = require_name(title, field="title")
     require_positive(amount_cents, field="amount_cents")
     require_optional_choice(category, COST_CATEGORIES, field="category")
-    if ends_on < starts_on:
-        raise InvalidInputError(f"ends_on {ends_on} is before starts_on {starts_on}")
+    require_date_window(starts_on, ends_on)
     slug = slugify(f"{funder} {title}")
     GRANTS.create_row(
         store,
