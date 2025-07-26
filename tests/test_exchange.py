@@ -7,7 +7,8 @@ import pytest
 from helpers import make_enclosure, make_patient, make_species
 from rookery.audit import list_audit
 from rookery.errors import ConflictError, InvalidInputError
-from rookery.exchange import export_bundle, export_csv, group_tables, import_bundle, validate_bundle
+from rookery.exchange import export_bundle, group_tables, import_bundle, validate_bundle
+from rookery.exchange_csv import export_csv
 from rookery.patients import get_patient
 from rookery.store import TABLES, Store
 
