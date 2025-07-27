@@ -9,9 +9,10 @@ from rookery.cli_common import (
     add_group,
     add_status_filter,
     add_to_status,
+    emit_list,
+    emit_one,
     parse_optional_timestamp,
 )
-from rookery.render import emit_record, emit_records
 from rookery.store import Store
 from rookery.transports import (
     TRANSPORT_STATUSES,
@@ -59,13 +60,13 @@ def run(store: Store, args: argparse.Namespace) -> int:
             vehicle=args.vehicle,
         )
         text = f"transport {record.code}: {record.person_slug} collects {record.intake_code}"
-        return emit_record(record, as_json=args.json, text=text)
+        return emit_one(record, args, text)
     if args.transport_command == "list":
-        return emit_records(
+        return emit_list(
             list_transports(store, status=args.status, person_slug=args.person),
-            as_json=args.json,
-            columns=_COLUMNS,
-            empty_text="no transports",
+            args,
+            _COLUMNS,
+            "no transports",
         )
     if args.transport_command == "move":
         record = transition_transport(
@@ -76,8 +77,6 @@ def run(store: Store, args: argparse.Namespace) -> int:
             reason=args.reason,
             dropoff_at=parse_optional_timestamp(args.dropoff_at, field="dropoff_at"),
         )
-        return emit_record(
-            record, as_json=args.json, text=f"transport {record.code} {record.status}"
-        )
+        return emit_one(record, args, f"transport {record.code} {record.status}")
     record = get_transport(store, args.code)
-    return emit_record(record, as_json=args.json, text=f"transport {record.code}: {record.status}")
+    return emit_one(record, args, f"transport {record.code}: {record.status}")
