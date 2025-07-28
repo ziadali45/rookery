@@ -8,7 +8,7 @@ or an unparseable timestamp is an error, never a default.
 from __future__ import annotations
 
 import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from rookery.errors import InvalidInputError
 
@@ -166,6 +166,12 @@ def require_period(start: date | None, end: date | None) -> tuple[str | None, st
         start.isoformat() if start is not None else None,
         end.isoformat() if end is not None else None,
     )
+
+
+def expiry_window(as_of: date, within_days: int) -> tuple[str, str]:
+    """Inclusive expiry-report window as ISO text; negative refused."""
+    require_non_negative_int(within_days, field="within_days")
+    return as_of.isoformat(), (as_of + timedelta(days=within_days)).isoformat()
 
 
 def basis_points(part: int, whole: int) -> int | None:
