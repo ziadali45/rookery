@@ -31,6 +31,7 @@ __all__ = [
     "TABLES",
     "Store",
     "check_migration_sequence",
+    "create_child_row",
     "create_slug_row",
     "fetch_by_slug",
     "insert_row",
@@ -147,6 +148,35 @@ def create_slug_row(
         require_slug_free(conn, table, slug, label=label)
         insert_row(conn, table, {**values, **extra, "created_at": stamp, "updated_at": stamp})
         store.audit(actor, "create", entity, slug, detail, now)
+
+
+def create_child_row(
+    store: Store,
+    table: str,
+    values: Mapping[str, object],
+    *,
+    actor: str,
+    action: str,
+    entity: str,
+    entity_id: str,
+    detail: str = "",
+    now: datetime | None = None,
+    check: Callable[[sqlite3.Connection], Mapping[str, object]] | None = None,
+) -> int:
+    """Insert one child/event row with audit, inside one transaction.
+
+    The shared shape behind append-only records (services, tests,
+    loans, drills): ``check`` re-reads parent state inside the lock
+    and may add resolved foreign keys; the caller validates first.
+    """
+    stamp = (
+        format_timestamp(now) if now is not None else format_timestamp(datetime.now(timezone.utc))
+    )
+    with store.transaction() as conn:
+        extra = check(conn) if check is not None else {}
+        row_id = insert_row(conn, table, {**values, **extra, "created_at": stamp})
+        store.audit(actor, action, entity, entity_id, detail, now)
+    return row_id
 
 
 def fetch_by_slug(conn: sqlite3.Connection, table: str, slug: str, *, label: str) -> sqlite3.Row:
