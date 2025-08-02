@@ -42,6 +42,7 @@ QUALIFICATION_KINDS = (
     "handling-mammals",
     "first-aid",
     "education-guide",
+    "driving",
 )
 
 _ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
