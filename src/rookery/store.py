@@ -99,7 +99,7 @@ def insert_row(conn: sqlite3.Connection, table: str, values: Mapping[str, object
     return int(cursor.lastrowid or 0)
 
 
-_KEY_COLUMNS = frozenset({"slug", "code", "receipt_code"})
+_KEY_COLUMNS = frozenset({"slug", "code", "receipt_code", "registration"})
 
 
 def require_key_free(
