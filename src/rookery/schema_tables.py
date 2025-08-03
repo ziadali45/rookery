@@ -89,4 +89,5 @@ TABLES = (
     "research_milestones",
     "compliance_obligations",
     "vehicles",
+    "vehicle_services",
 )

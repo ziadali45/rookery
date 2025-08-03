@@ -52,4 +52,25 @@ FLEET_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX vehicles_status_idx ON vehicles (status, slug);
         """,
     ),
+    (
+        64,
+        """
+        CREATE TABLE vehicle_services (
+            id INTEGER PRIMARY KEY,
+            vehicle_id INTEGER NOT NULL REFERENCES vehicles (id),
+            serviced_on TEXT NOT NULL,
+            kind TEXT NOT NULL
+                CHECK (kind IN ('service', 'mot', 'insurance', 'repair')),
+            next_due_on TEXT,
+            cost_cents INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+            odometer_km INTEGER CHECK (odometer_km IS NULL OR odometer_km >= 0),
+            provider TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            CHECK ((kind = 'repair') = (next_due_on IS NULL))
+        );
+        CREATE INDEX vehicle_services_vehicle_idx
+            ON vehicle_services (vehicle_id, serviced_on, id);
+        """,
+    ),
 )
