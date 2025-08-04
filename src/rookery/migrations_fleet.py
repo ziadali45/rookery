@@ -73,4 +73,22 @@ FLEET_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON vehicle_services (vehicle_id, serviced_on, id);
         """,
     ),
+    (
+        65,
+        """
+        CREATE TABLE fuel_logs (
+            id INTEGER PRIMARY KEY,
+            vehicle_id INTEGER NOT NULL REFERENCES vehicles (id),
+            person_id INTEGER NOT NULL REFERENCES people (id),
+            filled_on TEXT NOT NULL,
+            milli_litres INTEGER NOT NULL CHECK (milli_litres > 0),
+            cost_cents INTEGER NOT NULL CHECK (cost_cents >= 0),
+            odometer_km INTEGER NOT NULL CHECK (odometer_km >= 0),
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX fuel_logs_vehicle_idx
+            ON fuel_logs (vehicle_id, filled_on, id);
+        CREATE INDEX fuel_logs_person_idx ON fuel_logs (person_id, filled_on);
+        """,
+    ),
 )
