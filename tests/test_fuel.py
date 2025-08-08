@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 
 from helpers import make_driver, make_person, make_vehicle
-from rookery.errors import InvalidInputError
+from rookery.errors import ConflictError, InvalidInputError
 from rookery.fuel import list_fuel, record_fuel
 from rookery.store import Store
 from rookery.vehicles import get_vehicle
@@ -36,7 +36,7 @@ def test_record_fuel_exact_units_and_odometer(store: Store) -> None:
 def test_fuel_refuses_unlicensed_or_backwards(store: Store) -> None:
     make_vehicle(store)
     make_person(store, name="Kim Keeper", email="kim@example.org", role="keeper")
-    with pytest.raises(InvalidInputError, match="driving qualification"):
+    with pytest.raises(ConflictError, match="driving qualification"):
         fill(store)
     make_driver(store, slug_name="Sam Driver")
     with pytest.raises(InvalidInputError, match="backwards"):

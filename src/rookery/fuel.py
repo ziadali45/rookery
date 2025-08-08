@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 from rookery.errors import InvalidInputError, StateTransitionError
-from rookery.people import ROLES, require_active_person
+from rookery.people import ROLES, require_active_person, require_qualification
 from rookery.records import DictRecord, list_records
 from rookery.store import Store, create_child_row
 from rookery.validation import require_actor, require_non_negative_int, require_positive_int
@@ -66,13 +66,7 @@ def record_fuel(
             raise InvalidInputError("odometer_km cannot go backwards")
         person = require_active_person(conn, person_slug, roles=frozenset(ROLES), label="driver")
         person_id = int(person["id"])
-        licensed = conn.execute(
-            "SELECT 1 FROM qualifications WHERE person_id = ? AND kind = 'driving'"
-            " AND issued_on <= ? AND expires_on >= ?",
-            (person_id, filled_on.isoformat(), filled_on.isoformat()),
-        ).fetchone()
-        if licensed is None:
-            raise InvalidInputError(f"{person_slug} holds no driving qualification on {filled_on}")
+        require_qualification(conn, person_id, slug=person_slug, kind="driving", day=filled_on)
         conn.execute(
             "UPDATE vehicles SET odometer_km = ? WHERE id = ?",
             (odometer_km, int(vehicle["id"])),
