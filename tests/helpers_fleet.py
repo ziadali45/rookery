@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from helpers_seed import make_person, qualify_person
 from rookery.store import Store
 from rookery.vehicles import Vehicle, create_vehicle
 
@@ -22,3 +23,17 @@ def make_vehicle(store: Store, **overrides: object) -> Vehicle:
     }
     values.update(overrides)
     return create_vehicle(store, **values)  # type: ignore[arg-type]
+
+
+def make_driver(store: Store, *, slug_name: str = "Kim Keeper") -> str:
+    person = make_person(
+        store, name=slug_name, email=f"{slug_name.split()[0].lower()}@example.org", role="keeper"
+    )
+    qualify_person(
+        store,
+        person_slug=person.slug,
+        kind="driving",
+        issued_on=date(2025, 6, 1),
+        expires_on=date(2028, 6, 1),
+    )
+    return person.slug
