@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 from helpers_seed import make_person, qualify_person
+from rookery.equipment import Equipment, create_equipment
 from rookery.store import Store
 from rookery.vehicles import Vehicle, create_vehicle
 
@@ -37,3 +38,18 @@ def make_driver(store: Store, *, slug_name: str = "Kim Keeper") -> str:
         expires_on=date(2028, 6, 1),
     )
     return person.slug
+
+
+def make_equipment(store: Store, **overrides: object) -> Equipment:
+    values: dict[str, object] = {
+        "actor": "ada",
+        "name": "Incubator One",
+        "category": "medical",
+        "acquired_on": date(2025, 3, 1),
+        "location": "clinic",
+        "calibration_due_on": date(2026, 6, 1),
+        "test_due_on": date(2026, 9, 1),
+        "replacement_cents": 120000,
+    }
+    values.update(overrides)
+    return create_equipment(store, **values)  # type: ignore[arg-type]
