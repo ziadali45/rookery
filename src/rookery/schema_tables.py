@@ -94,4 +94,5 @@ TABLES = (
     "equipment",
     "equipment_tests",
     "equipment_loans",
+    "risk_assessments",
 )
