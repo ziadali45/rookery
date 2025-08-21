@@ -179,4 +179,24 @@ FLEET_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON risk_assessments (status, review_due_on, slug);
         """,
     ),
+    (
+        70,
+        """
+        CREATE TABLE risk_reviews (
+            id INTEGER PRIMARY KEY,
+            risk_assessment_id INTEGER NOT NULL
+                REFERENCES risk_assessments (id),
+            reviewer_id INTEGER NOT NULL REFERENCES people (id),
+            reviewed_on TEXT NOT NULL,
+            likelihood INTEGER NOT NULL CHECK (likelihood BETWEEN 1 AND 5),
+            severity INTEGER NOT NULL CHECK (severity BETWEEN 1 AND 5),
+            next_review_due_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            CHECK (next_review_due_on > reviewed_on)
+        );
+        CREATE INDEX risk_reviews_assessment_idx
+            ON risk_reviews (risk_assessment_id, reviewed_on, id);
+        """,
+    ),
 )
