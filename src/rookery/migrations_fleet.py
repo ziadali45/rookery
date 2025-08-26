@@ -199,4 +199,29 @@ FLEET_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON risk_reviews (risk_assessment_id, reviewed_on, id);
         """,
     ),
+    (
+        71,
+        """
+        CREATE TABLE coshh_substances (
+            id INTEGER PRIMARY KEY,
+            slug TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            stock_item_id INTEGER REFERENCES stock_items (id),
+            hazard_class TEXT NOT NULL CHECK (hazard_class IN
+                ('corrosive', 'flammable', 'toxic', 'irritant',
+                 'environmental', 'oxidising')),
+            storage_location TEXT NOT NULL,
+            safety_data_sheet TEXT NOT NULL DEFAULT '',
+            assessed_on TEXT NOT NULL,
+            review_due_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'in-use'
+                CHECK (status IN ('in-use', 'withdrawn')),
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            CHECK (review_due_on > assessed_on)
+        );
+        CREATE INDEX coshh_status_idx
+            ON coshh_substances (status, review_due_on, slug);
+        CREATE INDEX coshh_stock_idx ON coshh_substances (stock_item_id);
+        """,
+    ),
 )
