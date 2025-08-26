@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from datetime import date
 
-from helpers_seed import make_person, qualify_person
+from helpers_seed import make_person, make_stock_item, qualify_person
+from rookery.coshh import CoshhSubstance, create_substance
 from rookery.equipment import Equipment, create_equipment
 from rookery.risk import RiskAssessment, create_risk_assessment
 from rookery.store import Store
@@ -73,3 +74,22 @@ def make_risk(store: Store, **overrides: object) -> RiskAssessment:
     }
     values.update(overrides)
     return create_risk_assessment(store, **values)  # type: ignore[arg-type]
+
+
+def make_coshh(store: Store, **overrides: object) -> CoshhSubstance:
+    if not store.connection.execute(
+        "SELECT 1 FROM stock_items WHERE slug = 'disinfectant'"
+    ).fetchone():
+        make_stock_item(store, name="Disinfectant", kind="consumable", unit="millilitre")
+    values: dict[str, object] = {
+        "actor": "ada",
+        "name": "Disinfectant Concentrate",
+        "hazard_class": "corrosive",
+        "storage_location": "chemical store",
+        "assessed_on": date(2026, 1, 15),
+        "review_due_on": date(2027, 1, 15),
+        "stock_item_slug": "disinfectant",
+        "safety_data_sheet": "sds/disinfectant.pdf",
+    }
+    values.update(overrides)
+    return create_substance(store, **values)  # type: ignore[arg-type]
