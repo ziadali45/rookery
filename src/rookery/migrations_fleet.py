@@ -224,4 +224,25 @@ FLEET_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX coshh_stock_idx ON coshh_substances (stock_item_id);
         """,
     ),
+    (
+        72,
+        """
+        CREATE TABLE safety_drills (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL CHECK (kind IN
+                ('fire', 'evacuation', 'chemical-spill', 'animal-escape',
+                 'first-aid')),
+            held_on TEXT NOT NULL,
+            participants INTEGER NOT NULL CHECK (participants >= 1),
+            duration_minutes INTEGER NOT NULL CHECK (duration_minutes >= 1),
+            outcome TEXT NOT NULL CHECK (outcome IN ('pass', 'needs-work', 'fail')),
+            lead_id INTEGER NOT NULL REFERENCES people (id),
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX safety_drills_kind_idx
+            ON safety_drills (kind, held_on, id);
+        """,
+    ),
 )
