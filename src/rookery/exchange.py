@@ -108,6 +108,20 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "publications",
         "research_milestones",
     ),
+    "fleet": (
+        "vehicles",
+        "vehicle_services",
+        "fuel_logs",
+        "equipment",
+        "equipment_tests",
+        "equipment_loans",
+    ),
+    "safety": (
+        "risk_assessments",
+        "risk_reviews",
+        "coshh_substances",
+        "safety_drills",
+    ),
     "audit": ("audit_log",),
 }
 
