@@ -122,6 +122,38 @@ def operational_findings(
             "  WHERE latest.permit_id = i.permit_id)",
             (today,),
         ),
+        (
+            "overdue_vehicles",
+            "vehicle(s) overdue for service/MOT/insurance",
+            "SELECT COUNT(*) FROM vehicles WHERE status != 'retired'"
+            " AND (service_due_on < ? OR mot_due_on < ? OR insurance_due_on < ?)",
+            (today, today, today),
+        ),
+        (
+            "overdue_equipment",
+            "equipment overdue for calibration/test",
+            "SELECT COUNT(*) FROM equipment WHERE status != 'retired'"
+            " AND (calibration_due_on < ? OR test_due_on < ?)",
+            (today, today),
+        ),
+        (
+            "overdue_equipment_loans",
+            "equipment loan(s) overdue",
+            "SELECT COUNT(*) FROM equipment_loans WHERE returned_on IS NULL AND due_on < ?",
+            (today,),
+        ),
+        (
+            "overdue_risk_reviews",
+            "risk assessment(s) overdue for review",
+            "SELECT COUNT(*) FROM risk_assessments WHERE status != 'closed' AND review_due_on < ?",
+            (today,),
+        ),
+        (
+            "overdue_coshh_reviews",
+            "COSHH substance(s) overdue for review",
+            "SELECT COUNT(*) FROM coshh_substances WHERE status = 'in-use' AND review_due_on < ?",
+            (today,),
+        ),
     ]
     return [
         count_finding(name, int(conn.execute(sql, params).fetchone()[0]), label)
