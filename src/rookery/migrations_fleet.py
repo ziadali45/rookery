@@ -269,4 +269,24 @@ FLEET_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON vehicle_bookings (person_id, status, starts_at);
         """,
     ),
+    (
+        74,
+        """
+        CREATE TABLE risk_actions (
+            id INTEGER PRIMARY KEY,
+            risk_assessment_id INTEGER NOT NULL
+                REFERENCES risk_assessments (id),
+            owner_id INTEGER NOT NULL REFERENCES people (id),
+            title TEXT NOT NULL,
+            due_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open'
+                CHECK (status IN ('open', 'done', 'dropped')),
+            completed_on TEXT,
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            CHECK ((status = 'done') = (completed_on IS NOT NULL))
+        );
+        CREATE INDEX risk_actions_assessment_idx
+            ON risk_actions (risk_assessment_id, status, due_on);
+        """,
+    ),
 )
