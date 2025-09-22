@@ -35,6 +35,7 @@ from rookery.risk import (
     get_risk_assessment,
     list_risk_assessments,
 )
+from rookery.risk_actions import add_risk_action, complete_risk_action, list_risk_actions
 from rookery.risk_reports import due_risks
 from rookery.risk_reviews import list_reviews, review_risk
 from rookery.store import Store
@@ -60,6 +61,14 @@ def register(commands: SubParsers) -> None:
     review.add_argument("--severity", type=int, required=True)
     review.add_argument("--notes", default="")
     add_slug_command(group, "risk-reviews", "list risk reviews")
+    action = add_slug_command(group, "risk-action-add", "add a risk action", actor=True)
+    add_required(action, "--owner", "--title", "--due-on")
+    actions = add_command(group, "risk-actions", "list risk actions")
+    actions.add_argument("--risk", default=None)
+    add_choice_filter(actions, "--status", ("open", "done", "dropped"))
+    done = add_command(group, "risk-action-done", "complete a risk action", actor=True)
+    done.add_argument("action_id", type=int)
+    add_required(done, "--on")
     due = add_command(group, "risk-due", "risks overdue or due for review")
     add_as_of(due)
     add_within_days(due, 30)
@@ -139,6 +148,31 @@ def run(store: Store, args: argparse.Namespace) -> int:
             ["id", "reviewed_on", "reviewer_slug", "likelihood", "severity", "next_review_due_on"],
             "no reviews recorded",
         )
+    if verb == "risk-action-add":
+        action = add_risk_action(
+            store,
+            actor=args.actor,
+            risk_slug=args.slug,
+            owner_slug=args.owner,
+            title=args.title,
+            due_on=parse_date(args.due_on, field="due-on"),
+        )
+        return emit_one(action, args, f"risk action {action.id}: {action.title}")
+    if verb == "risk-actions":
+        return emit_list(
+            list_risk_actions(store, risk_slug=args.risk, status=args.status),
+            args,
+            ["id", "risk_slug", "owner_slug", "title", "due_on", "status"],
+            "no risk actions yet",
+        )
+    if verb == "risk-action-done":
+        action = complete_risk_action(
+            store,
+            actor=args.actor,
+            action_id=args.action_id,
+            completed_on=parse_date(args.on, field="on"),
+        )
+        return emit_one(action, args, f"risk action {action.id} done")
     if verb == "risk-due":
         rows = due_risks(store, as_of=parse_as_of(args), within_days=args.within_days)
         emit_list(
