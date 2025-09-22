@@ -174,6 +174,16 @@ def expiry_window(as_of: date, within_days: int) -> tuple[str, str]:
     return as_of.isoformat(), (as_of + timedelta(days=within_days)).isoformat()
 
 
+def due_state(due_on: str | None, as_of: date, *, warn_days: int = 30) -> str:
+    """overdue / due-soon / clear derived from one due date."""
+    if due_on is None:
+        return "clear"
+    days = (date.fromisoformat(due_on) - as_of).days
+    if days < 0:
+        return "overdue"
+    return "due-soon" if days <= warn_days else "clear"
+
+
 def basis_points(part: int, whole: int) -> int | None:
     """Exact share in basis points, half-up; None when whole is zero.
 
