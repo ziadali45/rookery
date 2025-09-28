@@ -17,7 +17,7 @@ from rookery.slug_entities import SlugEntity
 from rookery.stock_items import require_stock_item_id
 from rookery.store import Store, fetch_by_slug
 from rookery.transitions import transition_slug_status
-from rookery.validation import require_actor, require_choice, require_name, slugify
+from rookery.validation import due_state, require_actor, require_choice, require_name, slugify
 
 HAZARD_CLASSES = ("corrosive", "flammable", "toxic", "irritant", "environmental", "oxidising")
 COSHH_STATUSES = ("in-use", "withdrawn")
@@ -55,10 +55,7 @@ class CoshhSubstance(DictRecord):
     def review_state(self, as_of: date) -> str:
         if self.status == "withdrawn":
             return "withdrawn"
-        days = (date.fromisoformat(self.review_due_on) - as_of).days
-        if days < 0:
-            return "overdue"
-        return "due-soon" if days <= 30 else "clear"
+        return due_state(self.review_due_on, as_of)
 
 
 COSHH = SlugEntity("coshh_substances", "COSHH substance", "coshh_substance", CoshhSubstance)
