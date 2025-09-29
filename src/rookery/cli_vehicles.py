@@ -20,6 +20,7 @@ from rookery.cli_common import (
     parse_as_of,
     parse_period,
 )
+from rookery.driver_reports import expiring_licences
 from rookery.fuel import list_fuel, record_fuel
 from rookery.store import Store
 from rookery.validation import parse_date, parse_timestamp
@@ -84,6 +85,9 @@ def register(commands: SubParsers) -> None:
     bookings = add_command(group, "bookings", "list vehicle bookings")
     bookings.add_argument("--vehicle", default=None)
     add_choice_filter(bookings, "--status", ("booked", "completed", "cancelled"))
+    drivers = add_command(group, "drivers", "driving licences expiring or expired")
+    add_as_of(drivers)
+    add_within_days(drivers, 90)
     cancel = add_command(group, "booking-cancel", "cancel a booking", actor=True)
     cancel.add_argument("code")
     add_required(cancel, "--reason")
@@ -192,6 +196,17 @@ def run(store: Store, args: argparse.Namespace) -> int:
             ["code", "vehicle_slug", "person_slug", "starts_at", "ends_at", "status"],
             "no bookings yet",
         )
+    if verb == "drivers":
+        licence_rows = expiring_licences(
+            store, as_of=parse_as_of(args), within_days=args.within_days
+        )
+        emit_list(
+            licence_rows,
+            args,
+            ["person_slug", "issued_on", "expires_on", "state"],
+            "no licences expiring",
+        )
+        return 1 if any(row.state == "overdue" for row in licence_rows) else 0
     if verb == "booking-cancel":
         booking = cancel_booking(store, actor=args.actor, code=args.code, reason=args.reason)
         return emit_one(booking, args, f"booking {booking.code} cancelled")
