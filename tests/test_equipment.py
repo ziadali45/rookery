@@ -3,7 +3,12 @@ from datetime import date
 import pytest
 
 from helpers import make_equipment
-from rookery.equipment import change_equipment_status, get_equipment, list_equipment
+from rookery.equipment import (
+    change_equipment_status,
+    get_equipment,
+    list_equipment,
+    relocate_equipment,
+)
 from rookery.errors import InvalidInputError, StateTransitionError
 from rookery.store import Store
 
@@ -37,3 +42,13 @@ def test_equipment_refusals_and_transitions(store: Store) -> None:
     )
     with pytest.raises(StateTransitionError):
         change_equipment_status(store, actor="ada", slug="incubator-one", new_status="retired")
+
+
+def test_relocate_equipment_audits_old_location(store: Store) -> None:
+    make_equipment(store)
+    moved = relocate_equipment(store, actor="ada", slug="incubator-one", location="nursery")
+    assert moved.location == "nursery"
+    row = store.connection.execute(
+        "SELECT detail FROM audit_log WHERE action = 'equipment:relocate'"
+    ).fetchone()
+    assert row["detail"] == "clinic -> nursery"

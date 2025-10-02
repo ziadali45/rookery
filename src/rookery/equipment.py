@@ -9,13 +9,19 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from rookery.errors import InvalidInputError
+from rookery.errors import InvalidInputError, StateTransitionError
 from rookery.records import DictRecord
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store
 from rookery.transitions import transition_slug_status
 from rookery.validation import due_state as derive_due_state
-from rookery.validation import require_actor, require_choice, require_non_negative_int
+from rookery.validation import (
+    require_actor,
+    require_choice,
+    require_name,
+    require_non_negative_int,
+    stamp_now,
+)
 
 EQUIPMENT_CATEGORIES = ("medical", "capture", "housing", "kitchen", "office", "safety")
 EQUIPMENT_STATUSES = ("available", "in-use", "maintenance", "retired")
@@ -100,6 +106,26 @@ def list_equipment(
     store: Store, *, status: str | None = None, category: str | None = None
 ) -> list[Equipment]:
     return EQUIPMENT.list_filtered(store, status=status, category=category)
+
+
+def relocate_equipment(
+    store: Store, *, actor: str, slug: str, location: str, now: datetime | None = None
+) -> Equipment:
+    """Move an asset; the audit trail keeps the old location."""
+    actor = require_actor(actor)
+    clean = require_name(location, field="location")
+    with store.transaction() as conn:
+        row = EQUIPMENT.require_row(conn, slug)
+        if str(row["status"]) == "retired":
+            raise StateTransitionError(f"equipment {slug} is retired")
+        conn.execute(
+            "UPDATE equipment SET location = ?, updated_at = ? WHERE id = ?",
+            (clean, stamp_now(now), int(row["id"])),
+        )
+        store.audit(
+            actor, "equipment:relocate", "equipment", slug, f"{row['location']} -> {clean}", now
+        )
+    return get_equipment(store, slug)
 
 
 def change_equipment_status(
