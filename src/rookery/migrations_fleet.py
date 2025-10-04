@@ -289,4 +289,25 @@ FLEET_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON risk_actions (risk_assessment_id, status, due_on);
         """,
     ),
+    (
+        75,
+        """
+        CREATE TABLE vehicle_defects (
+            id INTEGER PRIMARY KEY,
+            vehicle_id INTEGER NOT NULL REFERENCES vehicles (id),
+            reported_by_id INTEGER NOT NULL REFERENCES people (id),
+            reported_on TEXT NOT NULL,
+            severity TEXT NOT NULL
+                CHECK (severity IN ('minor', 'major', 'unsafe')),
+            description TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open'
+                CHECK (status IN ('open', 'fixed')),
+            fixed_on TEXT,
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            CHECK ((status = 'fixed') = (fixed_on IS NOT NULL))
+        );
+        CREATE INDEX vehicle_defects_vehicle_idx
+            ON vehicle_defects (vehicle_id, status, reported_on);
+        """,
+    ),
 )
