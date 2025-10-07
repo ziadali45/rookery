@@ -15,6 +15,7 @@ from rookery.cli_common import (
     add_to_status,
     add_within_days,
     emit_list,
+    emit_one,
     parse_as_of,
 )
 from rookery.compliance_calendar import compliance_calendar
@@ -27,7 +28,6 @@ from rookery.obligations import (
     list_obligations,
     overdue_obligations,
 )
-from rookery.render import emit_record
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -58,13 +58,11 @@ def run(store: Store, args: argparse.Namespace) -> int:
     verb = args.compliance_command
     if verb == "summary":
         summary = compliance_summary(store, as_of=parse_as_of(args), within_days=args.within_days)
-        return emit_record(
+        return emit_one(
             summary,
-            as_json=args.json,
-            text=(
-                f"{summary.deadlines} deadline(s), {summary.overdue} overdue, "
-                f"{summary.due_within_7_days} due within 7 days"
-            ),
+            args,
+            f"{summary.deadlines} deadline(s), {summary.overdue} overdue, "
+            f"{summary.due_within_7_days} due within 7 days",
         )
     if verb == "obligation-add":
         obligation = create_obligation(
@@ -75,11 +73,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             due_on=parse_date(args.due_on, field="due-on"),
             recurrence=args.recurrence,
         )
-        return emit_record(
-            obligation,
-            as_json=args.json,
-            text=f"{obligation.slug} due {obligation.due_on}",
-        )
+        return emit_one(obligation, args, f"{obligation.slug} due {obligation.due_on}")
     if verb == "obligation-list":
         return emit_list(
             list_obligations(store, status=args.status, owner=args.owner),
@@ -102,11 +96,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             new_status=args.to,
             completed_on=parse_date(args.on, field="on"),
         )
-        return emit_record(
-            obligation,
-            as_json=args.json,
-            text=f"{obligation.slug} {obligation.status}",
-        )
+        return emit_one(obligation, args, f"{obligation.slug} {obligation.status}")
     rows = compliance_calendar(store, as_of=parse_as_of(args), within_days=args.within_days)
     if args.overdue_only:
         rows = [row for row in rows if row.overdue]
