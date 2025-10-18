@@ -470,7 +470,7 @@ answer.
 | `safety risk-review` / `risk-reviews` / `risk-due` | Reviews and review queue |
 | `safety risk-action-add` / `risk-actions` / `risk-action-done` | Owned risk actions |
 | `safety coshh-add` / `coshh-list` / `coshh-show` / `coshh-withdraw` / `coshh-due` | COSHH register |
-| `safety drill-add` / `drill-list` / `drill-currency` | Safety drills |
+| `safety drill-add` / `drill-list` / `drill-currency` / `summary` | Safety drills; headline summary |
 | `doctor` | Read-only health checks; exit 1 findings, 2 unusable |
 | `audit list` / `show` / `export` | Audit trail filters; JSON-lines export |
 | `backup PATH` / `restore PATH` | Online snapshot + SHA-256 sidecar; verified restore |

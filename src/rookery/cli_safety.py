@@ -28,6 +28,7 @@ from rookery.coshh import (
 )
 from rookery.coshh_reports import due_substances
 from rookery.drills import DRILL_KINDS, DRILL_OUTCOMES, drill_currency, list_drills, record_drill
+from rookery.fleet_summary import fleet_safety_summary
 from rookery.risk import (
     RISK_STATUSES,
     change_risk_status,
@@ -96,6 +97,8 @@ def register(commands: SubParsers) -> None:
     add_choice_filter(drills, "--kind", DRILL_KINDS)
     currency = add_command(group, "drill-currency", "drill currency by kind")
     add_as_of(currency)
+    summary = add_command(group, "summary", "fleet and safety headline summary")
+    add_as_of(summary)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -240,6 +243,21 @@ def run(store: Store, args: argparse.Namespace) -> int:
             ["code", "kind", "held_on", "participants", "duration_minutes", "outcome", "lead_slug"],
             "no drills recorded",
         )
+    if verb == "summary":
+        summary = fleet_safety_summary(store, as_of=parse_as_of(args))
+        overdue_total = (
+            summary.vehicles_overdue
+            + summary.equipment_overdue
+            + summary.risks_overdue
+            + summary.coshh_overdue
+        )
+        emit_one(
+            summary,
+            args,
+            f"{summary.vehicles} vehicle(s), {summary.equipment} asset(s), "
+            f"{summary.risks} risk(s); {overdue_total} overdue item(s)",
+        )
+        return 1 if overdue_total else 0
     currency_rows = drill_currency(store, as_of=parse_as_of(args))
     emit_list(
         currency_rows, args, ["kind", "last_held_on", "next_due_on", "state"], "no drills recorded"
