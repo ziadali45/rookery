@@ -3,8 +3,9 @@ from datetime import date
 import pytest
 
 from helpers import make_equipment
+from rookery.equipment import change_equipment_status
 from rookery.equipment_tests import list_tests, record_test
-from rookery.errors import InvalidInputError
+from rookery.errors import InvalidInputError, StateTransitionError
 from rookery.store import Store
 
 
@@ -53,6 +54,35 @@ def test_test_refusals(store: Store) -> None:
             tested_on=date(2026, 5, 20),
             kind="pat",
             result="pass",
+        )
+    with pytest.raises(InvalidInputError, match="after tested_on"):
+        record_test(
+            store,
+            actor="ada",
+            equipment_slug="incubator-one",
+            tested_on=date(2026, 5, 20),
+            kind="pat",
+            result="pass",
+            next_due_on=date(2026, 5, 20),
+        )
+    with pytest.raises(InvalidInputError, match="before the asset"):
+        record_test(
+            store,
+            actor="ada",
+            equipment_slug="incubator-one",
+            tested_on=date(2024, 5, 20),
+            kind="pat",
+            result="fail",
+        )
+    change_equipment_status(store, actor="ada", slug="incubator-one", new_status="retired")
+    with pytest.raises(StateTransitionError, match="retired"):
+        record_test(
+            store,
+            actor="ada",
+            equipment_slug="incubator-one",
+            tested_on=date(2026, 5, 20),
+            kind="pat",
+            result="fail",
         )
     with pytest.raises(InvalidInputError, match="failing"):
         record_test(
