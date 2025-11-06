@@ -18,6 +18,17 @@ def test_risk_score_band_and_review_state(store: Store) -> None:
     assert [row.slug for row in list_risk_assessments(store, status="open")] == ["raptor-handling"]
 
 
+def test_risk_bands(store: Store) -> None:
+    low = make_risk(store, title="Low Risk", likelihood=1, severity=2)
+    assert low.risk_band == "low"
+    medium = make_risk(store, title="Medium Risk", likelihood=2, severity=3)
+    assert medium.risk_band == "medium"
+    extreme = make_risk(store, title="Extreme Risk", likelihood=5, severity=5)
+    assert extreme.risk_band == "extreme"
+    closed = change_risk_status(store, actor="ada", slug=low.slug, new_status="closed")
+    assert closed.review_state(date(2030, 1, 1)) == "closed"
+
+
 def test_risk_refusals_and_transitions(store: Store) -> None:
     with pytest.raises(InvalidInputError, match="likelihood"):
         make_risk(store, likelihood=6)
