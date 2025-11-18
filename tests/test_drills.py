@@ -41,6 +41,8 @@ def test_record_and_currency(store: Store) -> None:
     assert currency["evacuation"].state == "never"
     late = {item.kind: item for item in drill_currency(store, as_of=date(2026, 11, 1))}
     assert late["fire"].state == "overdue"
+    soon = {item.kind: item for item in drill_currency(store, as_of=date(2026, 10, 15))}
+    assert soon["fire"].state == "due-soon"
 
 
 def test_drill_refusals(store: Store) -> None:
