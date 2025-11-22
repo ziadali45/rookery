@@ -49,6 +49,8 @@ def test_equipment_cli_lifecycle(db: str, capsys: pytest.CaptureFixture[str]) ->
     capsys.readouterr()
     assert run_cli_json(db, "equipment", "tests", "incubator-one") == 0
     assert [row["result"] for row in json_rows(capsys)] == ["pass"]
+    assert run_cli_json(db, "equipment", "timeline", "incubator-one") == 0
+    assert [row["kind"] for row in json_rows(capsys)] == ["test:calibration"]
     assert (
         run_cli(
             db,
