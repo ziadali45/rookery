@@ -145,7 +145,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
         return emit_list(
             equipment_timeline(store, args.slug),
             args,
-            ["on", "kind", "detail"],
+            ["occurred_at", "kind", "summary"],
             "no asset history yet",
         )
     if verb == "checkout":

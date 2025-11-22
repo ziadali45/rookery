@@ -184,7 +184,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
         return emit_list(
             vehicle_timeline(store, args.slug),
             args,
-            ["on", "kind", "detail"],
+            ["occurred_at", "kind", "summary"],
             "no vehicle history yet",
         )
     if verb == "due":
