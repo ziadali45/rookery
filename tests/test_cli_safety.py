@@ -63,6 +63,8 @@ def test_safety_cli_risk(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     capsys.readouterr()
     assert run_cli_json(db, "safety", "risk-reviews", "raptor-handling") == 0
     assert len(json_rows(capsys)) == 1
+    assert run_cli_json(db, "safety", "risk-timeline", "raptor-handling") == 0
+    assert json_rows(capsys)[0]["kind"] == "assessed"
     assert (
         run_cli_json(
             db,
