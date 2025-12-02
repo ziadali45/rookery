@@ -12,10 +12,16 @@ from rookery.budget_reports import (
     unbudgeted_categories,
 )
 from rookery.budgets import get_budget, list_budgets, monthly_phasing, set_budget
-from rookery.cli_common import SubParsers, add_command, add_group, add_required, emit_list
+from rookery.cli_common import (
+    SubParsers,
+    add_command,
+    add_group,
+    add_required,
+    emit_list,
+    emit_one,
+)
 from rookery.costs import COST_CATEGORIES
 from rookery.money import format_cents, parse_cents
-from rookery.render import emit_record
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -58,11 +64,11 @@ def run(store: Store, args: argparse.Namespace) -> int:
             amount_cents=parse_cents(args.amount),
         )
         text = f"budget {budget.year} {budget.category} {format_cents(budget.amount_cents)}"
-        return emit_record(budget, as_json=args.json, text=text)
+        return emit_one(budget, args, text)
     if args.budget_command == "show":
         budget = get_budget(store, year=args.year, category=args.category)
         text = f"budget {budget.year} {budget.category} {format_cents(budget.amount_cents)}"
-        return emit_record(budget, as_json=args.json, text=text)
+        return emit_one(budget, args, text)
     if args.budget_command == "unbudgeted":
         unbudgeted_rows = unbudgeted_categories(store, year=args.year)
         columns = ["category", "actual_cents", "cost_count"]
@@ -77,7 +83,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             f"budget {total_row.year} total {format_cents(total_row.budget_cents)}"
             f" actual {format_cents(total_row.actual_cents)}"
         )
-        return emit_record(total_row, as_json=args.json, text=text)
+        return emit_one(total_row, args, text)
     if args.budget_command == "variance":
         columns = ["category", "budget_cents", "actual_cents", "variance_cents"]
         return emit_list(
