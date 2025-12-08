@@ -126,6 +126,8 @@ def test_safety_cli_coshh_and_drills(db: str, capsys: pytest.CaptureFixture[str]
     assert json_out(capsys)["slug"] == "bleach"
     assert run_cli_json(db, "safety", "coshh-list") == 0
     assert len(json_rows(capsys)) == 1
+    assert run_cli_json(db, "safety", "coshh-timeline", "bleach") == 0
+    assert [row["kind"] for row in json_rows(capsys)] == ["assessed", "review-due"]
     assert (
         run_cli_json(
             db,

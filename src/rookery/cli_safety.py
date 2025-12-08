@@ -27,6 +27,7 @@ from rookery.coshh import (
     withdraw_substance,
 )
 from rookery.coshh_reports import due_substances
+from rookery.coshh_timeline import coshh_timeline
 from rookery.drills import DRILL_KINDS, DRILL_OUTCOMES, drill_currency, list_drills, record_drill
 from rookery.fleet_summary import fleet_safety_summary
 from rookery.risk import (
@@ -85,6 +86,7 @@ def register(commands: SubParsers) -> None:
     add_choice_filter(coshh_list, "--hazard-class", HAZARD_CLASSES)
     add_slug_command(group, "coshh-show", "show one substance")
     add_slug_command(group, "coshh-withdraw", "withdraw a substance", actor=True)
+    add_slug_command(group, "coshh-timeline", "substance history in order")
     coshh_due = add_command(group, "coshh-due", "substances overdue or due for review")
     add_as_of(coshh_due)
     add_within_days(coshh_due, 30)
@@ -222,6 +224,13 @@ def run(store: Store, args: argparse.Namespace) -> int:
     if verb == "coshh-withdraw":
         item = withdraw_substance(store, actor=args.actor, slug=args.slug)
         return emit_one(item, args, f"COSHH {item.slug} withdrawn")
+    if verb == "coshh-timeline":
+        return emit_list(
+            coshh_timeline(store, args.slug),
+            args,
+            ["occurred_at", "kind", "summary"],
+            "no substance history yet",
+        )
     if verb == "coshh-due":
         due_rows = due_substances(store, as_of=parse_as_of(args), within_days=args.within_days)
         emit_list(

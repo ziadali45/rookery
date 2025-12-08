@@ -469,7 +469,7 @@ answer.
 | `safety risk-add` / `risk-list` / `risk-show` / `risk-move` | Risk assessments |
 | `safety risk-review` / `risk-reviews` / `risk-due` / `risk-timeline` | Reviews, queue, history |
 | `safety risk-action-add` / `risk-actions` / `risk-action-done` | Owned risk actions |
-| `safety coshh-add` / `coshh-list` / `coshh-show` / `coshh-withdraw` / `coshh-due` | COSHH register |
+| `safety coshh-add` / `coshh-list` / `coshh-show` / `coshh-withdraw` / `coshh-due` / `coshh-timeline` | COSHH register |
 | `safety drill-add` / `drill-list` / `drill-currency` / `summary` | Safety drills; headline summary |
 | `doctor` | Read-only health checks; exit 1 findings, 2 unusable |
 | `audit list` / `show` / `export` | Audit trail filters; JSON-lines export |
