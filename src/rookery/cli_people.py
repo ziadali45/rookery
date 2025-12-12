@@ -11,6 +11,8 @@ from rookery.cli_common import (
     add_slug_command,
     add_status_filter,
     add_to_status,
+    emit_list,
+    emit_one,
     parse_optional_date,
 )
 from rookery.people import (
@@ -24,7 +26,7 @@ from rookery.people import (
     list_people,
     list_qualifications,
 )
-from rookery.render import emit_record, emit_records, emit_rows
+from rookery.render import emit_rows
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -74,35 +76,27 @@ def run(store: Store, args: argparse.Namespace) -> int:
             role=args.role,
             joined_on=parse_date(args.joined_on, field="joined_on"),
         )
-        return emit_record(
-            person,
-            as_json=args.json,
-            text=f"added person {person.slug} ({person.name}, {person.role})",
-        )
+        return emit_one(person, args, f"added person {person.slug} ({person.name}, {person.role})")
     if args.people_command == "list":
-        return emit_records(
+        return emit_list(
             list_people(store, role=args.role, status=args.status),
-            as_json=args.json,
-            columns=["slug", "name", "email", "role", "status"],
-            empty_text="no people yet",
+            args,
+            ["slug", "name", "email", "role", "status"],
+            "no people yet",
         )
     if args.people_command == "show":
         person = get_person(store, args.slug)
-        return emit_record(
+        return emit_one(
             person,
-            as_json=args.json,
-            text=(
-                f"{person.name} ({person.slug})\n"
-                f"  role: {person.role}  status: {person.status}"
-                f"  email: {person.email}\n"
-                f"  joined: {person.joined_on}"
-            ),
+            args,
+            f"{person.name} ({person.slug})\n"
+            f"  role: {person.role}  status: {person.status}"
+            f"  email: {person.email}\n"
+            f"  joined: {person.joined_on}",
         )
     if args.people_command == "status":
         person = change_person_status(store, actor=args.actor, slug=args.slug, new_status=args.to)
-        return emit_record(
-            person, as_json=args.json, text=f"person {person.slug} is now {person.status}"
-        )
+        return emit_one(person, args, f"person {person.slug} is now {person.status}")
     if args.people_command == "qualify":
         qualification = grant_qualification(
             store,
@@ -112,13 +106,11 @@ def run(store: Store, args: argparse.Namespace) -> int:
             issued_on=parse_date(args.issued_on, field="issued_on"),
             expires_on=parse_date(args.expires_on, field="expires_on"),
         )
-        return emit_record(
+        return emit_one(
             qualification,
-            as_json=args.json,
-            text=(
-                f"{qualification.person_slug} qualified in {qualification.kind}"
-                f" {qualification.issued_on} to {qualification.expires_on}"
-            ),
+            args,
+            f"{qualification.person_slug} qualified in {qualification.kind}"
+            f" {qualification.issued_on} to {qualification.expires_on}",
         )
     on_day = parse_optional_date(args.on, field="on")
     rows = []
