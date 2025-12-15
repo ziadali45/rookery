@@ -73,6 +73,23 @@ def test_record_service_refusals(store: Store) -> None:
             kind="repair",
             odometer_km=100,
         )
+    with pytest.raises(InvalidInputError, match="before the vehicle"):
+        record_service(
+            store,
+            actor="ada",
+            vehicle_slug="rescue-van",
+            serviced_on=date(2024, 5, 20),
+            kind="repair",
+        )
+    with pytest.raises(InvalidInputError, match="after serviced_on"):
+        record_service(
+            store,
+            actor="ada",
+            vehicle_slug="rescue-van",
+            serviced_on=date(2026, 5, 20),
+            kind="mot",
+            next_due_on=date(2026, 5, 20),
+        )
     change_vehicle_status(store, actor="ada", slug="rescue-van", new_status="retired")
     with pytest.raises(StateTransitionError, match="retired"):
         record_service(
