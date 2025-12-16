@@ -54,3 +54,10 @@ def test_drill_refusals(store: Store) -> None:
         drill(store, code="drill-002", held_on=date(2026, 7, 1))
     with pytest.raises(InvalidInputError, match="participants"):
         drill(store, code="drill-003", participants=0)
+    with pytest.raises(InvalidInputError, match="duration_minutes"):
+        drill(store, code="drill-004", duration_minutes=0)
+    with pytest.raises(InvalidInputError, match="kind"):
+        drill(store, code="drill-005", kind="flood")
+    with pytest.raises(InvalidInputError, match="outcome"):
+        drill(store, code="drill-006", outcome="great")
+    assert list_drills(store, kind="first-aid") == []
