@@ -33,6 +33,7 @@ from helpers_cli import (
     set_budget_cli,
 )
 from helpers_clinical import ADMITTED, clinical_store, invoke, seed_glucose
+from helpers_fleet import make_coshh, make_driver, make_equipment, make_risk, make_vehicle
 from helpers_foster import foster_store, make_checked_carer, make_in_care_patient, make_placement
 from helpers_seed import (
     make_enclosure,
@@ -65,13 +66,18 @@ __all__ = [
     "json_out",
     "json_rows",
     "make_checked_carer",
+    "make_coshh",
+    "make_driver",
     "make_enclosure",
+    "make_equipment",
     "make_in_care_patient",
     "make_patient",
     "make_person",
     "make_placement",
+    "make_risk",
     "make_species",
     "make_stock_item",
+    "make_vehicle",
     "qualify_person",
     "receive_batch_cli",
     "receive_stock",

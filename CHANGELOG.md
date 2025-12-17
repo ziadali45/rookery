@@ -5,6 +5,24 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-28
+
+### Added
+
+- Vehicles: fleet register with derived service/MOT/insurance due
+  states, append-only service history, exact milli-litre fuel log,
+  bookings without overlaps, defect log (unsafe quarantines), and a
+  vehicle timeline. A new `driving` qualification gates transports,
+  fuel fills, and bookings.
+- Equipment: asset register with derived calibration/PAT due states,
+  test history (failures quarantine into maintenance), loans with
+  derived overdue, relocation with audit, and an asset timeline.
+- Safety: risk assessments scored likelihood × severity with owned
+  actions and review history, COSHH substances linked to stock, and
+  a drills log with per-kind currency.
+- Fleet and safety deadlines in the compliance calendar and
+  `doctor`; fleet/safety exchange groups and CSV exports.
+
 ## [0.18.1] - 2026-12-28
 
 ### Fixed

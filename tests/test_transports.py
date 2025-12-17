@@ -2,7 +2,7 @@ from datetime import timedelta
 
 import pytest
 
-from helpers import make_person
+from helpers import make_driver, make_person
 from rookery.errors import ConflictError, InvalidInputError
 from rookery.intake import get_intake_report
 from rookery.store import Store
@@ -11,7 +11,22 @@ from test_intake import FOUND, NOW, make_report
 
 
 def seed_driver(store: Store) -> None:
+    make_driver(store)
+
+
+def test_assign_transport_refuses_unlicensed_driver(store: Store) -> None:
     make_person(store, name="Kim Keeper", email="kim@example.org", role="keeper")
+    make_report(store)
+    with pytest.raises(ConflictError, match="driving qualification"):
+        assign_transport(
+            store,
+            actor="ada",
+            code="trip-001",
+            intake_code="intake-001",
+            person_slug="kim-keeper",
+            pickup_at=FOUND + timedelta(hours=1),
+            now=NOW,
+        )
 
 
 def test_assign_transport_moves_report_to_transporting(store: Store) -> None:

@@ -273,7 +273,8 @@ window — and `intake duplicate CODE --of OTHER` records the human
 decision. `intake admit` converts a report into a linked patient
 (the condition becomes the admission cause); `intake close` records
 released-on-site, deceased-on-arrival, or referred with a reason.
-A driver cannot hold overlapping transports, and cancelling one
+A driver cannot hold overlapping transports, must hold a current
+`driving` qualification on the pickup day, and cancelling one
 returns its report to the queue. Report rates are basis points
 (10000 = 100%); an empty population reports `None`, never a silent
 zero. Grouped reports accept `--csv`; every report accepts an
@@ -579,6 +580,58 @@ python -m rookery --db centre.db research sample-collect --actor ada \
 python -m rookery --db centre.db research custody-list 1
 python -m rookery --db centre.db research export-anonymised \
     --as-of 2026-06-01
+```
+
+## Vehicles, equipment, and safety
+
+A driver needs a current `driving` qualification: transports, fuel
+fills, and vehicle bookings all refuse an unlicensed driver on the
+day. Service, MOT, and insurance due dates are stored facts; whether
+a vehicle is overdue is derived on the day you ask.
+
+```bash
+python -m rookery --db centre.db people qualify kim-keeper --actor ada \
+    --kind driving --issued-on 2025-06-01 --expires-on 2028-06-01
+python -m rookery --db centre.db vehicle add --actor ada \
+    --name "Rescue Van" --registration "AB12 CDE" --kind van \
+    --acquired-on 2025-01-10 --service-due-on 2026-06-01 \
+    --mot-due-on 2026-07-01 --insurance-due-on 2026-08-01 \
+    --odometer-km 42000
+python -m rookery --db centre.db vehicle fuel rescue-van --actor ada \
+    --person kim-keeper --on 2026-05-01 --milli-litres 40500 \
+    --cost-cents 6075 --odometer-km 42500
+python -m rookery --db centre.db vehicle due --as-of 2026-06-02
+python -m rookery --db centre.db vehicle costs
+```
+
+Equipment derives calibration and PAT due states the same way. A
+failed test moves the asset to maintenance in the same transaction,
+and an overdue asset cannot be loaned out.
+
+```bash
+python -m rookery --db centre.db equipment add --actor ada \
+    --name "Incubator One" --category medical --acquired-on 2025-03-01 \
+    --location clinic --calibration-due-on 2026-06-01 \
+    --test-due-on 2026-09-01
+python -m rookery --db centre.db equipment checkout incubator-one \
+    --actor ada --person kim-keeper --on 2026-05-01 --due-on 2026-05-08
+python -m rookery --db centre.db equipment overdue-loans --as-of 2026-05-09
+```
+
+Risk assessments score likelihood × severity and carry owned
+actions; COSHH substances link to the stock item they describe;
+drills derive currency per kind from the latest drill date. Fleet
+and safety deadlines also appear in `compliance calendar`.
+
+```bash
+python -m rookery --db centre.db safety risk-add --actor ada \
+    --title "Raptor Handling" --area aviary --assessor kim-keeper \
+    --assessed-on 2026-01-15 --review-due-on 2026-07-15 \
+    --likelihood 3 --severity 4
+python -m rookery --db centre.db safety drill-add --actor ada \
+    --code drill-001 --kind fire --outcome pass --on 2026-05-01 \
+    --lead kim-keeper --participants 12 --duration-minutes 18
+python -m rookery --db centre.db safety drill-currency --as-of 2026-06-01
 ```
 
 ## Reading the output

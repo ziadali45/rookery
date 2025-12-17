@@ -15,6 +15,7 @@ from rookery.cli_common import (
     add_slug_command,
     add_to_status,
     emit_list,
+    emit_one,
     parse_as_of,
     parse_optional_date,
 )
@@ -26,7 +27,6 @@ from rookery.publications import (
     change_publication_status,
     list_publications,
 )
-from rookery.render import emit_record
 from rookery.research_milestones import add_milestone, complete_milestone, list_milestones
 from rookery.research_projects import (
     PROJECT_STATUSES,
@@ -132,11 +132,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             starts_on=parse_date(args.starts_on, field="starts-on"),
             ends_on=parse_optional_date(args.ends_on, field="ends-on"),
         )
-        return emit_record(
-            project,
-            as_json=args.json,
-            text=f"{project.slug} ethics until {project.ethics_expires_on}",
-        )
+        return emit_one(project, args, f"{project.slug} ethics until {project.ethics_expires_on}")
     if verb == "project-list":
         return emit_list(
             list_projects(store, status=args.status, as_of=parse_as_of(args)),
@@ -153,11 +149,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             expires_on=parse_date(args.expires_on, field="expires-on"),
             ethics_ref=args.ethics_ref,
         )
-        return emit_record(
-            project,
-            as_json=args.json,
-            text=f"{project.slug} ethics until {project.ethics_expires_on}",
-        )
+        return emit_one(project, args, f"{project.slug} ethics until {project.ethics_expires_on}")
     if verb == "milestone-add":
         milestone = add_milestone(
             store,
@@ -166,11 +158,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             label=args.label,
             due_on=parse_date(args.due_on, field="due-on"),
         )
-        return emit_record(
-            milestone,
-            as_json=args.json,
-            text=f"milestone {milestone.id} due {milestone.due_on}",
-        )
+        return emit_one(milestone, args, f"milestone {milestone.id} due {milestone.due_on}")
     if verb == "milestone-list":
         return emit_list(
             list_milestones(store, args.project, open_only=args.open_only),
@@ -185,10 +173,8 @@ def run(store: Store, args: argparse.Namespace) -> int:
             milestone_id=args.milestone_id,
             completed_on=parse_date(args.on, field="on"),
         )
-        return emit_record(
-            milestone,
-            as_json=args.json,
-            text=f"milestone {milestone.id} completed {milestone.completed_on}",
+        return emit_one(
+            milestone, args, f"milestone {milestone.id} completed {milestone.completed_on}"
         )
     if verb == "publication-add":
         pub = add_publication(
@@ -200,7 +186,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             venue=args.venue,
             doi=args.doi,
         )
-        return emit_record(pub, as_json=args.json, text=f"{pub.slug} {pub.status}")
+        return emit_one(pub, args, f"{pub.slug} {pub.status}")
     if verb == "publication-list":
         return emit_list(
             list_publications(store, status=args.status, project_slug=args.project),
@@ -216,7 +202,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             new_status=args.to,
             published_on=parse_optional_date(args.published_on, field="published-on"),
         )
-        return emit_record(pub, as_json=args.json, text=f"{pub.slug} {pub.status}")
+        return emit_one(pub, args, f"{pub.slug} {pub.status}")
     if verb == "sample-status":
         sample = change_sample_status(
             store,
@@ -226,7 +212,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             holder=args.holder,
             on=parse_optional_date(args.on, field="on"),
         )
-        return emit_record(sample, as_json=args.json, text=f"sample {sample.id} {sample.status}")
+        return emit_one(sample, args, f"sample {sample.id} {sample.status}")
     if verb == "custody-add":
         event = record_custody(
             store,
@@ -237,11 +223,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             occurred_on=parse_date(args.on, field="on"),
             notes=args.notes,
         )
-        return emit_record(
-            event,
-            as_json=args.json,
-            text=f"sample {event.sample_id} {event.event} to {event.to_holder}",
-        )
+        return emit_one(event, args, f"sample {event.sample_id} {event.event} to {event.to_holder}")
     if verb == "custody-list":
         return emit_list(
             custody_history(store, args.sample_id),
@@ -262,11 +244,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             patient_code=args.patient,
             storage_location=args.storage_location,
         )
-        return emit_record(
-            sample,
-            as_json=args.json,
-            text=f"sample {sample.id} {sample.sample_type} {sample.status}",
-        )
+        return emit_one(sample, args, f"sample {sample.id} {sample.sample_type} {sample.status}")
     if verb == "sample-list":
         return emit_list(
             list_samples(
@@ -287,10 +265,8 @@ def run(store: Store, args: argparse.Namespace) -> int:
             new_status=args.to,
             on=parse_optional_date(args.on, field="on"),
         )
-        return emit_record(project, as_json=args.json, text=f"{project.slug} {project.status}")
+        return emit_one(project, args, f"{project.slug} {project.status}")
     project = get_project(store, args.slug, as_of=parse_as_of(args))
-    return emit_record(
-        project,
-        as_json=args.json,
-        text=f"{project.slug} {project.status} ethics {project.ethics_validity}",
+    return emit_one(
+        project, args, f"{project.slug} {project.status} ethics {project.ethics_validity}"
     )

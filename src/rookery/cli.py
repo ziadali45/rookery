@@ -26,6 +26,7 @@ from rookery import (
     cli_education,
     cli_enclosures,
     cli_enrichment,
+    cli_equipment,
     cli_events,
     cli_facility,
     cli_finance,
@@ -43,11 +44,13 @@ from rookery import (
     cli_reports,
     cli_research,
     cli_rounds,
+    cli_safety,
     cli_shifts,
     cli_species,
     cli_stock,
     cli_training,
     cli_transports,
+    cli_vehicles,
 )
 from rookery.config import LOG_FORMATS, LOG_LEVELS, resolve_config
 from rookery.errors import RookeryError
@@ -88,6 +91,9 @@ _MODULES = (
     cli_permits,
     cli_research,
     cli_compliance,
+    cli_vehicles,
+    cli_equipment,
+    cli_safety,
 )
 _HANDLERS = {
     "enclosure": cli_enclosures.run,
@@ -129,6 +135,9 @@ _HANDLERS = {
     "permit": cli_permits.run,
     "research": cli_research.run,
     "compliance": cli_compliance.run,
+    "vehicle": cli_vehicles.run,
+    "equipment": cli_equipment.run,
+    "safety": cli_safety.run,
     "audit": cli_operations.run_audit,
     "export": cli_operations.run_export,
     "import": cli_operations.run_import,

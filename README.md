@@ -170,6 +170,16 @@ ready — released back where they belong.
   waitlists the whole party; `event bookings` lists bookings,
   `event cancel` promotes the waitlist in order, and
   `event check-in` records attendance for confirmed bookings.
+- **Vehicles, equipment, and safety** — a fleet register with derived
+  service/MOT/insurance due states, append-only service history, a fuel
+  log in exact milli-litres and cents, bookings without overlaps, and
+  a driving-qualification gate on transports, fuel, and bookings. The
+  equipment register derives calibration/PAT due states, quarantines
+  failed tests into maintenance, and loans assets out with derived
+  overdue. Risk assessments score likelihood × severity with owned
+  actions and review history, COSHH substances link to stock items,
+  and safety drills derive per-kind currency. Fleet and safety
+  deadlines join the compliance calendar and `doctor` warnings.
 - **Operations** — structured text/JSON logging on stderr, a `doctor`
   health check (integrity, foreign keys, permissions, schema,
   overdue tasks, expiring qualifications and stock), audit-trail
@@ -448,6 +458,19 @@ answer.
 | `research project-summary` / `publication-summary` / `lead-workload` | Research summaries |
 | `compliance calendar` / `summary` | Unified deadlines, `--overdue-only` supported |
 | `compliance obligation-add` / `obligation-list` / `obligation-close` / `obligation-overdue` | Compliance obligations |
+| `vehicle add` / `list` / `show` / `move` | Fleet register, derived due states |
+| `vehicle service` / `services` / `fuel` / `fuel-list` | Service history and exact fuel log |
+| `vehicle book` / `bookings` / `booking-cancel` / `drivers` | Bookings; licence expiry |
+| `vehicle due` / `costs` | Due queue; service + fuel spend |
+| `vehicle defect` / `defects` / `defect-fix` / `timeline` | Defect log; vehicle history |
+| `equipment add` / `list` / `show` / `move` / `relocate` | Asset register |
+| `equipment test` / `tests` / `due` / `summary` / `timeline` | Calibration/PAT; due queue; history |
+| `equipment checkout` / `return` / `loans` / `overdue-loans` | Asset loans |
+| `safety risk-add` / `risk-list` / `risk-show` / `risk-move` | Risk assessments |
+| `safety risk-review` / `risk-reviews` / `risk-due` / `risk-timeline` | Reviews, queue, history |
+| `safety risk-action-add` / `risk-actions` / `risk-action-done` | Owned risk actions |
+| `safety coshh-add` / `coshh-list` / `coshh-show` / `coshh-withdraw` / `coshh-due` / `coshh-timeline` | COSHH register |
+| `safety drill-add` / `drill-list` / `drill-currency` / `summary` | Safety drills; headline summary |
 | `doctor` | Read-only health checks; exit 1 findings, 2 unusable |
 | `audit list` / `show` / `export` | Audit trail filters; JSON-lines export |
 | `backup PATH` / `restore PATH` | Online snapshot + SHA-256 sidecar; verified restore |

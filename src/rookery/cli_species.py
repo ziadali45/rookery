@@ -4,8 +4,14 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.cli_common import SubParsers, add_command, add_group, add_slug_command
-from rookery.render import emit_record, emit_records
+from rookery.cli_common import (
+    SubParsers,
+    add_command,
+    add_group,
+    add_slug_command,
+    emit_list,
+    emit_one,
+)
 from rookery.species import (
     DIET_CLASSES,
     HABITATS,
@@ -53,22 +59,20 @@ def run(store: Store, args: argparse.Namespace) -> int:
             solitary=args.solitary,
             release_min_weight_g=args.release_min_weight_g,
         )
-        return emit_record(
-            species, as_json=args.json, text=f"added species {species.slug} ({species.name})"
-        )
+        return emit_one(species, args, f"added species {species.slug} ({species.name})")
     if args.species_command == "list":
-        return emit_records(
+        return emit_list(
             list_species(store, habitat=args.habitat, include_archived=args.include_archived),
-            as_json=args.json,
-            columns=["slug", "name", "diet_class", "habitat", "size_class", "protected"],
-            empty_text="no species yet",
+            args,
+            ["slug", "name", "diet_class", "habitat", "size_class", "protected"],
+            "no species yet",
         )
     if args.species_command == "show":
         species = get_species(store, args.slug)
-        return emit_record(
+        return emit_one(
             species,
-            as_json=args.json,
-            text=(
+            args,
+            (
                 f"{species.name} ({species.slug})\n"
                 f"  diet: {species.diet_class}  habitat: {species.habitat}"
                 f"  size: {species.size_class}\n"
@@ -77,4 +81,4 @@ def run(store: Store, args: argparse.Namespace) -> int:
             ),
         )
     species = archive_species(store, actor=args.actor, slug=args.slug)
-    return emit_record(species, as_json=args.json, text=f"archived species {species.slug}")
+    return emit_one(species, args, f"archived species {species.slug}")

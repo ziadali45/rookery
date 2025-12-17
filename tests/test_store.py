@@ -16,17 +16,20 @@ from rookery.migrations_compliance import (
 from rookery.migrations_disease import DISEASE_MIGRATIONS
 from rookery.migrations_education import EDUCATION_MIGRATIONS
 from rookery.migrations_facility import FACILITY_MIGRATIONS
+from rookery.migrations_fleet import FLEET_MIGRATIONS
 from rookery.migrations_foster import FOSTER_MIGRATIONS
 from rookery.migrations_foundation import FOUNDATION_MIGRATIONS
 from rookery.migrations_funding import FUNDING_MIGRATIONS
 from rookery.migrations_intake import INTAKE_MIGRATIONS
 from rookery.migrations_release_finance import RELEASE_FINANCE_MIGRATIONS
 from rookery.migrations_research import RESEARCH_MIGRATIONS
+from rookery.migrations_safety import SAFETY_MIGRATIONS
 from rookery.store import (
     MIGRATIONS,
     TABLES,
     Store,
     check_migration_sequence,
+    create_child_row,
     fetch_by_slug,
     insert_row,
     json_id_list,
@@ -34,6 +37,30 @@ from rookery.store import (
     require_slug_free,
     sort_column,
 )
+
+
+def test_create_child_row_inserts_with_audit_and_check(tmp_path: Path) -> None:
+    store = Store(tmp_path / "centre.db")
+    try:
+        row_id = create_child_row(
+            store,
+            "donors",
+            {"slug": "ada", "updated_at": "2026-12-28T00:00:00Z"},
+            actor="ada",
+            action="create",
+            entity="donor",
+            entity_id="ada",
+            check=lambda conn: {"name": "Ada"},
+        )
+        assert row_id > 0
+        row = fetch_by_slug(store.connection, "donors", "ada", label="donor")
+        assert row["name"] == "Ada" and row["created_at"]
+        audit = store.connection.execute(
+            "SELECT actor, action FROM audit_log WHERE entity_id = 'ada'"
+        ).fetchone()
+        assert (audit["actor"], audit["action"]) == ("ada", "create")
+    finally:
+        store.close()
 
 
 def test_migrations_live_in_their_own_module() -> None:
@@ -57,6 +84,8 @@ def test_migration_groups_partition_the_sequence() -> None:
         + COMPLIANCE_MIGRATIONS
         + RESEARCH_MIGRATIONS
         + COMPLIANCE_LATE_MIGRATIONS
+        + FLEET_MIGRATIONS
+        + SAFETY_MIGRATIONS
     )
     assert groups == MIGRATIONS
     assert [version for version, _sql in FOUNDATION_MIGRATIONS] == list(range(1, 7))

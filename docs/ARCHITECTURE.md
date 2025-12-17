@@ -71,3 +71,9 @@ calendar (`compliance_calendar.py`) unions deadline sources as
 module-constant SQL fragments with bound parameters; days remaining
 and overdue are derived in the query. The protected-species release
 gate re-checks permit coverage inside the release transaction.
+Vehicle service/MOT/insurance, equipment calibration/PAT, risk and
+COSHH review, drill currency, and driver-licence states follow the
+same rule through one shared `due_state` derivation; an unsafe
+vehicle defect or a failed equipment test changes status inside the
+same transaction that records it, so the register cannot claim an
+asset is available while its history says otherwise.

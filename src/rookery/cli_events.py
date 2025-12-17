@@ -11,6 +11,7 @@ from rookery.cli_common import (
     add_required,
     add_required_ints,
     emit_list,
+    emit_one,
     run_slug_list,
 )
 from rookery.events import (
@@ -21,7 +22,6 @@ from rookery.events import (
     create_event,
     list_bookings,
 )
-from rookery.render import emit_record
 from rookery.store import Store
 from rookery.validation import parse_timestamp
 
@@ -52,7 +52,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             starts_at=parse_timestamp(args.starts_at, field="starts_at"),
             capacity=args.capacity,
         )
-        return emit_record(event, as_json=args.json, text=f"event {event.slug} added")
+        return emit_one(event, args, f"event {event.slug} added")
     if verb == "list":
         columns = ["slug", "title", "starts_at", "capacity"]
         return run_slug_list(EVENTS, store, args, columns, "no events yet")
@@ -66,10 +66,10 @@ def run(store: Store, args: argparse.Namespace) -> int:
             seats=args.seats,
         )
         text = f"booking {booking.id} {booking.status}"
-        return emit_record(booking, as_json=args.json, text=text)
+        return emit_one(booking, args, text)
     if verb == "bookings":
         columns = ["id", "name", "email", "seats", "status", "checked_in"]
         return emit_list(list_bookings(store, args.event), args, columns, "no bookings yet")
     action = cancel_booking if verb == "cancel" else check_in_booking
     booking = action(store, actor=args.actor, booking_id=args.booking_id)
-    return emit_record(booking, as_json=args.json, text=f"booking {booking.id} {verb} done")
+    return emit_one(booking, args, f"booking {booking.id} {verb} done")

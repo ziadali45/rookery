@@ -12,10 +12,12 @@ from rookery.cli_common import (
     add_command,
     add_group,
     add_status_filter,
+    emit_list,
+    emit_one,
     parse_optional_date,
     parse_optional_timestamp,
 )
-from rookery.render import emit_record, emit_records, emit_rows
+from rookery.render import emit_rows
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -60,7 +62,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             f"generated {result.created} care tasks for {result.patient_code}"
             f" ({result.already_existed} already existed)"
         )
-        return emit_record(result, as_json=args.json, text=text)
+        return emit_one(result, args, text)
     if args.round_command == "complete":
         task = complete_care_task(
             store,
@@ -70,24 +72,24 @@ def run(store: Store, args: argparse.Namespace) -> int:
             completed_at=parse_optional_timestamp(args.at, field="at"),
         )
         dose = f" dose {task.dose_milli_mg} milli-mg" if task.dose_milli_mg else ""
-        return emit_record(task, as_json=args.json, text=f"completed task {task.id}{dose}")
+        return emit_one(task, args, f"completed task {task.id}{dose}")
     if args.round_command == "skip":
         task = skip_care_task(store, actor=args.actor, task_id=args.task_id, reason=args.reason)
-        return emit_record(task, as_json=args.json, text=f"skipped task {task.id}")
+        return emit_one(task, args, f"skipped task {task.id}")
     if args.round_command == "overdue":
         now = parse_optional_timestamp(args.now, field="now")
         rows = [task.to_dict() for task in overdue_care_tasks(store, now=now)]
         emit_rows(rows, as_json=args.json, columns=_COLUMNS, empty_text="no overdue tasks")
         # Overdue work is a negative answer, never a quiet success.
         return 1 if rows else 0
-    return emit_records(
+    return emit_list(
         list_care_tasks(
             store,
             patient_code=args.patient,
             status=args.status,
             due_on=parse_optional_date(args.date, field="date"),
         ),
-        as_json=args.json,
-        columns=_COLUMNS,
-        empty_text="no care tasks yet",
+        args,
+        _COLUMNS,
+        "no care tasks yet",
     )

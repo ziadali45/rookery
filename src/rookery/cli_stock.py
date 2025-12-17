@@ -10,9 +10,9 @@ from rookery.cli_common import (
     add_on_date,
     add_within_days,
     emit_list,
+    emit_one,
     parse_as_of,
 )
-from rookery.render import emit_record
 from rookery.stock_batches import list_batches, receive_batch
 from rookery.stock_items import STOCK_KINDS, STOCK_UNITS, create_stock_item, list_stock_items
 from rookery.stock_movements import (
@@ -103,9 +103,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
                 unit=args.unit,
                 reorder_threshold_milli=args.reorder_threshold_milli,
             )
-            return emit_record(
-                item, as_json=args.json, text=f"added stock item {item.slug} ({item.name})"
-            )
+            return emit_one(item, args, f"added stock item {item.slug} ({item.name})")
         return emit_list(
             list_stock_items(store, kind=args.kind),
             args,
@@ -124,7 +122,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
         )
         lots = ", ".join(f"{a.lot_code}:{a.quantity_milli}" for a in result.allocations)
         text = f"issued {result.quantity_milli} milli-units of {result.item_slug} ({lots})"
-        return emit_record(result, as_json=args.json, text=text)
+        return emit_one(result, args, text)
     if args.stock_command in ("waste", "adjust"):
         on = parse_date(args.on, field="on")
         if args.stock_command == "waste":
@@ -146,7 +144,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
                 occurred_on=on,
             )
         text = f"{movement.kind} {movement.delta_milli} milli-units on lot {movement.lot_code}"
-        return emit_record(movement, as_json=args.json, text=text)
+        return emit_one(movement, args, text)
     if args.stock_command == "movements":
         rows = list_movements(
             store, item_slug=args.item, batch_id=args.batch_id, kind=args.kind, limit=args.limit
@@ -165,7 +163,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
                 f"usable {value.usable_value_cents} cents, expired"
                 f" {value.expired_value_cents} cents, total {value.total_value_cents} cents"
             )
-            emit_record(value, as_json=args.json, text=text)
+            emit_one(value, args, text)
             return 0 if value.items else 1
         if args.stock_command == "expiry":
             code = emit_list(
@@ -204,10 +202,10 @@ def run(store: Store, args: argparse.Namespace) -> int:
             unit_cost_cents=args.unit_cost_cents,
             supplier=args.supplier,
         )
-        return emit_record(
+        return emit_one(
             batch,
-            as_json=args.json,
-            text=f"received lot {batch.lot_code} of {batch.item_slug}: {batch.balance_milli}",
+            args,
+            f"received lot {batch.lot_code} of {batch.item_slug}: {batch.balance_milli}",
         )
     return emit_list(
         list_batches(store, item_slug=args.item),
