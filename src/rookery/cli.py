@@ -152,6 +152,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--db", default=None, help="path to the centre database (env ROOKERY_DB)")
     parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
     parser.add_argument(
+        "--readonly",
+        action="store_true",
+        help="open the database read-only; writes are refused",
+    )
+    parser.add_argument(
         "--log-level",
         choices=LOG_LEVELS,
         default=None,
@@ -197,7 +202,7 @@ def _dispatch(args: argparse.Namespace) -> int:
             return cli_operations.run_backup(config.db, args)
         if args.command == "restore":
             return cli_operations.run_restore(config.db, args)
-        store = Store(Path(config.db))
+        store = Store(Path(config.db), readonly=args.readonly)
         if args.command == "init":
             emit(
                 {"database": config.db, "schema_version": store.schema_version},
