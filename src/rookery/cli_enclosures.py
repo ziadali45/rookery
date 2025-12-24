@@ -6,11 +6,15 @@ import argparse
 
 from rookery.cli_common import (
     SubParsers,
+    add_choice_filter,
     add_command,
     add_group,
+    add_required,
     add_slug_command,
     add_status_filter,
     add_to_status,
+    emit_list,
+    emit_one,
 )
 from rookery.enclosures import (
     ENCLOSURE_STATUSES,
@@ -20,31 +24,25 @@ from rookery.enclosures import (
     list_enclosures,
 )
 from rookery.occupancy import list_occupancy, occupancy_for
-from rookery.render import emit_record, emit_records
 from rookery.species import HABITATS
 from rookery.store import Store
 
 
 def register(commands: SubParsers) -> None:
     enclosure_commands = add_group(commands, "enclosure", "manage enclosures")
-
     add = add_command(enclosure_commands, "add", "add an enclosure", actor=True)
-    add.add_argument("--name", required=True)
+    add_required(add, "--name")
     add.add_argument("--habitat", required=True, choices=HABITATS)
     add.add_argument("--capacity-units", required=True, type=int)
     add.add_argument("--location", default="")
-
     listing = add_command(enclosure_commands, "list", "list enclosures")
-    listing.add_argument("--habitat", choices=HABITATS, default=None)
+    add_choice_filter(listing, "--habitat", HABITATS)
     add_status_filter(listing, ENCLOSURE_STATUSES)
-
     add_slug_command(enclosure_commands, "show", "show one enclosure")
-
     status = add_slug_command(
         enclosure_commands, "status", "move an enclosure to a new status", actor=True
     )
     add_to_status(status, ENCLOSURE_STATUSES)
-
     occupancy = add_command(
         enclosure_commands, "occupancy", "report enclosure occupancy units and patients"
     )
@@ -61,14 +59,13 @@ def run(store: Store, args: argparse.Namespace) -> int:
             capacity_units=args.capacity_units,
             location=args.location,
         )
-        text = f"added enclosure {enclosure.slug} ({enclosure.name})"
-        return emit_record(enclosure, as_json=args.json, text=text)
+        return emit_one(enclosure, args, f"added enclosure {enclosure.slug} ({enclosure.name})")
     if args.enclosure_command == "list":
-        return emit_records(
+        return emit_list(
             list_enclosures(store, habitat=args.habitat, status=args.status),
-            as_json=args.json,
-            columns=["slug", "name", "habitat", "capacity_units", "status"],
-            empty_text="no enclosures yet",
+            args,
+            ["slug", "name", "habitat", "capacity_units", "status"],
+            "no enclosures yet",
         )
     if args.enclosure_command == "show":
         enclosure = get_enclosure(store, args.slug)
@@ -77,7 +74,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             f"  habitat: {enclosure.habitat}  capacity: {enclosure.capacity_units} units\n"
             f"  status: {enclosure.status}"
         )
-        return emit_record(enclosure, as_json=args.json, text=text)
+        return emit_one(enclosure, args, text)
     if args.enclosure_command == "occupancy":
         if args.slug is not None:
             entry = occupancy_for(store, args.slug)
@@ -85,11 +82,11 @@ def run(store: Store, args: argparse.Namespace) -> int:
                 f"{entry.enclosure_slug}: {entry.occupied_units}/"
                 f"{entry.capacity_units} units, {entry.patient_count} patient(s)"
             )
-            return emit_record(entry, as_json=args.json, text=text)
-        return emit_records(
+            return emit_one(entry, args, text)
+        return emit_list(
             list_occupancy(store),
-            as_json=args.json,
-            columns=[
+            args,
+            [
                 "enclosure_slug",
                 "status",
                 "occupied_units",
@@ -97,8 +94,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
                 "free_units",
                 "patient_count",
             ],
-            empty_text="no enclosures yet",
+            "no enclosures yet",
         )
     enclosure = change_enclosure_status(store, actor=args.actor, slug=args.slug, new_status=args.to)
-    text = f"enclosure {enclosure.slug} is now {enclosure.status}"
-    return emit_record(enclosure, as_json=args.json, text=text)
+    return emit_one(enclosure, args, f"enclosure {enclosure.slug} is now {enclosure.status}")
