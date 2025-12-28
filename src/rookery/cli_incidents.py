@@ -5,12 +5,17 @@ from __future__ import annotations
 import argparse
 
 from rookery.cli_common import (
+    SubParsers,
     add_choice_filter,
     add_command,
     add_group,
+    add_optional,
     add_period,
+    add_required,
     add_status_filter,
     add_to_status,
+    emit_list,
+    emit_one,
     parse_period,
 )
 from rookery.incident_actions import (
@@ -28,25 +33,21 @@ from rookery.incidents import (
     list_incidents,
     report_incident,
 )
-from rookery.render import emit_record, emit_records
 from rookery.store import Store
 from rookery.validation import parse_date, parse_timestamp
 
 _COLUMNS = ["code", "kind", "severity", "occurred_at", "status", "patient_code", "person_slug"]
 
 
-def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+def register(commands: SubParsers) -> None:
     incident = add_group(commands, "incident", "incidents and follow-up")
     report = add_command(incident, "report", "report an incident", actor=True)
     report.add_argument("code")
     report.add_argument("--kind", required=True, choices=INCIDENT_KINDS)
     report.add_argument("--severity", required=True, choices=INCIDENT_SEVERITIES)
     report.add_argument("--occurred-at", required=True, help="ISO timestamp with offset")
-    report.add_argument("--reported-by", required=True)
-    report.add_argument("--description", required=True)
-    report.add_argument("--person", default=None)
-    report.add_argument("--patient", default=None)
-    report.add_argument("--enclosure", default=None)
+    add_required(report, "--reported-by", "--description")
+    add_optional(report, "--person", "--patient", "--enclosure")
     listing = add_command(incident, "list", "list incidents")
     add_status_filter(listing, INCIDENT_STATUSES)
     add_choice_filter(listing, "--kind", INCIDENT_KINDS)
@@ -55,8 +56,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     show.add_argument("code")
     action = add_command(incident, "action", "add a follow-up action", actor=True)
     action.add_argument("code")
-    action.add_argument("--title", required=True)
-    action.add_argument("--owner", required=True)
+    add_required(action, "--title", "--owner")
     action.add_argument("--due", required=True, help="YYYY-MM-DD")
     actions = add_command(incident, "actions", "list follow-up actions")
     actions.add_argument("code")
@@ -65,7 +65,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     add_to_status(finish, ("done", "cancelled"))
     close = add_command(incident, "close", "close an incident", actor=True)
     close.add_argument("code")
-    close.add_argument("--note", required=True)
+    add_required(close, "--note")
     rates = add_command(incident, "rates", "incident rates by kind and severity")
     add_period(rates)
 
@@ -86,14 +86,10 @@ def run(store: Store, args: argparse.Namespace) -> int:
             patient_code=args.patient,
             enclosure_slug=args.enclosure,
         )
-        return emit_record(record, as_json=args.json, text=f"incident {record.code} reported")
+        return emit_one(record, args, f"incident {record.code} reported")
     if verb == "list":
-        return emit_records(
-            list_incidents(store, status=args.status, kind=args.kind, severity=args.severity),
-            as_json=args.json,
-            columns=_COLUMNS,
-            empty_text="no incidents",
-        )
+        rows = list_incidents(store, status=args.status, kind=args.kind, severity=args.severity)
+        return emit_list(rows, args, _COLUMNS, "no incidents")
     if verb == "action":
         action = add_incident_action(
             store,
@@ -103,29 +99,25 @@ def run(store: Store, args: argparse.Namespace) -> int:
             owner_slug=args.owner,
             due_on=parse_date(args.due, field="due"),
         )
-        return emit_record(action, as_json=args.json, text=f"action {action.id} added")
+        return emit_one(action, args, f"action {action.id} added")
     if verb == "actions":
-        return emit_records(
-            list_incident_actions(store, args.code),
-            as_json=args.json,
-            columns=["id", "title", "owner_slug", "due_on", "status"],
-            empty_text="no follow-up actions",
+        columns = ["id", "title", "owner_slug", "due_on", "status"]
+        return emit_list(
+            list_incident_actions(store, args.code), args, columns, "no follow-up actions"
         )
     if verb == "finish-action":
         action = finish_incident_action(
             store, actor=args.actor, action_id=args.action_id, new_status=args.to
         )
-        return emit_record(action, as_json=args.json, text=f"action {action.id} {action.status}")
+        return emit_one(action, args, f"action {action.id} {action.status}")
     if verb == "close":
         record = close_incident(store, actor=args.actor, code=args.code, closure_note=args.note)
-        return emit_record(record, as_json=args.json, text=f"incident {record.code} closed")
+        return emit_one(record, args, f"incident {record.code} closed")
     if verb == "rates":
         start, end = parse_period(args)
-        return emit_records(
-            incident_rates(store, start=start, end=end),
-            as_json=args.json,
-            columns=["kind", "severity", "incidents", "share_basis_points"],
-            empty_text="no incidents in period",
+        columns = ["kind", "severity", "incidents", "share_basis_points"]
+        return emit_list(
+            incident_rates(store, start=start, end=end), args, columns, "no incidents in period"
         )
     record = get_incident(store, args.code)
-    return emit_record(record, as_json=args.json, text=f"incident {record.code}: {record.status}")
+    return emit_one(record, args, f"incident {record.code}: {record.status}")
