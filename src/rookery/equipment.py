@@ -13,7 +13,6 @@ from rookery.errors import InvalidInputError, StateTransitionError
 from rookery.records import DictRecord
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store
-from rookery.transitions import transition_slug_status
 from rookery.validation import due_state as derive_due_state
 from rookery.validation import (
     require_actor,
@@ -131,16 +130,12 @@ def relocate_equipment(
 def change_equipment_status(
     store: Store, *, actor: str, slug: str, new_status: str, now: datetime | None = None
 ) -> Equipment:
-    transition_slug_status(
+    return EQUIPMENT.transition(
         store,
-        table="equipment",
-        label="equipment",
-        entity="equipment",
+        actor=actor,
         slug=slug,
         new_status=new_status,
         statuses=EQUIPMENT_STATUSES,
         allowed=_TRANSITIONS,
-        actor=require_actor(actor),
         now=now,
     )
-    return get_equipment(store, slug)
