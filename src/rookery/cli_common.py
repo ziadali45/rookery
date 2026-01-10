@@ -77,6 +77,10 @@ def add_within_days(parser: argparse.ArgumentParser, default: int = 30) -> None:
     parser.add_argument("--within-days", type=int, default=default)
 
 
+def add_csv(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--csv", action="store_true", help="emit CSV rows")
+
+
 def add_period(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--from", dest="start", default=None, help="YYYY-MM-DD")
     parser.add_argument("--to", dest="end", default=None, help="YYYY-MM-DD")
