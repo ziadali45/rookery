@@ -9,12 +9,18 @@ from __future__ import annotations
 import argparse
 
 from rookery.cli_common import (
-    add_actor,
+    SubParsers,
     add_amount,
+    add_choice_filter,
+    add_command,
+    add_group,
     add_notes,
     add_on_date,
+    add_optional,
     add_period,
+    add_required,
     emit_list,
+    emit_one,
     parse_period,
 )
 from rookery.costs import COST_CATEGORIES, list_costs, record_cost
@@ -34,25 +40,20 @@ from rookery.finance_reports import (
     net_position,
 )
 from rookery.money import format_cents, parse_cents
-from rookery.render import emit_record
 from rookery.store import Store
 from rookery.validation import parse_date
 
 
-def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    donor = commands.add_parser("donor", help="manage donors")
-    donor_commands = donor.add_subparsers(dest="donor_command", required=True)
-    donor_add = donor_commands.add_parser("add", help="add a donor")
-    add_actor(donor_add)
-    donor_add.add_argument("--name", required=True)
+def register(commands: SubParsers) -> None:
+    donor_commands = add_group(commands, "donor", "manage donors")
+    donor_add = add_command(donor_commands, "add", "add a donor", actor=True)
+    add_required(donor_add, "--name")
     donor_add.add_argument("--email", default="")
     add_notes(donor_add)
-    donor_commands.add_parser("list", help="list donors")
+    add_command(donor_commands, "list", "list donors")
 
-    donate = commands.add_parser("donate", help="record and report donations")
-    donate_commands = donate.add_subparsers(dest="donate_command", required=True)
-    donate_add = donate_commands.add_parser("add", help="record a donation")
-    add_actor(donate_add)
+    donate_commands = add_group(commands, "donate", "record and report donations")
+    donate_add = add_command(donate_commands, "add", "record a donation", actor=True)
     donate_add.add_argument("--receipt", required=True, help="unique receipt code")
     add_amount(donate_add, help_text="decimal amount, e.g. 25.00")
     donate_add.add_argument("--method", required=True, choices=DONATION_METHODS)
@@ -60,34 +61,30 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     donate_add.add_argument("--donor", default=None, help="donor slug; omit for anonymous")
     donate_add.add_argument("--fund", default=None, help="restricted fund slug")
     add_notes(donate_add)
-    donate_list = donate_commands.add_parser("list", help="list donations")
-    donate_list.add_argument("--donor", default=None)
-    donate_list.add_argument("--fund", default=None)
-    donate_void = donate_commands.add_parser("void", help="void or refund a donation")
+    donate_list = add_command(donate_commands, "list", "list donations")
+    add_optional(donate_list, "--donor", "--fund")
+    donate_void = add_command(donate_commands, "void", "void or refund a donation", actor=True)
     donate_void.add_argument("receipt")
-    add_actor(donate_void)
     donate_void.add_argument("--kind", required=True, choices=REVERSAL_KINDS)
     add_amount(donate_void, help_text="decimal amount to reverse")
-    donate_void.add_argument("--reason", required=True)
+    add_required(donate_void, "--reason")
     add_on_date(donate_void, help_text="reversal date YYYY-MM-DD")
-    donate_report = donate_commands.add_parser("report", help="donation totals by month or fund")
+    donate_report = add_command(donate_commands, "report", "donation totals by month or fund")
     donate_report.add_argument("--by", choices=("month", "fund"), default="month")
     add_period(donate_report)
 
-    cost = commands.add_parser("cost", help="record and report care costs")
-    cost_commands = cost.add_subparsers(dest="cost_command", required=True)
-    cost_add = cost_commands.add_parser("add", help="record a cost")
-    add_actor(cost_add)
+    cost_commands = add_group(commands, "cost", "record and report care costs")
+    cost_add = add_command(cost_commands, "add", "record a cost", actor=True)
     cost_add.add_argument("--category", required=True, choices=COST_CATEGORIES)
     add_amount(cost_add, help_text="decimal amount, e.g. 12.50")
     add_on_date(cost_add, help_text="incurred date YYYY-MM-DD")
-    cost_add.add_argument("--patient", default=None)
+    add_optional(cost_add, "--patient")
     cost_add.add_argument("--supplier", default="")
     cost_add.add_argument("--description", default="")
-    cost_list = cost_commands.add_parser("list", help="list costs")
-    cost_list.add_argument("--category", choices=COST_CATEGORIES, default=None)
-    cost_list.add_argument("--patient", default=None)
-    cost_report = cost_commands.add_parser("report", help="cost totals or net position")
+    cost_list = add_command(cost_commands, "list", "list costs")
+    add_choice_filter(cost_list, "--category", COST_CATEGORIES)
+    add_optional(cost_list, "--patient")
+    cost_report = add_command(cost_commands, "report", "cost totals or net position")
     cost_report.add_argument("--by", choices=("category", "patient", "net"), default="category")
     add_period(cost_report)
 
@@ -106,7 +103,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
                 description=args.description,
             )
             text = f"cost {cost.id}: {cost.category} {format_cents(cost.amount_cents)}"
-            return emit_record(cost, as_json=args.json, text=text)
+            return emit_one(cost, args, text)
         if args.cost_command == "report":
             start, end = parse_period(args)
             if args.by == "net":
@@ -116,21 +113,17 @@ def run(store: Store, args: argparse.Namespace) -> int:
                     f" costs {format_cents(position.costs_cents)},"
                     f" net {format_cents(position.net_cents)}"
                 )
-                return emit_record(position, as_json=args.json, text=text)
+                return emit_one(position, args, text)
             cost_rows = (
                 costs_by_category(store, start=start, end=end)
                 if args.by == "category"
                 else costs_by_patient(store, start=start, end=end)
             )
-            return emit_list(
-                cost_rows, args, ["group_key", "cost_count", "total_cents"], "no costs in period"
-            )
-        return emit_list(
-            list_costs(store, category=args.category, patient_code=args.patient),
-            args,
-            ["id", "category", "amount_cents", "patient_code", "incurred_on"],
-            "no costs yet",
-        )
+            columns = ["group_key", "cost_count", "total_cents"]
+            return emit_list(cost_rows, args, columns, "no costs in period")
+        rows = list_costs(store, category=args.category, patient_code=args.patient)
+        columns = ["id", "category", "amount_cents", "patient_code", "incurred_on"]
+        return emit_list(rows, args, columns, "no costs yet")
     if args.command == "donate":
         if args.donate_command == "add":
             donation = record_donation(
@@ -148,7 +141,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
                 f"donation {donation.receipt_code}: {format_cents(donation.amount_cents)}"
                 f" from {donation.donor_slug or 'anonymous'}"
             )
-            return emit_record(donation, as_json=args.json, text=text)
+            return emit_one(donation, args, text)
         if args.donate_command == "void":
             donation = reverse_donation(
                 store,
@@ -163,29 +156,22 @@ def run(store: Store, args: argparse.Namespace) -> int:
                 f"donation {donation.receipt_code} {donation.status}:"
                 f" net {format_cents(donation.net_cents)}"
             )
-            return emit_record(donation, as_json=args.json, text=text)
+            return emit_one(donation, args, text)
         if args.donate_command == "report":
             start, end = parse_period(args)
-            rows = (
+            totals = (
                 donations_by_month(store, start=start, end=end)
                 if args.by == "month"
                 else donations_by_fund(store, start=start, end=end)
             )
-            return emit_list(
-                rows,
-                args,
-                ["group_key", "donation_count", "gross_cents", "net_cents"],
-                "no donations in period",
-            )
-        return emit_list(
-            list_donations(store, donor_slug=args.donor, fund=args.fund),
-            args,
-            ["receipt_code", "donor_slug", "net_cents", "status", "fund", "donated_on"],
-            "no donations yet",
-        )
+            columns = ["group_key", "donation_count", "gross_cents", "net_cents"]
+            return emit_list(totals, args, columns, "no donations in period")
+        donations = list_donations(store, donor_slug=args.donor, fund=args.fund)
+        columns = ["receipt_code", "donor_slug", "net_cents", "status", "fund", "donated_on"]
+        return emit_list(donations, args, columns, "no donations yet")
     if args.donor_command == "add":
         donor = create_donor(
             store, actor=args.actor, name=args.name, email=args.email, notes=args.notes
         )
-        return emit_record(donor, as_json=args.json, text=f"added donor {donor.slug}")
+        return emit_one(donor, args, f"added donor {donor.slug}")
     return emit_list(list_donors(store), args, ["slug", "name", "email"], "no donors yet")
