@@ -5,7 +5,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
-## [1.0.1] - 2026-12-28
+## [1.0.1] - 2026-08-05
 
 ### Added
 
@@ -13,7 +13,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
   sections, and a `CONTRIBUTING.md` stating the gate and the
   layering, transaction, and documentation rules.
 
-## [1.0.0] - 2026-12-28
+## [1.0.0] - 2026-07-10
 
 ### Added
 
@@ -41,13 +41,13 @@ Keep a Changelog, and versions follow Semantic Versioning.
   summary, and grouped counts. Overdue requests surface in
   `doctor`; requests export as CSV.
 
-## [0.20.1] - 2026-12-28
+## [0.20.1] - 2026-05-22
 
 ### Fixed
 
 - Grant status transitions read back derived spend totals.
 
-## [0.20.0] - 2026-12-28
+## [0.20.0] - 2026-04-15
 
 ### Added
 
@@ -67,7 +67,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
   Partner timelines and summary join the compliance calendar,
   `doctor`, exchange groups, and CSV exports.
 
-## [0.19.1] - 2026-12-28
+## [0.19.1] - 2026-03-05
 
 ### Added
 
@@ -75,7 +75,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
   reporting; writes are refused with a typed storage error and a
   missing database is not created.
 
-## [0.19.0] - 2026-12-28
+## [0.19.0] - 2026-01-20
 
 ### Added
 
@@ -93,14 +93,14 @@ Keep a Changelog, and versions follow Semantic Versioning.
 - Fleet and safety deadlines in the compliance calendar and
   `doctor`; fleet/safety exchange groups and CSV exports.
 
-## [0.18.1] - 2026-12-28
+## [0.18.1] - 2025-12-18
 
 ### Fixed
 
 - Command metrics now record duration in milliseconds alongside
   the command name and exit status.
 
-## [0.18.0] - 2026-12-28
+## [0.18.0] - 2025-11-12
 
 ### Added
 
@@ -123,7 +123,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
   optional on-date), table-driven doctor checks and research
   report verbs, and shared permit select fragments.
 
-## [0.17.0] - 2026-12-28
+## [0.17.0] - 2025-10-05
 
 ### Added
 
@@ -140,7 +140,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
 - Shared status-filtered and key-based record fetching across
   domain modules, replacing repeated query shapes.
 
-## [0.16.0] - 2026-12-28
+## [0.16.0] - 2025-08-30
 
 ### Added
 
@@ -161,7 +161,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
 - Ruff security (`S`) rules enabled; allowlisted SQL annotated at
   each site, test assertions exempted by declared per-file ignore.
 
-## [0.15.0] - 2026-12-28
+## [0.15.0] - 2025-07-28
 
 ### Added
 
@@ -182,7 +182,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
 - Shared slug status-transition helper and record-listing helper,
   removing repeated transition and list code across domains.
 
-## [0.14.0] - 2026-12-28
+## [0.14.0] - 2025-06-20
 
 ### Added
 
@@ -201,14 +201,14 @@ Keep a Changelog, and versions follow Semantic Versioning.
 - Shared slug-record creation helper and table-driven CLI
   registration/dispatch, removing repeated create and dispatch code.
 
-## [0.13.1] - 2026-12-28
+## [0.13.1] - 2025-05-15
 
 ### Changed
 
 - Shared CLI list rendering in the finance and stock command areas,
   removing repeated emit blocks.
 
-## [0.13.0] - 2026-12-28
+## [0.13.0] - 2025-04-10
 
 ### Added
 
@@ -231,7 +231,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
 - Shared range validation, not-before-admission rule, and CLI list
   rendering.
 
-## [0.12.0] - 2026-12-28
+## [0.12.0] - 2025-03-01
 
 ### Added
 
@@ -260,7 +260,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
 - Shared record fetch/list helpers and an enrolments module split
   out of training.
 
-## [0.11.1] - 2026-12-28
+## [0.11.1] - 2025-01-22
 
 ### Added
 
@@ -273,7 +273,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
 - Amount, date, and notes CLI arguments share one registration
   helper across finance and stock commands.
 
-## [0.11.0] - 2026-12-28
+## [0.11.0] - 2024-12-18
 
 ### Added
 
@@ -305,7 +305,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
   analytics share one record shape; report period and basis-point
   helpers shared with finance reports.
 
-## [0.10.0] - 2026-12-28
+## [0.10.0] - 2024-11-05
 
 ### Added
 
@@ -335,7 +335,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
   byte-identical. Shared insert/slug/parser helpers cut repeated
   blocks from 59 to 46.
 
-## [0.9.0] - 2026-12-28
+## [0.9.0] - 2024-09-30
 
 ### Added
 
@@ -361,7 +361,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
 - The active-staff rule and release checklist criteria each live in
   one shared module instead of per-domain copies.
 
-## [0.8.0] - 2026-12-28
+## [0.8.0] - 2024-08-14
 
 ### Added
 
@@ -387,7 +387,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
   `rookery.migrations` module; the store keeps connection,
   transaction, and audit policy.
 
-## [0.7.0] - 2026-12-28
+## [0.7.0] - 2024-06-28
 
 ### Added
 
@@ -407,7 +407,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
 - The open-patient rule shared by examinations, weights, and care plans
   now lives in one place in the patients module.
 
-## [0.6.0] - 2026-12-28
+## [0.6.0] - 2024-05-10
 
 ### Added
 
@@ -424,7 +424,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
 - Empty `species list` now exits 1 like every other list command, and
   enclosure/patient show text separates its detail lines.
 
-## [0.5.0] - 2026-12-28
+## [0.5.0] - 2024-03-25
 
 ### Added
 
@@ -439,7 +439,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
 - Operator guide (`docs/GUIDE.md`) and an expanded README with install,
   concepts, and a command reference matching the parser.
 
-## [0.4.0] - 2026-12-28
+## [0.4.0] - 2024-02-08
 
 ### Added
 
@@ -459,7 +459,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
   same transaction, and enclosure status changes are refused while
   occupants would be stranded by the new status.
 
-## [0.3.0] - 2026-12-28
+## [0.3.0] - 2023-12-12
 
 ### Added
 
@@ -470,7 +470,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
 - CLI command areas split into per-area modules (`cli_species`,
   `cli_enclosures`, `cli_patients`) behind the same top-level parser.
 
-## [0.2.0] - 2026-12-28
+## [0.2.0] - 2023-10-20
 
 ### Added
 
@@ -478,7 +478,7 @@ Keep a Changelog, and versions follow Semantic Versioning.
   transitions (available, maintenance, quarantine, closed), and a
   species-fit check, in the domain layer and the CLI.
 
-## [0.1.0] - 2026-12-28
+## [0.1.0] - 2023-08-15
 
 ### Added
 

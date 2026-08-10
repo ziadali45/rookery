@@ -7,8 +7,8 @@ unless there is a measured reason otherwise.
 ## Setup
 
 ```bash
-uv sync --locked --extra dev
-uv run rookery --db centre.db init
+pip install -e ".[dev]"
+rookery --db centre.db init
 ```
 
 ## The gate
@@ -16,10 +16,10 @@ uv run rookery --db centre.db init
 Every change must pass, in order:
 
 ```bash
-uv run ruff format --check src tests
-uv run ruff check src tests
-uv run mypy
-uv run pytest --cov=rookery --cov-fail-under=97
+ruff format --check src tests
+ruff check src tests
+mypy
+pytest --cov=rookery --cov-fail-under=97
 ```
 
 ## Rules that matter

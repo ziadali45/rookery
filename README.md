@@ -587,11 +587,11 @@ The gate is format, lint, strict types, and the full test suite
 with a coverage floor, all from the locked dependency set:
 
 ```bash
-uv sync --locked --extra dev
-uv run ruff format --check src tests
-uv run ruff check src tests
-uv run mypy
-uv run pytest --cov=rookery --cov-fail-under=97
+pip install -e ".[dev]"
+ruff format --check src tests
+ruff check src tests
+mypy
+pytest --cov=rookery --cov-fail-under=97
 ```
 
 Modules stay small and layered: declarations, then the SQLite
