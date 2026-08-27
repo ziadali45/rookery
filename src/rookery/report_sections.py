@@ -6,11 +6,18 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
 
-from rookery.errors import ConflictError, StateTransitionError
+from rookery.errors import ConflictError, NotFoundError, StateTransitionError
 from rookery.records import DictRecord, fetch_by_id, list_records
 from rookery.report_packs import PACKS, get_pack
 from rookery.store import Store, create_child_row
-from rookery.validation import require_actor, require_name, require_positive_int, stamp_now
+from rookery.validation import (
+    require_actor,
+    require_choice,
+    require_name,
+    require_non_negative_int,
+    require_positive_int,
+    stamp_now,
+)
 
 SECTION_STATUSES = ("pending", "drafted", "reviewed", "final")
 
@@ -109,3 +116,40 @@ def list_sections(store: Store, *, pack_slug: str | None = None) -> list[ReportS
         " ORDER BY report_packs.due_on, report_sections.position",
         (pack_slug, pack_slug),
     )
+
+
+_SECTION_FLOW = {"pending": "drafted", "drafted": "reviewed", "reviewed": "final"}
+
+
+def advance_section(
+    store: Store,
+    *,
+    actor: str,
+    section_id: int,
+    new_status: str,
+    word_count: int,
+    now: datetime | None = None,
+) -> ReportSection:
+    actor = require_actor(actor)
+    require_choice(new_status, SECTION_STATUSES, field="status")
+    require_non_negative_int(word_count, field="word_count")
+    with store.transaction() as conn:
+        row = conn.execute(
+            "SELECT status FROM report_sections WHERE id = ?", (section_id,)
+        ).fetchone()
+        if row is None:
+            raise NotFoundError(f"report section not found: {section_id}")
+        if _SECTION_FLOW.get(str(row["status"])) != new_status:
+            raise StateTransitionError(
+                f"section {section_id} cannot move {row['status']} -> {new_status}"
+            )
+        if new_status != "pending" and word_count == 0:
+            raise StateTransitionError("a drafted section must record its word count")
+        conn.execute(
+            "UPDATE report_sections SET status = ?, word_count = ?, updated_at = ? WHERE id = ?",
+            (new_status, word_count, stamp_now(now), section_id),
+        )
+        store.audit(
+            actor, "report:section-advance", "report_section", str(section_id), new_status, now
+        )
+    return _get_section(store, section_id)
