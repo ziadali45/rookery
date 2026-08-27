@@ -12,7 +12,7 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
 
-from rookery.errors import ConflictError, NotFoundError
+from rookery.errors import ConflictError, NotFoundError, StateTransitionError
 from rookery.records import DictRecord, list_records, row_record
 from rookery.store import Store, create_slug_row, fetch_by_slug, insert_row
 from rookery.validation import (
@@ -151,3 +151,60 @@ def list_bookings(store: Store, event_slug: str) -> list[EventBooking]:
         f"{_SELECT} WHERE events.slug = ? ORDER BY event_bookings.id",
         (event_slug,),
     )
+
+
+def _booking_row(conn: sqlite3.Connection, booking_id: int) -> sqlite3.Row:
+    row = conn.execute("SELECT * FROM event_bookings WHERE id = ?", (booking_id,)).fetchone()
+    if row is None:
+        raise NotFoundError(f"no such event booking: {booking_id}")
+    result: sqlite3.Row = row
+    return result
+
+
+def cancel_booking(
+    store: Store, *, actor: str, booking_id: int, now: datetime | None = None
+) -> EventBooking:
+    """Cancel, then promote waitlisted parties in order while they fit."""
+    actor = require_actor(actor)
+    with store.transaction() as conn:
+        row = _booking_row(conn, booking_id)
+        if row["status"] == "cancelled":
+            raise StateTransitionError(f"booking {booking_id} is already cancelled")
+        conn.execute(
+            "UPDATE event_bookings SET status = 'cancelled', checked_in = 0 WHERE id = ?",
+            (booking_id,),
+        )
+        event_id = int(row["event_id"])
+        event = conn.execute("SELECT * FROM events WHERE id = ?", (event_id,)).fetchone()
+        waiting = conn.execute(
+            "SELECT * FROM event_bookings WHERE event_id = ? AND status = 'waitlisted' ORDER BY id",
+            (event_id,),
+        ).fetchall()
+        for candidate in waiting:
+            if _confirmed_seats(conn, event_id) + int(candidate["seats"]) <= int(event["capacity"]):
+                conn.execute(
+                    "UPDATE event_bookings SET status = 'confirmed' WHERE id = ?",
+                    (int(candidate["id"]),),
+                )
+        store.audit(
+            actor, "cancel-booking", "event", str(event["slug"]), f"booking={booking_id}", now
+        )
+    return get_booking(store, booking_id)
+
+
+def check_in_booking(
+    store: Store, *, actor: str, booking_id: int, now: datetime | None = None
+) -> EventBooking:
+    actor = require_actor(actor)
+    with store.transaction() as conn:
+        row = _booking_row(conn, booking_id)
+        if row["status"] != "confirmed":
+            raise StateTransitionError(f"booking {booking_id} is not confirmed")
+        if int(row["checked_in"]):
+            raise StateTransitionError(f"booking {booking_id} already checked in")
+        conn.execute("UPDATE event_bookings SET checked_in = 1 WHERE id = ?", (booking_id,))
+        event = conn.execute(
+            "SELECT slug FROM events WHERE id = ?", (int(row["event_id"]),)
+        ).fetchone()
+        store.audit(actor, "check-in", "event", str(event["slug"]), f"booking={booking_id}", now)
+    return get_booking(store, booking_id)
