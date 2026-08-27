@@ -12,6 +12,7 @@ from rookery.incident_actions import (
     add_incident_action,
     close_incident,
     finish_incident_action,
+    incident_rates,
     list_incident_actions,
 )
 from rookery.incidents import Incident, list_incidents, report_incident
@@ -96,3 +97,17 @@ def test_actions_gate_closure(store: Store) -> None:
         store, actor="ada", code="inc-001", closure_note="gauntlets in use", now=NOW
     )
     assert closed.status == "closed"
+
+
+def test_incident_rates_share_basis_points(store: Store) -> None:
+    seed_kite_and_aviary(store)
+    make_person(store, name="Ken Keeper", email="ken@example.org", role="keeper")
+    make_patient(store)
+    _report(store)
+    _report(store, code="inc-002", severity="low")
+    rates = incident_rates(store)
+    assert [(row.severity, row.share_basis_points) for row in rates] == [
+        ("low", 5000),
+        ("medium", 5000),
+    ]
+    assert incident_rates(store, start=date(2027, 1, 1)) == []
