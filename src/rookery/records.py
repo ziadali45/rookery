@@ -104,6 +104,31 @@ def get_by_id(
 
 
 _ORDER_RE = re.compile(r"^[\w.]+(, [\w.]+)*$")
+_COLUMN_RE = re.compile(r"^[\w.]+$")
+
+
+def list_filtered(
+    conn: sqlite3.Connection,
+    record_type: type[T],
+    select: str,
+    *,
+    filters: dict[str, object],
+    order_by: str,
+    group_by: str | None = None,
+) -> list[T]:
+    """Nullable equality filters; columns/order are allowlisted shapes."""
+    if not _ORDER_RE.match(order_by) or not all(_COLUMN_RE.match(c) for c in filters):
+        raise ValueError("unlisted filter shape")
+    clauses = " AND ".join(f"(? IS NULL OR {column} = ?)" for column in filters)
+    params: list[object] = []
+    for value in filters.values():
+        params.extend((value, value))
+    group = f" GROUP BY {group_by}" if group_by else ""
+    if group_by and not _COLUMN_RE.match(group_by):
+        raise ValueError("unlisted group shape")
+    return list_records(
+        conn, record_type, f"{select} WHERE {clauses}{group} ORDER BY {order_by}", params
+    )
 
 
 def list_by_status(
