@@ -557,6 +557,50 @@ Run any command with `--help` for its exact flags.
 - `1` — a negative or partial answer (for example, a lookup that found nothing).
 - `2` — unusable input or environment.
 
+## Configuration
+
+Flags win over environment over defaults. `ROOKERY_DB` sets the
+database path, `ROOKERY_LOG_LEVEL` the log level, and
+`ROOKERY_LOG_FORMAT` selects `text` or `json` logs on stderr.
+`.env.example` lists every variable with its default. There are no
+runtime dependencies beyond the Python standard library, and the
+tool makes no network calls: one SQLite file is the whole state.
+
+## Troubleshooting
+
+- `error [not_found]` — the slug or id does not exist; list the
+  group first (`species list`, `patient list`) to see real slugs.
+- `error [conflict]` — a uniqueness or state rule refused the
+  write, for example a duplicate checksum or an illegal status
+  transition. Nothing was written; fix the input and retry.
+- `error [storage]` with `--readonly` — the database was opened
+  read-only and the command tried to write. Drop the flag.
+- A missing database is created by `init`; `--readonly` never
+  creates one. Run `doctor` to check schema version, integrity,
+  overdue work, and stale operational queues in one report.
+- Backups are checksum-verified: `backup` writes a sidecar digest
+  and `restore` refuses a file whose digest does not match.
+
+## Development
+
+The gate is format, lint, strict types, and the full test suite
+with a coverage floor, all from the locked dependency set:
+
+```bash
+uv sync --locked --extra dev
+uv run ruff format --check src tests
+uv run ruff check src tests
+uv run mypy
+uv run pytest --cov=rookery --cov-fail-under=97
+```
+
+Modules stay small and layered: declarations, then the SQLite
+store, then domain modules, then a thin CLI. Every mutation is
+audited with its actor, every multi-row write is one transaction,
+and schema changes are append-only migrations. See
+`docs/ARCHITECTURE.md` for the rules and `CONTRIBUTING.md` for the
+workflow.
+
 ## Documentation
 
 - `docs/GUIDE.md` — operator walkthrough with verified examples.
