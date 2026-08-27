@@ -6,7 +6,12 @@ import argparse
 
 from rookery.cli_common import SubParsers, add_command, add_group
 from rookery.lab_ranges import list_reference_ranges, set_reference_range
-from rookery.lab_results import list_lab_results, record_lab_result
+from rookery.lab_results import (
+    list_abnormal_lab_results,
+    list_lab_results,
+    record_lab_result,
+    review_lab_result,
+)
 from rookery.lab_types import create_lab_test_type, list_lab_test_types
 from rookery.render import emit_record, emit_records
 from rookery.store import Store
@@ -35,6 +40,11 @@ def register(commands: SubParsers) -> None:
     record.add_argument("--note", default="")
     listing = add_command(lab, "list", "list a patient's laboratory results")
     listing.add_argument("patient")
+    abnormal = add_command(lab, "abnormal", "list abnormal lab results")
+    abnormal.add_argument("--all", action="store_true", help="include reviewed results")
+    review = add_command(lab, "review", "vet sign-off on a lab result", actor=True)
+    review.add_argument("result_id", type=int)
+    review.add_argument("--reviewer", required=True)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -81,6 +91,22 @@ def run(store: Store, args: argparse.Namespace) -> int:
             as_json=args.json,
             columns=["id", "sampled_at", "test_type_slug", "value_milli", "flag"],
             empty_text="no lab results yet",
+        )
+    if args.lab_command == "abnormal":
+        return emit_records(
+            list_abnormal_lab_results(store, unreviewed_only=not args.all),
+            as_json=args.json,
+            columns=["id", "patient_code", "test_type_slug", "value_milli", "flag"],
+            empty_text="no abnormal lab results awaiting review",
+        )
+    if args.lab_command == "review":
+        result = review_lab_result(
+            store, actor=args.actor, result_id=args.result_id, reviewer_slug=args.reviewer
+        )
+        return emit_record(
+            result,
+            as_json=args.json,
+            text=f"lab result {result.id} reviewed by {result.reviewed_by_slug}",
         )
     if args.lab_command == "range-list":
         return emit_records(
