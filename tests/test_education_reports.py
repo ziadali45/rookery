@@ -7,6 +7,7 @@ from datetime import date, datetime, timezone
 from helpers_education import education_store, make_talk, make_visit
 from rookery.education_feedback import record_feedback
 from rookery.education_reports import (
+    audience_by_topic,
     education_income,
     feedback_summary,
     guide_workload,
@@ -44,6 +45,8 @@ def test_reports(store: Store) -> None:
     income = education_income(store)
     assert income.total_cents == 20000
     assert upcoming_visits(store, as_of=date(2027, 1, 10)) == []
+    topics = audience_by_topic(store)
+    assert [(row.topic, row.audience) for row in topics] == [("species", 40)]
 
 
 def test_upcoming_visits_window(store: Store) -> None:
