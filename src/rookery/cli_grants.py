@@ -10,6 +10,8 @@ from rookery.cli_common import (
     add_group,
     add_required,
     add_slug_command,
+    add_to_status,
+    add_within_days,
     emit_list,
 )
 from rookery.grant_deadlines import (
@@ -52,7 +54,7 @@ def register(commands: SubParsers) -> None:
     listing.add_argument("--funder", default=None)
     add_slug_command(group, "show", "show one grant")
     status = add_slug_command(group, "status", "move a grant along its lifecycle", actor=True)
-    status.add_argument("--to", required=True, choices=GRANT_STATUSES)
+    add_to_status(status, GRANT_STATUSES)
     deadline = add_slug_command(group, "deadline", "add a reporting deadline", actor=True)
     add_required(deadline, "--label", "--due-on")
     deadline.add_argument("--note", default="")
@@ -64,7 +66,7 @@ def register(commands: SubParsers) -> None:
     add_required(overdue, "--as-of")
     due_soon = add_command(group, "due-soon", "reporting deadlines due soon")
     add_required(due_soon, "--as-of")
-    due_soon.add_argument("--within-days", type=int, default=30)
+    add_within_days(due_soon)
     for verb, help_text in (
         ("link-cost", "attribute a cost to this grant"),
         ("unlink-cost", "remove a cost attribution"),
@@ -77,7 +79,7 @@ def register(commands: SubParsers) -> None:
     report.add_argument("--by", choices=("status", "funder"), default="status")
     expiring = add_command(group, "expiring", "awarded grants ending soon unspent")
     add_required(expiring, "--as-of")
-    expiring.add_argument("--within-days", type=int, default=90)
+    add_within_days(expiring, 90)
     add_command(group, "portfolio", "whole-portfolio grant totals")
 
 
