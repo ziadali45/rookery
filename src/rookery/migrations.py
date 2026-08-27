@@ -20,12 +20,14 @@ from rookery.migrations_compliance import (
 from rookery.migrations_disease import DISEASE_MIGRATIONS
 from rookery.migrations_education import EDUCATION_MIGRATIONS
 from rookery.migrations_facility import FACILITY_MIGRATIONS
+from rookery.migrations_fleet import FLEET_MIGRATIONS
 from rookery.migrations_foster import FOSTER_MIGRATIONS
 from rookery.migrations_foundation import FOUNDATION_MIGRATIONS
 from rookery.migrations_funding import FUNDING_MIGRATIONS
 from rookery.migrations_intake import INTAKE_MIGRATIONS
 from rookery.migrations_release_finance import RELEASE_FINANCE_MIGRATIONS
 from rookery.migrations_research import RESEARCH_MIGRATIONS
+from rookery.migrations_safety import SAFETY_MIGRATIONS
 
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     FOUNDATION_MIGRATIONS
@@ -42,4 +44,6 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + COMPLIANCE_MIGRATIONS
     + RESEARCH_MIGRATIONS
     + COMPLIANCE_LATE_MIGRATIONS
+    + FLEET_MIGRATIONS
+    + SAFETY_MIGRATIONS
 )

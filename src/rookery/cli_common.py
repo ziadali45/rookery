@@ -129,6 +129,11 @@ def emit_list(
     return emit_records(records, as_json=args.json, columns=columns, empty_text=empty)
 
 
+def emit_one(record: Record, args: argparse.Namespace, text: str) -> int:
+    """Single-record command ending; the json flag comes from args."""
+    return emit_record(record, as_json=args.json, text=text)
+
+
 def add_slug_command(
     commands: SubParsers, name: str, help_text: str, *, actor: bool = False
 ) -> argparse.ArgumentParser:

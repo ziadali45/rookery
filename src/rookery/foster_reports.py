@@ -7,13 +7,13 @@ rate and inclusive day count; nothing is rounded or stored twice.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 
-from rookery.errors import InvalidInputError
 from rookery.foster_carers import FosterCarer
 from rookery.foster_placements import list_placements
 from rookery.records import DictRecord, row_record
 from rookery.store import Store
+from rookery.validation import expiry_window
 
 
 @dataclass(frozen=True)
@@ -90,15 +90,13 @@ def expiring_home_checks(
     store: Store, *, as_of: date, within_days: int = 30
 ) -> list[ExpiringHomeCheck]:
     """Passed checks expiring in the window, soonest first."""
-    if within_days < 0:
-        raise InvalidInputError(f"within_days must be at least 0; got {within_days}")
-    horizon = (as_of + timedelta(days=within_days)).isoformat()
+    start, horizon = expiry_window(as_of, within_days)
     rows = store.connection.execute(
         "SELECT slug, home_check_status, home_checked_on, home_check_expires_on"
         " FROM foster_carers WHERE home_check_status = 'passed'"
         " AND home_check_expires_on > ? AND home_check_expires_on <= ?"
         " ORDER BY home_check_expires_on, slug",
-        (as_of.isoformat(), horizon),
+        (start, horizon),
     ).fetchall()
     return [
         ExpiringHomeCheck(

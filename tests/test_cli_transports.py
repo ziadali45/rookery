@@ -6,6 +6,23 @@ from test_cli_intake import REPORT
 
 def test_transport_cli_lifecycle(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert add_person_cli(db, name="Kim Keeper", email="kim@example.org", role="keeper") == 0
+    assert (
+        run_cli(
+            db,
+            "people",
+            "qualify",
+            "kim-keeper",
+            "--actor",
+            "ada",
+            "--kind",
+            "driving",
+            "--issued-on",
+            "2025-06-01",
+            "--expires-on",
+            "2028-06-01",
+        )
+        == 0
+    )
     assert run_cli(db, *REPORT) == 0
     capsys.readouterr()
     assert (

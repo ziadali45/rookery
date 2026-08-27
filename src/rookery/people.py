@@ -42,6 +42,7 @@ QUALIFICATION_KINDS = (
     "handling-mammals",
     "first-aid",
     "education-guide",
+    "driving",
 )
 
 _ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
@@ -235,6 +236,24 @@ def is_qualified_on(store: Store, person_slug: str, kind: str, day: date) -> boo
         (person_slug, kind, day.isoformat(), day.isoformat()),
     ).fetchone()
     return int(row["total"]) > 0
+
+
+def require_qualification(
+    conn: sqlite3.Connection, person_id: int, *, slug: str, kind: str, day: date
+) -> None:
+    """Inside a write transaction: ``kind`` held valid on ``day``.
+
+    One home for the licence/guide gates so the refusal never drifts
+    between fuel, transports, and school visits.
+    """
+    require_choice(kind, QUALIFICATION_KINDS, field="kind")
+    row = conn.execute(
+        "SELECT 1 FROM qualifications WHERE person_id = ? AND kind = ?"
+        " AND issued_on <= ? AND expires_on >= ?",
+        (person_id, kind, day.isoformat(), day.isoformat()),
+    ).fetchone()
+    if row is None:
+        raise ConflictError(f"{slug} holds no {kind} qualification on {day}")
 
 
 def require_active_person(

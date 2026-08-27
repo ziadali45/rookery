@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from datetime import date
 
-from helpers import make_enclosure, qualify_person
+from helpers import (
+    make_coshh,
+    make_enclosure,
+    make_equipment,
+    make_risk,
+    make_vehicle,
+    qualify_person,
+)
 from helpers_funding import make_grant
 from helpers_permits import make_permit
 from helpers_research import make_project
@@ -27,6 +34,24 @@ def test_permit_deadline_and_overdue(store: Store) -> None:
     assert compliance_calendar(store, as_of=date(2026, 12, 1), within_days=10) == []
     overdue = compliance_calendar(store, as_of=date(2027, 2, 1), within_days=90)
     assert overdue[0].overdue == 1 and overdue[0].days_remaining == -31
+
+
+def test_fleet_and_safety_sources(store: Store) -> None:
+    make_vehicle(store)
+    make_equipment(store)
+    make_risk(store)
+    make_coshh(store)
+    rows = compliance_calendar(store, as_of=date(2026, 5, 15), within_days=90)
+    kinds = {row.kind for row in rows}
+    assert {
+        "vehicle-service",
+        "vehicle-mot",
+        "equipment-calibration",
+        "risk-review",
+    } <= kinds
+    labels = {(row.kind, row.label) for row in rows}
+    assert ("vehicle-service", "rescue-van") in labels
+    assert ("equipment-calibration", "incubator-one") in labels
 
 
 def test_ethics_and_qualification_sources(store: Store) -> None:
