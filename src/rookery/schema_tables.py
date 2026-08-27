@@ -123,4 +123,5 @@ TABLES = (
     "disposal_records",
     "drop_channels",
     "drop_files",
+    "drop_file_errors",
 )

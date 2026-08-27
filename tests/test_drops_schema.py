@@ -9,3 +9,7 @@ def test_drop_channels_table_exists(store: Store) -> None:
 
 def test_drop_files_table_exists(store: Store) -> None:
     assert BUILD_SCHEMA_VERSION >= 97 and "drop_files" in TABLES
+
+
+def test_drop_file_errors_table_exists(store: Store) -> None:
+    assert BUILD_SCHEMA_VERSION >= 98 and "drop_file_errors" in TABLES
