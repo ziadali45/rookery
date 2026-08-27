@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 
 from helpers import clinical_store, make_stock_item, receive_stock
-from rookery.administrations import administer_prevention
+from rookery.administrations import administer_prevention, list_administrations
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError
 from rookery.prevention_rules import create_prevention_rule
 from rookery.store import Store
@@ -39,6 +39,7 @@ def test_administer_with_linked_rule(store: Store) -> None:
     given = dose(store, rule_id=rule.id)
     assert given.kind == "deworming"  # type: ignore[attr-defined]
     assert given.rule_id == rule.id  # type: ignore[attr-defined]
+    assert [item.id for item in list_administrations(store, "kite-001")] == [given.id]  # type: ignore[attr-defined]
 
 
 def test_dose_draws_stock_in_same_transaction(store: Store) -> None:
