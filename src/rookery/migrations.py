@@ -358,4 +358,22 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON release_criteria (assessment_id, criterion);
         """,
     ),
+    (
+        16,
+        """
+        CREATE TABLE sightings (
+            id INTEGER PRIMARY KEY,
+            patient_id INTEGER NOT NULL REFERENCES patients (id),
+            site_id INTEGER REFERENCES release_sites (id),
+            seen_at TEXT NOT NULL,
+            observer TEXT NOT NULL,
+            condition TEXT NOT NULL
+                CHECK (condition IN ('thriving', 'stable', 'struggling', 'injured', 'dead')),
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX sightings_patient_idx ON sightings (patient_id, seen_at, id);
+        CREATE INDEX sightings_site_idx ON sightings (site_id, seen_at, id);
+        """,
+    ),
 )
