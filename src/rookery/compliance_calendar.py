@@ -71,10 +71,34 @@ _QUALIFICATION_SOURCE: Source = (
 )
 
 
+_GRANT_SOURCE: Source = (
+    "SELECT 'grant-deadline' AS kind,"
+    " grants.slug || ':' || grant_deadlines.label AS label,"
+    " grant_deadlines.due_on AS due_on FROM grant_deadlines"
+    " JOIN grants ON grants.id = grant_deadlines.grant_id"
+    " WHERE grant_deadlines.submitted_on IS NULL"
+    " AND grants.status NOT IN ('closed', 'declined')",
+    (),
+)
+_FOSTER_SOURCE: Source = (
+    "SELECT 'home-check-expiry' AS kind, slug AS label,"
+    " home_check_expires_on AS due_on FROM foster_carers"
+    " WHERE home_check_status = 'passed' AND status = 'active'"
+    " AND home_check_expires_on IS NOT NULL",
+    (),
+)
+
+
 def compliance_calendar(store: Store, *, as_of: date, within_days: int = 90) -> list[Deadline]:
     return _deadlines(
         store,
         as_of=as_of,
         within_days=within_days,
-        sources=[_PERMIT_SOURCE, _ETHICS_SOURCE, _QUALIFICATION_SOURCE],
+        sources=[
+            _PERMIT_SOURCE,
+            _ETHICS_SOURCE,
+            _QUALIFICATION_SOURCE,
+            _GRANT_SOURCE,
+            _FOSTER_SOURCE,
+        ],
     )
