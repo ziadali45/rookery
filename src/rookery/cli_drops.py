@@ -30,6 +30,8 @@ from rookery.drop_channels import (
 )
 from rookery.drop_errors import list_errors, record_error, resolve_error
 from rookery.drop_files import FILE_STATUSES, change_file_status, list_files, receive_file
+from rookery.drop_health import channel_health
+from rookery.drop_summary import drop_summary
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -67,6 +69,8 @@ def register(subparsers: SubParsers) -> None:
     errors = add_command(group, "error-list", "list row errors")
     add_required_ints(errors, "--file")
     errors.add_argument("--unresolved", action="store_true")
+    add_command(group, "health", "acceptance and errors per channel")
+    add_command(group, "summary", "file-drop headline counts")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -131,7 +135,26 @@ def run(store: Store, args: argparse.Namespace) -> int:
     if verb == "error-resolve":
         error = resolve_error(store, actor=args.actor, error_id=args.error_id)
         return emit_one(error, args, f"error {error.id} resolved")
-    errors = list_errors(store, file_id=args.file, unresolved_only=args.unresolved)
-    columns = ["id", "file_id", "row_number", "code", "message", "resolved"]
-    emit_list(errors, args, columns, "no row errors")
-    return 1 if any(not error.resolved for error in errors) else 0
+    if verb == "error-list":
+        errors = list_errors(store, file_id=args.file, unresolved_only=args.unresolved)
+        columns = ["id", "file_id", "row_number", "code", "message", "resolved"]
+        emit_list(errors, args, columns, "no row errors")
+        return 1 if any(not error.resolved for error in errors) else 0
+    if verb == "health":
+        rows = channel_health(store)
+        columns = [
+            "slug",
+            "status",
+            "files",
+            "accepted",
+            "rejected",
+            "errors_unresolved",
+            "acceptance_bp",
+        ]
+        return emit_list(rows, args, columns, "no drop channels")
+    summary = drop_summary(store)
+    text = (
+        f"channels {summary.channels} files {summary.files}"
+        f" awaiting {summary.awaiting} errors {summary.errors_unresolved}"
+    )
+    return emit_one(summary, args, text)
