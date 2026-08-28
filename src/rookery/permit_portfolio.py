@@ -20,16 +20,21 @@ class PermitPortfolioRow(DictRecord):
     revoked: int
 
 
+_VALID_EXPIRED = (
+    " SUM(CASE WHEN status = 'active' AND issued_on <= ? AND expires_on >= ?"
+    "  THEN 1 ELSE 0 END) AS valid,"
+    " SUM(CASE WHEN status = 'active' AND expires_on < ? THEN 1 ELSE 0 END)"
+    "  AS expired"
+)
+
+
 def permit_portfolio(store: Store, *, as_of: date) -> list[PermitPortfolioRow]:
     day = as_of.isoformat()
     return list_records(
         store.connection,
         PermitPortfolioRow,
-        "SELECT permit_type, COUNT(*) AS total,"
-        " SUM(CASE WHEN status = 'active' AND issued_on <= ? AND expires_on >= ?"
-        "  THEN 1 ELSE 0 END) AS valid,"
-        " SUM(CASE WHEN status = 'active' AND expires_on < ? THEN 1 ELSE 0 END)"
-        "  AS expired,"
+        # _VALID_EXPIRED is a module constant; values stay bound.
+        "SELECT permit_type, COUNT(*) AS total," + _VALID_EXPIRED + ","  # noqa: S608
         " SUM(status = 'suspended') AS suspended,"
         " SUM(status = 'revoked') AS revoked"
         " FROM permits GROUP BY permit_type ORDER BY permit_type",
@@ -50,11 +55,9 @@ def permits_by_authority(store: Store, *, as_of: date) -> list[AuthorityRow]:
     return list_records(
         store.connection,
         AuthorityRow,
-        "SELECT authority, COUNT(*) AS permits,"
-        " SUM(CASE WHEN status = 'active' AND issued_on <= ? AND expires_on >= ?"
-        "  THEN 1 ELSE 0 END) AS valid,"
-        " SUM(CASE WHEN status = 'active' AND expires_on < ? THEN 1 ELSE 0 END)"
-        "  AS expired FROM permits GROUP BY authority ORDER BY authority",
+        # _VALID_EXPIRED is a module constant; values stay bound.
+        f"SELECT authority, COUNT(*) AS permits,{_VALID_EXPIRED}"  # noqa: S608
+        " FROM permits GROUP BY authority ORDER BY authority",
         (day, day, day),
     )
 
