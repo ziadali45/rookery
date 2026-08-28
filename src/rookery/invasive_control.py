@@ -13,7 +13,7 @@ from datetime import date, datetime
 
 from rookery.errors import InvalidInputError, StateTransitionError
 from rookery.grounds_zones import ZONES, get_zone
-from rookery.records import DictRecord, fetch_record, list_records
+from rookery.records import DictRecord, fetch_by_id, list_records
 from rookery.store import Store, create_child_row
 from rookery.transitions import transition_id_status
 from rookery.validation import (
@@ -62,13 +62,13 @@ class InvasiveCase(DictRecord):
 
 
 def _get_case(store: Store, case_id: int) -> InvasiveCase:
-    return fetch_record(
+    return fetch_by_id(
         store.connection,
         InvasiveCase,
-        f"{_SELECT} WHERE invasive_control.id = ?",
-        (case_id,),
+        _SELECT,
+        "invasive_control",
+        case_id,
         label="invasive case",
-        key=case_id,
     )
 
 

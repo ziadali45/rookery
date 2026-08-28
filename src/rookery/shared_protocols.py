@@ -13,7 +13,7 @@ from datetime import date, datetime
 
 from rookery.errors import InvalidInputError, StateTransitionError
 from rookery.partner_orgs import PARTNERS, get_partner
-from rookery.records import DictRecord, fetch_record, list_records
+from rookery.records import DictRecord, fetch_by_id, list_records
 from rookery.store import Store, create_child_row
 from rookery.transitions import transition_id_status
 from rookery.validation import require_actor, require_name, stamp_now
@@ -46,13 +46,13 @@ class SharedProtocol(DictRecord):
 
 
 def _get_protocol(store: Store, protocol_id: int) -> SharedProtocol:
-    return fetch_record(
+    return fetch_by_id(
         store.connection,
         SharedProtocol,
-        f"{_SELECT} WHERE shared_protocols.id = ?",
-        (protocol_id,),
+        _SELECT,
+        "shared_protocols",
+        protocol_id,
         label="shared protocol",
-        key=protocol_id,
     )
 
 

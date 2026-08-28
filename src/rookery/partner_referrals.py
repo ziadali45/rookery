@@ -13,7 +13,7 @@ from datetime import date, datetime
 
 from rookery.errors import InvalidInputError, StateTransitionError
 from rookery.partner_orgs import PARTNERS, get_partner
-from rookery.records import DictRecord, fetch_record, list_records
+from rookery.records import DictRecord, fetch_by_id, list_records
 from rookery.store import Store, create_child_row, fetch_by_slug
 from rookery.transitions import transition_id_status
 from rookery.validation import require_actor, require_choice, require_name, stamp_now
@@ -62,13 +62,13 @@ class PartnerReferral(DictRecord):
 
 
 def _get_referral(store: Store, referral_id: int) -> PartnerReferral:
-    return fetch_record(
+    return fetch_by_id(
         store.connection,
         PartnerReferral,
-        f"{_SELECT} WHERE partner_referrals.id = ?",
-        (referral_id,),
+        _SELECT,
+        "partner_referrals",
+        referral_id,
         label="partner referral",
-        key=referral_id,
     )
 
 

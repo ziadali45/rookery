@@ -12,7 +12,7 @@ from datetime import date, datetime
 
 from rookery.errors import InvalidInputError, NotFoundError, StateTransitionError
 from rookery.partner_orgs import PARTNERS, get_partner
-from rookery.records import DictRecord, fetch_record, list_records
+from rookery.records import DictRecord, fetch_by_id, list_records
 from rookery.store import Store, create_child_row
 from rookery.validation import require_actor, require_name, stamp_now
 
@@ -52,13 +52,13 @@ class PartnerMou(DictRecord):
 
 
 def _get_mou(store: Store, mou_id: int) -> PartnerMou:
-    return fetch_record(
+    return fetch_by_id(
         store.connection,
         PartnerMou,
-        f"{_SELECT} WHERE partner_mous.id = ?",
-        (mou_id,),
+        _SELECT,
+        "partner_mous",
+        mou_id,
         label="partner MOU",
-        key=mou_id,
     )
 
 

@@ -82,6 +82,26 @@ def fetch_record(
     return row_record(record_type, row)
 
 
+def fetch_by_id(
+    conn: sqlite3.Connection,
+    record_type: type[T],
+    select: str,
+    table: str,
+    row_id: int,
+    *,
+    label: str,
+) -> T:
+    """One joined record by primary key; ``table`` is a module constant."""
+    return fetch_record(
+        conn,
+        record_type,
+        f"{select} WHERE {table}.id = ?",
+        (row_id,),
+        label=label,
+        key=row_id,
+    )
+
+
 def list_records(
     conn: sqlite3.Connection, record_type: type[T], sql: str, params: Sequence[object] = ()
 ) -> list[T]:
