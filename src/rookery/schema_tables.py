@@ -100,4 +100,5 @@ TABLES = (
     "safety_drills",
     "vehicle_bookings",
     "risk_actions",
+    "vehicle_defects",
 )
