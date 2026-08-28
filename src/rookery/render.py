@@ -6,6 +6,8 @@ value shown here is a value the domain already computed.
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import sys
 from collections.abc import Mapping, Sequence
@@ -76,3 +78,15 @@ def emit_error(code: str, message: str, *, as_json: bool) -> None:
         print(json.dumps({"error": {"code": code, "message": message}}), file=sys.stderr)
     else:
         print(f"error [{code}]: {message}", file=sys.stderr)
+
+
+def emit_records_csv(records: Sequence[Record], *, columns: Sequence[str]) -> int:
+    """Emit records as CSV; header always, empty list exits 1."""
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(columns)
+    for record in records:
+        row = record.to_dict()
+        writer.writerow(["" if row.get(column) is None else row.get(column) for column in columns])
+    print(buffer.getvalue(), end="")
+    return 0 if records else 1
