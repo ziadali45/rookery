@@ -125,4 +125,5 @@ TABLES = (
     "drop_files",
     "drop_file_errors",
     "access_profiles",
+    "access_requests",
 )

@@ -25,4 +25,25 @@ ACCESS_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON access_profiles (status, preferred_format, slug);
         """,
     ),
+    (
+        100,
+        """
+        CREATE TABLE access_requests (
+            id INTEGER PRIMARY KEY,
+            profile_id INTEGER NOT NULL REFERENCES access_profiles (id),
+            document TEXT NOT NULL,
+            requested_on TEXT NOT NULL,
+            due_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open'
+                CHECK (status IN ('open', 'in-progress', 'fulfilled', 'declined')),
+            fulfilled_on TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            CHECK (due_on >= requested_on),
+            CHECK ((status = 'fulfilled') = (fulfilled_on IS NOT NULL))
+        );
+        CREATE INDEX access_requests_profile_idx
+            ON access_requests (profile_id, status, due_on);
+        """,
+    ),
 )
