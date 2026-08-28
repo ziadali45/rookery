@@ -22,6 +22,8 @@ from rookery.cli_common import (
     add_required_ints,
     add_slug_command,
     add_status_filter,
+    add_to_status,
+    add_within_days,
     parse_as_of,
     parse_optional_date,
     parse_optional_timestamp,
@@ -111,6 +113,16 @@ def test_as_of_defaults_to_today() -> None:
     add_as_of(parser)
     assert parse_as_of(parser.parse_args([])) == date.today()
     assert parse_as_of(parser.parse_args(["--as-of", "2026-06-01"])) == date(2026, 6, 1)
+
+
+def test_to_status_and_within_days() -> None:
+    parser = argparse.ArgumentParser()
+    add_to_status(parser, ("active", "done"))
+    add_within_days(parser, 90)
+    args = parser.parse_args(["--to", "active"])
+    assert (args.to, args.within_days) == ("active", 90)
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--to", "bogus"])
 
 
 def test_bulk_flag_helpers() -> None:

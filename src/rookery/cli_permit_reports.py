@@ -4,7 +4,14 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.cli_common import SubParsers, add_as_of, add_command, emit_list, parse_as_of
+from rookery.cli_common import (
+    SubParsers,
+    add_as_of,
+    add_command,
+    add_within_days,
+    emit_list,
+    parse_as_of,
+)
 from rookery.permit_portfolio import overdue_inspections, permit_portfolio
 from rookery.permit_reports import coverage_gaps, expired_permits, expiring_permits
 from rookery.store import Store
@@ -15,7 +22,7 @@ REPORT_VERBS = ("expiring", "expired", "gaps", "portfolio", "overdue-inspections
 def register_reports(group: SubParsers) -> None:
     expiring = add_command(group, "expiring", "permits expiring soon (renewal reminders)")
     add_as_of(expiring)
-    expiring.add_argument("--within-days", type=int, default=90)
+    add_within_days(expiring, 90)
     for verb, help_text in (
         ("expired", "active permits past expiry"),
         ("gaps", "protected species without a valid covering permit"),
