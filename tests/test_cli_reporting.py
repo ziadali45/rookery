@@ -1,0 +1,47 @@
+"""Reporting CLI: packs."""
+
+from helpers_cli import json_rows, run_cli, run_cli_json
+
+
+def _add_pack(db: str) -> None:
+    assert (
+        run_cli(
+            db,
+            "reporting",
+            "pack-add",
+            "--actor",
+            "ada",
+            "--name",
+            "Annual Report 2026",
+            "--kind",
+            "annual",
+            "--period-start",
+            "2026-01-01",
+            "--period-end",
+            "2026-12-31",
+            "--due-on",
+            "2027-03-31",
+        )
+        == 0
+    )
+
+
+def test_pack_cli_round_trip(db: str, capsys: object) -> None:
+    _add_pack(db)
+    capsys.readouterr()  # type: ignore[attr-defined]
+    assert run_cli_json(db, "reporting", "pack-list") == 0
+    rows = json_rows(capsys)  # type: ignore[arg-type]
+    assert rows[0]["slug"] == "annual-report-2026" and rows[0]["status"] == "draft"
+    assert (
+        run_cli(
+            db,
+            "reporting",
+            "pack-status",
+            "annual-report-2026",
+            "--actor",
+            "ada",
+            "--to",
+            "in-review",
+        )
+        == 0
+    )
