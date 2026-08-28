@@ -13,13 +13,16 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import InvalidInputError
-from rookery.patient_refs import require_open_patient, require_patient_id
+from rookery.patient_refs import (
+    require_not_before_admission,
+    require_open_patient,
+    require_patient_id,
+)
 from rookery.people import require_active_person
 from rookery.records import DictRecord, row_record
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
-    parse_timestamp,
     require_actor,
     require_choice,
     require_name,
@@ -83,11 +86,7 @@ def record_examination(
     stamp = format_timestamp(moment)
     with store.transaction() as conn:
         patient = require_open_patient(conn, patient_code)
-        admitted_at = parse_timestamp(str(patient["admitted_at"]), field="admitted_at")
-        if examined_at < admitted_at:
-            raise InvalidInputError(
-                f"examined_at {examined_stamp} is before admission {patient['admitted_at']}"
-            )
+        require_not_before_admission(patient, examined_at, field="examined_at")
         examiner = require_active_person(
             conn, examiner_slug, roles=EXAMINER_ROLES, label="examiner"
         )
