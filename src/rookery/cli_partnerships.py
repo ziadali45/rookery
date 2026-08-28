@@ -38,6 +38,8 @@ from rookery.partner_referrals import (
     create_referral,
     list_referrals,
 )
+from rookery.partner_summary import partner_summary
+from rookery.partner_timeline import partner_timeline
 from rookery.protocol_reports import protocols_due_for_review
 from rookery.referral_reports import referral_flow, stale_referrals
 from rookery.shared_protocols import (
@@ -109,6 +111,11 @@ def register(subparsers: SubParsers) -> None:
     review = add_command(group, "protocol-review", "protocols due for review")
     add_as_of(review)
     add_within_days(review, 90)
+    timeline = add_command(group, "timeline", "partner events newest first")
+    timeline.add_argument("partner")
+    timeline.add_argument("--limit", type=int, default=100)
+    summary = add_command(group, "summary", "partnership headline counts")
+    add_as_of(summary)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -228,9 +235,21 @@ def run(store: Store, args: argparse.Namespace) -> int:
     if verb == "protocol-withdraw":
         protocol = withdraw_protocol(store, actor=args.actor, protocol_id=args.protocol_id)
         return emit_one(protocol, args, f"protocol {protocol.id} withdrawn")
-    review_rows = protocols_due_for_review(
-        store, as_of=parse_as_of(args), within_days=args.within_days
+    if verb == "protocol-review":
+        review_rows = protocols_due_for_review(
+            store, as_of=parse_as_of(args), within_days=args.within_days
+        )
+        columns = ["id", "partner_slug", "title", "version", "review_due_on", "days_remaining"]
+        emit_list(review_rows, args, columns, "no protocols due for review")
+        return 1 if any(row.days_remaining < 0 for row in review_rows) else 0
+    if verb == "timeline":
+        events = partner_timeline(store, args.partner, limit=args.limit)
+        return emit_list(events, args, ["occurred_on", "kind", "detail"], "no partner events")
+    summary = partner_summary(store, as_of=parse_as_of(args))
+    text = (
+        f"partners {summary.active_partners}/{summary.partners}"
+        f" mous {summary.current_mous} expired {summary.mous_expired}"
+        f" referrals pending {summary.pending_referrals}"
+        f" protocols {summary.current_protocols}"
     )
-    columns = ["id", "partner_slug", "title", "version", "review_due_on", "days_remaining"]
-    emit_list(review_rows, args, columns, "no protocols due for review")
-    return 1 if any(row.days_remaining < 0 for row in review_rows) else 0
+    return emit_one(summary, args, text)

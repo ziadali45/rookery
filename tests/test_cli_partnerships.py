@@ -176,3 +176,8 @@ def test_protocol_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert run_cli(db, "partners", "protocol-review", "--as-of", "2027-02-01") == 1
     capsys.readouterr()
     assert run_cli(db, "partners", "protocol-withdraw", "1", "--actor", "ada") == 0
+    capsys.readouterr()
+    assert run_cli_json(db, "partners", "timeline", "riverside-rescue") == 0
+    assert json_rows(capsys)[0]["kind"] == "protocol"
+    assert run_cli(db, "partners", "summary", "--as-of", "2026-07-01") == 0
+    assert "partners 1/1" in capsys.readouterr().out
