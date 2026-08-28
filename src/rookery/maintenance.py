@@ -17,11 +17,19 @@ from rookery.errors import ConflictError, NotFoundError
 from rookery.people import ROLES, require_active_person
 from rookery.records import DictRecord, row_record
 from rookery.store import Store, insert_row
+from rookery.transitions import require_transition
 from rookery.validation import require_actor, require_choice, require_name, require_slug, stamp_now
 
 WORK_ORDER_PRIORITIES = ("low", "normal", "high", "critical")
 WORK_ORDER_STATUSES = ("open", "in-progress", "done", "cancelled")
 OPEN_WORK_STATUSES = ("open", "in-progress")
+
+_ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
+    "open": frozenset({"in-progress", "done", "cancelled"}),
+    "in-progress": frozenset({"done", "cancelled", "open"}),
+    "done": frozenset(),
+    "cancelled": frozenset(),
+}
 
 _SELECT = (
     "SELECT work_orders.*, enclosures.slug AS enclosure_slug,"
@@ -152,3 +160,48 @@ def list_work_orders(
         ),
     ).fetchall()
     return [row_record(WorkOrder, row) for row in rows]
+
+
+def transition_work_order(
+    store: Store,
+    *,
+    actor: str,
+    code: str,
+    new_status: str,
+    reason: str = "",
+    now: datetime | None = None,
+) -> WorkOrder:
+    """Move a work order; cancelling needs a reason, done stamps time."""
+    actor = require_actor(actor)
+    require_choice(new_status, WORK_ORDER_STATUSES, field="status")
+    if new_status == "cancelled" and not reason.strip():
+        raise ConflictError("cancelling a work order requires a reason")
+    moment = stamp_now(now)
+    with store.transaction() as conn:
+        row = conn.execute("SELECT status FROM work_orders WHERE code = ?", (code,)).fetchone()
+        if row is None:
+            raise NotFoundError(f"no such work order: {code}")
+        current = str(row["status"])
+        require_transition(
+            label="work order",
+            key=code,
+            current=current,
+            new_status=new_status,
+            allowed=_ALLOWED_TRANSITIONS,
+        )
+        conn.execute(
+            "UPDATE work_orders SET status = ?,"
+            " completed_at = CASE WHEN ? = 'done' THEN ? ELSE completed_at END,"
+            " cancel_reason = CASE WHEN ? = 'cancelled' THEN ? ELSE cancel_reason END,"
+            " updated_at = ? WHERE code = ?",
+            (new_status, new_status, moment, new_status, reason.strip(), moment, code),
+        )
+        store.audit(
+            actor=actor,
+            action=f"status:{new_status}",
+            entity="work-order",
+            entity_id=code,
+            detail=f"{current} -> {new_status}",
+            now=now,
+        )
+    return get_work_order(store, code)

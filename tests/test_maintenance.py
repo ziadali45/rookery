@@ -7,8 +7,20 @@ from datetime import date
 import pytest
 
 from helpers import make_enclosure, make_person
-from rookery.errors import ConflictError, InvalidInputError, NotFoundError, PermissionRuleError
-from rookery.maintenance import WorkOrder, create_work_order, get_work_order, list_work_orders
+from rookery.errors import (
+    ConflictError,
+    InvalidInputError,
+    NotFoundError,
+    PermissionRuleError,
+    StateTransitionError,
+)
+from rookery.maintenance import (
+    WorkOrder,
+    create_work_order,
+    get_work_order,
+    list_work_orders,
+    transition_work_order,
+)
 from rookery.people import change_person_status
 from rookery.store import Store
 
@@ -77,3 +89,16 @@ def test_list_orders_by_priority_then_due(store: Store) -> None:
     assert list_work_orders(store, status="done") == []
     with pytest.raises(InvalidInputError, match="status"):
         list_work_orders(store, status="pending")
+
+
+def test_work_order_lifecycle(store: Store) -> None:
+    make_enclosure(store)
+    _order(store)
+    started = transition_work_order(store, actor="ada", code="wo-001", new_status="in-progress")
+    assert started.status == "in-progress"
+    with pytest.raises(ConflictError, match="reason"):
+        transition_work_order(store, actor="ada", code="wo-001", new_status="cancelled")
+    done = transition_work_order(store, actor="ada", code="wo-001", new_status="done")
+    assert done.completed_at is not None
+    with pytest.raises(StateTransitionError, match="cannot move from done"):
+        transition_work_order(store, actor="ada", code="wo-001", new_status="open")
