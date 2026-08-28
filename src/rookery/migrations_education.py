@@ -29,4 +29,26 @@ EDUCATION_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON qualifications (person_id, kind, expires_on);
         """,
     ),
+    (
+        48,
+        """
+        CREATE TABLE school_visits (
+            id INTEGER PRIMARY KEY,
+            school_name TEXT NOT NULL,
+            visit_on TEXT NOT NULL,
+            children INTEGER NOT NULL CHECK (children BETWEEN 1 AND 500),
+            adults INTEGER NOT NULL CHECK (adults BETWEEN 1 AND 100),
+            guide_id INTEGER NOT NULL REFERENCES people (id),
+            fee_cents INTEGER NOT NULL CHECK (fee_cents >= 0),
+            donation_id INTEGER REFERENCES donations (id),
+            status TEXT NOT NULL
+                CHECK (status IN ('booked', 'confirmed', 'completed', 'cancelled')),
+            cancel_reason TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            CHECK ((status = 'cancelled') = (cancel_reason != ''))
+        );
+        CREATE INDEX school_visits_date_idx ON school_visits (visit_on, status, id);
+        CREATE INDEX school_visits_guide_idx ON school_visits (guide_id, visit_on, id);
+        """,
+    ),
 )
