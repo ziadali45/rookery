@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 from helpers_permits import make_permit
-from rookery.compliance_summary import compliance_summary
+from rookery.compliance_summary import compliance_summary, deadlines_by_kind
 from rookery.obligations import create_obligation
 from rookery.store import Store
 
@@ -26,3 +26,8 @@ def test_summary_counts(store: Store) -> None:
     assert summary.kinds == 2
     later = compliance_summary(store, as_of=date(2027, 2, 1))
     assert later.overdue == 2
+    by_kind = deadlines_by_kind(store, as_of=date(2027, 2, 1))
+    assert [(r.kind, r.deadlines, r.overdue) for r in by_kind] == [
+        ("obligation", 1, 1),
+        ("permit-expiry", 1, 1),
+    ]
