@@ -6,6 +6,7 @@ from rookery.release_assessments import (
     CriterionInput,
     ReleaseCriterion,
     derive_overall,
+    derived_criteria,
     validate_manual_criteria,
 )
 from rookery.store import Store
@@ -45,3 +46,28 @@ def test_derive_overall() -> None:
     assert derive_overall(passing) == "passed"
     failed = (*passing, ReleaseCriterion("weight", "fail", "under minimum"))
     assert derive_overall(failed) == "failed"
+
+
+def test_derived_criteria_from_records() -> None:
+    derived = derived_criteria(
+        weight_status="not-met",
+        current_weight_g=900,
+        release_min_weight_g=1200,
+        species_habitat="aviary",
+        site_habitat="pond",
+        quarantined=True,
+    )
+    assert [(item.criterion, item.result) for item in derived] == [
+        ("weight", "fail"),
+        ("habitat", "fail"),
+        ("quarantine", "fail"),
+    ]
+    unknown = derived_criteria(
+        weight_status="unknown",
+        current_weight_g=None,
+        release_min_weight_g=None,
+        species_habitat="aviary",
+        site_habitat=None,
+        quarantined=False,
+    )
+    assert [item.result for item in unknown] == ["na", "na", "pass"]
