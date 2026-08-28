@@ -147,6 +147,15 @@ def add_slug_command(
     return parser
 
 
+def add_code_command(
+    commands: SubParsers, name: str, help_text: str, *, actor: bool = False
+) -> argparse.ArgumentParser:
+    """Register a verb addressed by one positional code."""
+    parser = add_command(commands, name, help_text, actor=actor)
+    parser.add_argument("code")
+    return parser
+
+
 def add_list_show(
     commands: SubParsers, *, list_help: str, show_help: str
 ) -> tuple[argparse.ArgumentParser, argparse.ArgumentParser]:
