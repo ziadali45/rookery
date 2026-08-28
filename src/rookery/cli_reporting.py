@@ -19,6 +19,8 @@ from rookery.cli_common import (
     emit_list,
     emit_one,
 )
+from rookery.report_approvals import DECISIONS, decide_pack, list_approvals
+from rookery.report_distributions import CHANNELS, list_distributions, record_distribution
 from rookery.report_figures import FIGURE_UNITS, list_figures, record_figure, verify_figure
 from rookery.report_packs import (
     PACK_KINDS,
@@ -28,6 +30,7 @@ from rookery.report_packs import (
     get_pack,
     list_packs,
 )
+from rookery.report_publish import publish_pack
 from rookery.report_sections import SECTION_STATUSES, add_section, advance_section, list_sections
 from rookery.store import Store
 from rookery.validation import parse_date
@@ -65,6 +68,20 @@ def register(subparsers: SubParsers) -> None:
     verify = add_command(group, "figure-verify", "verify a figure", actor=True)
     verify.add_argument("figure_id", type=int)
     add_required(verify, "--on")
+    decide = add_slug_command(group, "pack-decide", "approve or return a pack", actor=True)
+    decide.add_argument("--decision", required=True, choices=DECISIONS)
+    add_required(decide, "--on")
+    add_notes(decide)
+    approvals = add_command(group, "approval-list", "list pack decisions")
+    add_optional(approvals, "--pack")
+    add_slug_command(group, "pack-publish", "publish an approved pack", actor=True)
+    distribute = add_command(group, "distribute", "record a distribution", actor=True)
+    add_required(distribute, "--pack", "--recipient", "--on")
+    distribute.add_argument("--channel", required=True, choices=CHANNELS)
+    distribute.add_argument("--copies", type=int, default=1)
+    add_notes(distribute)
+    distributions = add_command(group, "distribution-list", "list distributions")
+    add_optional(distributions, "--pack")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -131,10 +148,43 @@ def run(store: Store, args: argparse.Namespace) -> int:
         figures = list_figures(store, pack_slug=args.pack)
         columns = ["id", "pack_slug", "label", "value", "unit", "source", "verified_by"]
         return emit_list(figures, args, columns, "no report figures")
-    figure = verify_figure(
-        store,
-        actor=args.actor,
-        figure_id=args.figure_id,
-        verified_on=parse_date(args.on, field="on"),
-    )
-    return emit_one(figure, args, f"figure {figure.id} verified by {figure.verified_by}")
+    if verb == "figure-verify":
+        figure = verify_figure(
+            store,
+            actor=args.actor,
+            figure_id=args.figure_id,
+            verified_on=parse_date(args.on, field="on"),
+        )
+        return emit_one(figure, args, f"figure {figure.id} verified by {figure.verified_by}")
+    if verb == "pack-decide":
+        approval = decide_pack(
+            store,
+            actor=args.actor,
+            pack_slug=args.slug,
+            decision=args.decision,
+            decided_on=parse_date(args.on, field="on"),
+            notes=args.notes,
+        )
+        return emit_one(approval, args, f"pack {approval.pack_slug} {approval.decision}")
+    if verb == "approval-list":
+        approvals = list_approvals(store, pack_slug=args.pack)
+        columns = ["id", "pack_slug", "approver", "decision", "decided_on"]
+        return emit_list(approvals, args, columns, "no pack decisions")
+    if verb == "pack-publish":
+        pack = publish_pack(store, actor=args.actor, slug=args.slug)
+        return emit_one(pack, args, f"pack {pack.slug} published")
+    if verb == "distribute":
+        sent = record_distribution(
+            store,
+            actor=args.actor,
+            pack_slug=args.pack,
+            channel=args.channel,
+            recipient=args.recipient,
+            sent_on=parse_date(args.on, field="on"),
+            copies=args.copies,
+            notes=args.notes,
+        )
+        return emit_one(sent, args, f"sent {sent.copies} via {sent.channel} to {sent.recipient}")
+    distributions = list_distributions(store, pack_slug=args.pack)
+    columns = ["id", "pack_slug", "channel", "recipient", "sent_on", "copies"]
+    return emit_list(distributions, args, columns, "no distributions")
