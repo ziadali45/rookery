@@ -42,7 +42,7 @@ def intake_grouped(
     start_text, end_text = require_period(start, end)
     rows = store.connection.execute(
         # _GROUPS is a closed literal allowlist; values stay bound.
-        f"SELECT {_GROUPS[by]} AS group_key, COUNT(*) AS report_count,"  # nosec B608
+        f"SELECT {_GROUPS[by]} AS group_key, COUNT(*) AS report_count,"  # nosec B608  # noqa: S608
         " SUM(COUNT(*)) OVER () AS total FROM intake_reports"
         " WHERE (? IS NULL OR substr(found_at, 1, 10) >= ?)"
         " AND (? IS NULL OR substr(found_at, 1, 10) <= ?)"

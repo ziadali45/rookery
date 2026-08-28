@@ -144,7 +144,7 @@ class SlugEntity(Generic[T]):
 
     def list(self, store: Store) -> list[T]:
         # Table and order clause are allowlisted at declaration time.
-        sql = f"SELECT * FROM {self.table} ORDER BY {self.order_by}"  # nosec B608
+        sql = f"SELECT * FROM {self.table} ORDER BY {self.order_by}"  # nosec B608  # noqa: S608
         return list_records(store.connection, self.record_type, sql)
 
     def list_filtered(self, store: Store, **filters: str | None) -> builtins.list[T]:
@@ -163,5 +163,5 @@ class SlugEntity(Generic[T]):
             params.extend((value, value))
         where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
         # Table, columns, and order are allowlisted; values are bound.
-        sql = f"SELECT * FROM {self.table}{where} ORDER BY {self.order_by}"  # nosec B608
+        sql = f"SELECT * FROM {self.table}{where} ORDER BY {self.order_by}"  # nosec B608  # noqa: S608
         return list_records(store.connection, self.record_type, sql, params)

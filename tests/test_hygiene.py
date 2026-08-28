@@ -1,5 +1,6 @@
 """Guard: internal notes and private files never enter the tracked tree."""
 
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -17,8 +18,10 @@ FORBIDDEN_SUFFIXES = (".db", ".log", ".pyc", "~", ".swp", ".swo")
 
 
 def tracked_files() -> list[str]:
-    result = subprocess.run(
-        ["git", "ls-files"],
+    git = shutil.which("git")
+    assert git is not None, "git is required to inspect the tracked tree"
+    result = subprocess.run(  # noqa: S603 - resolved git path, fixed arguments
+        [git, "ls-files"],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,

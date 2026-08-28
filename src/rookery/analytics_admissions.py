@@ -37,7 +37,7 @@ def admissions_grouped(
     start_text, end_text = require_period(start, end)
     rows = store.connection.execute(
         # _GROUPS is a closed literal allowlist; values stay bound.
-        f"SELECT {_GROUPS[by]} AS group_key, COUNT(*) AS patient_count,"  # nosec B608
+        f"SELECT {_GROUPS[by]} AS group_key, COUNT(*) AS patient_count,"  # nosec B608  # noqa: S608
         " SUM(COUNT(*)) OVER () AS total"
         " FROM patients JOIN species ON species.id = patients.species_id"
         " WHERE (? IS NULL OR substr(patients.admitted_at, 1, 10) >= ?)"

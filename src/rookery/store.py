@@ -92,7 +92,7 @@ def insert_row(conn: sqlite3.Connection, table: str, values: Mapping[str, object
     placeholders = ", ".join("?" for _ in columns)
     cursor = conn.execute(
         # Allowlisted table, identifier-checked columns, bound values.
-        f"INSERT INTO {_table(table)} ({', '.join(columns)}) VALUES ({placeholders})",  # nosec B608
+        f"INSERT INTO {_table(table)} ({', '.join(columns)}) VALUES ({placeholders})",  # nosec B608  # noqa: S608
         tuple(values[column] for column in columns),
     )
     return int(cursor.lastrowid or 0)
@@ -108,7 +108,10 @@ def require_key_free(
     if column not in _KEY_COLUMNS:
         raise InvalidInputError(f"cannot key-check by {column!r}")
     # Allowlisted table and key column; the value stays bound.
-    row = conn.execute(f"SELECT id FROM {_table(table)} WHERE {column} = ?", (value,)).fetchone()  # nosec B608
+    row = conn.execute(
+        f"SELECT id FROM {_table(table)} WHERE {column} = ?",  # nosec B608  # noqa: S608
+        (value,),
+    ).fetchone()
     if row is not None:
         raise ConflictError(f"{label} already exists: {value}")
 
@@ -150,7 +153,7 @@ def fetch_by_slug(conn: sqlite3.Connection, table: str, slug: str, *, label: str
     """Fetch one row by slug or raise the shared not-found error."""
     row: sqlite3.Row | None = conn.execute(
         # Allowlisted table; the slug stays bound.
-        f"SELECT * FROM {_table(table)} WHERE slug = ?",  # nosec B608
+        f"SELECT * FROM {_table(table)} WHERE slug = ?",  # nosec B608  # noqa: S608
         (slug,),
     ).fetchone()
     if row is None:
@@ -208,9 +211,9 @@ class Store:
             # version is an int from the migration table above, never
             # caller input.
             if current == 0 and version == MIGRATIONS[0][0]:
-                record = f"INSERT INTO schema_version (version) VALUES ({int(version)});"  # nosec B608
+                record = f"INSERT INTO schema_version (version) VALUES ({int(version)});"  # nosec B608  # noqa: S608
             else:
-                record = f"UPDATE schema_version SET version = {int(version)};"  # nosec B608
+                record = f"UPDATE schema_version SET version = {int(version)};"  # nosec B608  # noqa: S608
             script = f"BEGIN IMMEDIATE;\n{sql}\n{record}\nCOMMIT;"
             try:
                 self.connection.executescript(script)
