@@ -10,9 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from rookery.errors import ConflictError, NotFoundError
 from rookery.records import DictRecord, row_record
-from rookery.store import Store
+from rookery.store import Store, fetch_by_slug, insert_row, require_slug_free
 from rookery.validation import require_actor, require_email, require_name, slugify, stamp_now
 
 
@@ -42,23 +41,25 @@ def create_donor(
     slug = slugify(name)
     stamp = stamp_now(now)
     with store.transaction() as conn:
-        existing = conn.execute("SELECT id FROM donors WHERE slug = ?", (slug,)).fetchone()
-        if existing is not None:
-            raise ConflictError(f"donor already exists: {slug}")
-        conn.execute(
-            "INSERT INTO donors (slug, name, email, notes, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, ?, ?)",
-            (slug, name, email, notes.strip(), stamp, stamp),
+        require_slug_free(conn, "donors", slug, label="donor")
+        insert_row(
+            conn,
+            "donors",
+            {
+                "slug": slug,
+                "name": name,
+                "email": email,
+                "notes": notes.strip(),
+                "created_at": stamp,
+                "updated_at": stamp,
+            },
         )
         store.audit(actor=actor, action="create", entity="donor", entity_id=slug, now=now)
     return get_donor(store, slug)
 
 
 def get_donor(store: Store, slug: str) -> Donor:
-    row = store.connection.execute("SELECT * FROM donors WHERE slug = ?", (slug,)).fetchone()
-    if row is None:
-        raise NotFoundError(f"no such donor: {slug}")
-    return row_record(Donor, row)
+    return row_record(Donor, fetch_by_slug(store.connection, "donors", slug, label="donor"))
 
 
 def list_donors(store: Store) -> list[Donor]:

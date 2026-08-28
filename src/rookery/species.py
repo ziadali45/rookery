@@ -13,7 +13,7 @@ from datetime import datetime
 
 from rookery.errors import ConflictError, NotFoundError
 from rookery.records import DictRecord, row_record
-from rookery.store import Store
+from rookery.store import Store, insert_row, require_slug_free
 from rookery.validation import (
     require_actor,
     require_choice,
@@ -79,25 +79,22 @@ def create_species(
     slug = slugify(name)
     moment = stamp_now(now)
     with store.transaction() as conn:
-        existing = conn.execute("SELECT id FROM species WHERE slug = ?", (slug,)).fetchone()
-        if existing is not None:
-            raise ConflictError(f"species already exists: {slug}")
-        conn.execute(
-            "INSERT INTO species (slug, name, scientific_name, diet_class, habitat,"
-            " size_class, protected, solitary, release_min_weight_g, created_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                slug,
-                name,
-                scientific_name.strip(),
-                diet_class,
-                habitat,
-                size_class,
-                int(protected),
-                int(solitary),
-                release_min_weight_g,
-                moment,
-            ),
+        require_slug_free(conn, "species", slug, label="species")
+        insert_row(
+            conn,
+            "species",
+            {
+                "slug": slug,
+                "name": name,
+                "scientific_name": scientific_name.strip(),
+                "diet_class": diet_class,
+                "habitat": habitat,
+                "size_class": size_class,
+                "protected": int(protected),
+                "solitary": int(solitary),
+                "release_min_weight_g": release_min_weight_g,
+                "created_at": moment,
+            },
         )
         store.audit(actor=actor, action="create", entity="species", entity_id=slug, now=now)
     return get_species(store, slug, include_archived=True)

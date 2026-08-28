@@ -4,9 +4,19 @@ from pathlib import Path
 
 import pytest
 
-from rookery.errors import InvalidInputError, StorageError
+from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StorageError
 from rookery.migrations import MIGRATIONS as MIGRATION_TABLE
-from rookery.store import MIGRATIONS, Store, check_migration_sequence, json_id_list, sort_column
+from rookery.store import (
+    MIGRATIONS,
+    TABLES,
+    Store,
+    check_migration_sequence,
+    fetch_by_slug,
+    insert_row,
+    json_id_list,
+    require_slug_free,
+    sort_column,
+)
 
 
 def test_migrations_live_in_their_own_module() -> None:
@@ -95,3 +105,50 @@ def test_sort_column_allowlist() -> None:
 def test_json_id_list() -> None:
     assert json_id_list([1, 2, 3]) == "[1, 2, 3]"
     assert json_id_list([]) == "[]"
+
+
+def test_tables_allowlist_matches_schema() -> None:
+    store = Store.in_memory()
+    try:
+        actual = {
+            row["name"]
+            for row in store.connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+                " AND name NOT LIKE 'sqlite_%' AND name != 'schema_version'"
+            )
+        }
+        assert actual == set(TABLES)
+    finally:
+        store.close()
+
+
+def test_insert_row_binds_values_and_guards_identifiers() -> None:
+    store = Store.in_memory()
+    try:
+        with store.transaction() as conn:
+            row_id = insert_row(
+                conn,
+                "donors",
+                {
+                    "slug": "ada",
+                    "name": "Ada'); DROP TABLE donors; --",
+                    "created_at": "2026-12-28T00:00:00Z",
+                    "updated_at": "2026-12-28T00:00:00Z",
+                },
+            )
+            assert row_id > 0
+            require_slug_free(conn, "donors", "grace", label="donor")
+            with pytest.raises(ConflictError, match="donor already exists: ada"):
+                require_slug_free(conn, "donors", "ada", label="donor")
+            with pytest.raises(InvalidInputError):
+                insert_row(conn, "donors; DROP TABLE donors", {"slug": "x"})
+            with pytest.raises(InvalidInputError):
+                insert_row(conn, "donors", {"slug); --": "x"})
+            with pytest.raises(InvalidInputError):
+                insert_row(conn, "donors", {})
+        row = fetch_by_slug(store.connection, "donors", "ada", label="donor")
+        assert row["name"] == "Ada'); DROP TABLE donors; --"
+        with pytest.raises(NotFoundError, match="no such donor: nobody"):
+            fetch_by_slug(store.connection, "donors", "nobody", label="donor")
+    finally:
+        store.close()
