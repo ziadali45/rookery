@@ -76,6 +76,36 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX enclosures_habitat_idx ON enclosures (habitat, status);
         """,
     ),
+    (
+        4,
+        """
+        CREATE TABLE patients (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            species_id INTEGER NOT NULL REFERENCES species (id),
+            enclosure_id INTEGER REFERENCES enclosures (id),
+            name TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'admitted'
+                CHECK (status IN ('admitted', 'stabilising', 'in-care',
+                                  'ready-for-release', 'released',
+                                  'deceased', 'transferred')),
+            sex TEXT NOT NULL DEFAULT 'unknown'
+                CHECK (sex IN ('unknown', 'female', 'male')),
+            age_class TEXT NOT NULL DEFAULT 'unknown'
+                CHECK (age_class IN ('juvenile', 'subadult', 'adult', 'unknown')),
+            weight_g INTEGER CHECK (weight_g IS NULL OR weight_g > 0),
+            found_location TEXT NOT NULL DEFAULT '',
+            condition_notes TEXT NOT NULL DEFAULT '',
+            admitted_at TEXT NOT NULL,
+            closed_at TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX patients_status_idx ON patients (status, admitted_at);
+        CREATE INDEX patients_species_idx ON patients (species_id, status);
+        CREATE INDEX patients_enclosure_idx ON patients (enclosure_id, status);
+        """,
+    ),
 )
 
 _SORTABLE_COLUMNS = frozenset({"id", "created_at", "name", "slug"})
