@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 
 from rookery.audit import AuditEntry, get_audit_entry, list_audit
+from rookery.backup import create_backup, restore_backup
 from rookery.cli_common import SubParsers, add_command, add_group, add_period, parse_period
 from rookery.doctor import inspect_database
 from rookery.errors import StorageError
@@ -36,6 +37,13 @@ def register(commands: SubParsers) -> None:
     export = add_command(audit_commands, "export", "export audit entries as JSON lines")
     _add_audit_filters(export)
     export.add_argument("--output", default=None, help="write to this file (0600) instead")
+
+    backup = add_command(commands, "backup", "snapshot the database with a checksum")
+    backup.add_argument("path", help="backup file to write")
+    backup.add_argument("--force", action="store_true", help="replace an existing backup")
+    restore = add_command(commands, "restore", "restore a verified backup over the database")
+    restore.add_argument("path", help="backup file to restore")
+    restore.add_argument("--force", action="store_true", help="replace the existing database")
 
 
 def _add_audit_filters(parser: argparse.ArgumentParser) -> None:
@@ -99,6 +107,24 @@ def run_audit(store: Store, args: argparse.Namespace) -> int:
         return 0 if entries else 1
     return emit_records(
         entries, as_json=args.json, columns=_AUDIT_COLUMNS, empty_text="no audit entries"
+    )
+
+
+def run_backup(db: str, args: argparse.Namespace) -> int:
+    result = create_backup(Path(db), Path(args.path), force=args.force)
+    return emit_record(
+        result,
+        as_json=args.json,
+        text=f"backed up {db} to {result.backup} ({result.size_bytes} bytes)",
+    )
+
+
+def run_restore(db: str, args: argparse.Namespace) -> int:
+    result = restore_backup(Path(args.path), Path(db), force=args.force)
+    return emit_record(
+        result,
+        as_json=args.json,
+        text=f"restored {result.backup} to {db} (schema {result.schema_version})",
     )
 
 
