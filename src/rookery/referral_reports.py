@@ -46,6 +46,23 @@ def referral_flow(store: Store) -> list[ReferralFlow]:
     )
 
 
+@dataclass(frozen=True)
+class ReferralStatusCount(DictRecord):
+    direction: str
+    status: str
+    referrals: int
+
+
+def referrals_by_status(store: Store) -> list[ReferralStatusCount]:
+    return list_records(
+        store.connection,
+        ReferralStatusCount,
+        "SELECT direction, status, COUNT(*) AS referrals"
+        " FROM partner_referrals GROUP BY direction, status"
+        " ORDER BY direction, referrals DESC, status",
+    )
+
+
 def stale_referrals(store: Store, *, as_of: date, waiting_days: int = 14) -> list[StaleReferral]:
     require_positive_int(waiting_days, field="waiting_days")
     return list_records(

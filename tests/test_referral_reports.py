@@ -2,7 +2,12 @@ from datetime import date
 
 from helpers_partnerships import make_referral
 from rookery.partner_referrals import change_referral_status
-from rookery.referral_reports import referral_acceptance, referral_flow, stale_referrals
+from rookery.referral_reports import (
+    referral_acceptance,
+    referral_flow,
+    referrals_by_status,
+    stale_referrals,
+)
 from rookery.store import Store
 
 
@@ -35,3 +40,5 @@ def test_referral_flow_and_stale_queue(store: Store) -> None:
     assert acceptance["out"].acceptance_bp == 10000
     assert acceptance["in"].decided == 0
     assert acceptance["in"].acceptance_bp is None
+    by_status = {(row.direction, row.status): row.referrals for row in referrals_by_status(store)}
+    assert by_status == {("in", "pending"): 1, ("out", "completed"): 1}
