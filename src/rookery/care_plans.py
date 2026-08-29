@@ -21,6 +21,7 @@ from rookery.errors import (
 from rookery.medications import MedicationInstruction, validate_medications
 from rookery.patient_refs import TERMINAL_STATUSES, require_open_patient
 from rookery.store import Store, insert_row
+from rookery.transitions import require_transition
 from rookery.validation import require_actor, require_choice, stamp_now
 
 PLAN_AUTHOR_ROLES = frozenset({"vet", "vet-nurse"})
@@ -129,12 +130,13 @@ def transition_care_plan(
         if row is None:
             raise NotFoundError(f"no such care plan: {plan_id}")
         current = str(row["status"])
-        if new_status == current:
-            raise StateTransitionError(f"care plan {plan_id} is already {new_status}")
-        if new_status not in _ALLOWED_TRANSITIONS[current]:
-            raise StateTransitionError(
-                f"care plan {plan_id} cannot move from {current} to {new_status}"
-            )
+        require_transition(
+            label="care plan",
+            key=plan_id,
+            current=current,
+            new_status=new_status,
+            allowed=_ALLOWED_TRANSITIONS,
+        )
         if new_status == "active" and str(row["patient_status"]) in TERMINAL_STATUSES:
             raise StateTransitionError(
                 f"patient {row['patient_code']} is {row['patient_status']};"

@@ -19,10 +19,10 @@ from rookery.errors import (
     InvalidInputError,
     NotFoundError,
     PermissionRuleError,
-    StateTransitionError,
 )
 from rookery.records import DictRecord, row_record
 from rookery.store import Store
+from rookery.transitions import require_transition
 from rookery.validation import (
     format_timestamp,
     require_actor,
@@ -158,10 +158,13 @@ def change_person_status(
         if row is None:
             raise NotFoundError(f"no such person: {slug}")
         current = str(row["status"])
-        if new_status == current:
-            raise StateTransitionError(f"person {slug} is already {new_status}")
-        if new_status not in _ALLOWED_TRANSITIONS[current]:
-            raise StateTransitionError(f"person {slug} cannot move from {current} to {new_status}")
+        require_transition(
+            label="person",
+            key=slug,
+            current=current,
+            new_status=new_status,
+            allowed=_ALLOWED_TRANSITIONS,
+        )
         conn.execute(
             "UPDATE people SET status = ?, updated_at = ? WHERE slug = ?",
             (new_status, stamp, slug),
