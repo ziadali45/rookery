@@ -14,6 +14,7 @@ from rookery.cli_common import (
     add_slug_command,
     emit_list,
 )
+from rookery.permit_status import change_permit_status
 from rookery.permits import PERMIT_STATUSES, PERMIT_TYPES, create_permit, get_permit, list_permits
 from rookery.render import emit_record
 from rookery.store import Store
@@ -36,6 +37,9 @@ def register(commands: SubParsers) -> None:
     listing.add_argument("--as-of", default=None)
     show = add_slug_command(group, "show", "show one permit")
     show.add_argument("--as-of", default=None)
+    status = add_slug_command(group, "status", "suspend, reinstate, or revoke", actor=True)
+    status.add_argument("--to", required=True, choices=PERMIT_STATUSES)
+    status.add_argument("--reason", default="")
 
 
 def _as_of(args: argparse.Namespace) -> date:
@@ -72,6 +76,11 @@ def run(store: Store, args: argparse.Namespace) -> int:
             _COLUMNS,
             "no permits",
         )
+    if verb == "status":
+        permit = change_permit_status(
+            store, actor=args.actor, slug=args.slug, new_status=args.to, reason=args.reason
+        )
+        return emit_record(permit, as_json=args.json, text=f"{permit.slug} {permit.status}")
     permit = get_permit(store, args.slug, as_of=_as_of(args))
     return emit_record(
         permit,
