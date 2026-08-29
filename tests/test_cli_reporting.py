@@ -162,3 +162,4 @@ def test_reporting_reports_cli(db: str) -> None:
     assert run_cli(db, "reporting", "summary", "--as-of", "2027-04-01") == 0
     assert run_cli(db, "reporting", "timeline", "annual-report-2026") == 1
     assert run_cli(db, "reporting", "by-kind") == 0
+    assert run_cli(db, "reporting", "section-load") == 1

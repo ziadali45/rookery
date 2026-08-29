@@ -22,7 +22,7 @@ from rookery.cli_common import (
     parse_as_of,
 )
 from rookery.report_approvals import DECISIONS, decide_pack, list_approvals
-from rookery.report_counts import packs_by_kind
+from rookery.report_counts import packs_by_kind, sections_by_owner
 from rookery.report_distributions import CHANNELS, list_distributions, record_distribution
 from rookery.report_figures import FIGURE_UNITS, list_figures, record_figure, verify_figure
 from rookery.report_overdue import overdue_packs
@@ -98,6 +98,7 @@ def register(subparsers: SubParsers) -> None:
     timeline.add_argument("slug")
     timeline.add_argument("--limit", type=int, default=100)
     add_command(group, "by-kind", "packs by kind")
+    add_command(group, "section-load", "sections by owner")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -228,6 +229,13 @@ def run(store: Store, args: argparse.Namespace) -> int:
     if verb == "by-kind":
         return emit_list(
             packs_by_kind(store), args, ["kind", "packs", "published"], "no reporting packs"
+        )
+    if verb == "section-load":
+        return emit_list(
+            sections_by_owner(store),
+            args,
+            ["owner", "sections", "open_sections", "words"],
+            "no sections",
         )
     summary = reporting_summary(store, as_of=parse_as_of(args))
     text = (
