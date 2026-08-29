@@ -122,6 +122,20 @@ def list_publications(
     )
 
 
+@dataclass(frozen=True)
+class PublicationSummaryRow(DictRecord):
+    status: str
+    publications: int
+
+
+def publication_summary(store: Store) -> list[PublicationSummaryRow]:
+    return list_records(
+        store.connection,
+        PublicationSummaryRow,
+        "SELECT status, COUNT(*) AS publications FROM publications GROUP BY status ORDER BY status",
+    )
+
+
 def change_publication_status(
     store: Store,
     *,
