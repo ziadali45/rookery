@@ -113,4 +113,24 @@ FLEET_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX equipment_status_idx ON equipment (status, category, slug);
         """,
     ),
+    (
+        67,
+        """
+        CREATE TABLE equipment_tests (
+            id INTEGER PRIMARY KEY,
+            equipment_id INTEGER NOT NULL REFERENCES equipment (id),
+            tested_on TEXT NOT NULL,
+            kind TEXT NOT NULL
+                CHECK (kind IN ('calibration', 'pat', 'inspection')),
+            result TEXT NOT NULL CHECK (result IN ('pass', 'fail')),
+            next_due_on TEXT,
+            tester TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            CHECK ((result = 'pass') = (next_due_on IS NOT NULL))
+        );
+        CREATE INDEX equipment_tests_equipment_idx
+            ON equipment_tests (equipment_id, tested_on, id);
+        """,
+    ),
 )
