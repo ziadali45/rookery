@@ -113,4 +113,5 @@ TABLES = (
     "shared_protocols",
     "report_packs",
     "report_sections",
+    "report_figures",
 )

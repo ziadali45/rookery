@@ -48,4 +48,26 @@ REPORTING_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON report_sections (pack_id, status, position);
         """,
     ),
+    (
+        88,
+        """
+        CREATE TABLE report_figures (
+            id INTEGER PRIMARY KEY,
+            pack_id INTEGER NOT NULL REFERENCES report_packs (id),
+            label TEXT NOT NULL,
+            value INTEGER NOT NULL,
+            unit TEXT NOT NULL CHECK (unit IN
+                ('count', 'cents', 'basis-points', 'days', 'grams')),
+            source TEXT NOT NULL,
+            verified_by TEXT NOT NULL DEFAULT '',
+            verified_on TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            UNIQUE (pack_id, label),
+            CHECK ((verified_by = '') = (verified_on IS NULL))
+        );
+        CREATE INDEX report_figures_pack_idx
+            ON report_figures (pack_id, unit, label);
+        """,
+    ),
 )
