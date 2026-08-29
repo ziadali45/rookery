@@ -16,11 +16,6 @@ from rookery.species import create_species
 from rookery.store import Store
 
 
-@pytest.fixture()
-def store() -> Store:
-    return Store.in_memory()
-
-
 def make_aviary(store: Store) -> None:
     create_enclosure(
         store,
