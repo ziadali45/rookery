@@ -31,7 +31,7 @@ from rookery.medications import (
     dose_milli_mg,
     validate_medications,
 )
-from rookery.patients import TERMINAL_STATUSES
+from rookery.patients import TERMINAL_STATUSES, require_patient_id
 from rookery.store import Store, json_id_list
 from rookery.validation import format_timestamp, require_actor, require_choice
 from rookery.weights import weight_summary
@@ -112,11 +112,7 @@ def list_care_plans(
 ) -> list[CarePlan]:
     if status is not None:
         require_choice(status, CARE_PLAN_STATUSES, field="status")
-    exists = store.connection.execute(
-        "SELECT id FROM patients WHERE code = ?", (patient_code,)
-    ).fetchone()
-    if exists is None:
-        raise NotFoundError(f"no such patient: {patient_code}")
+    require_patient_id(store, patient_code)
     rows = store.connection.execute(
         f"{_PLAN_SELECT} WHERE patients.code = ?"
         " AND (? IS NULL OR care_plans.status = ?)"

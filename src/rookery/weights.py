@@ -15,7 +15,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import InvalidInputError, NotFoundError, StateTransitionError
-from rookery.patients import TERMINAL_STATUSES
+from rookery.patients import TERMINAL_STATUSES, require_patient_id
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -142,11 +142,7 @@ def record_weight(
 
 
 def list_weights(store: Store, patient_code: str) -> list[WeightRecord]:
-    exists = store.connection.execute(
-        "SELECT id FROM patients WHERE code = ?", (patient_code,)
-    ).fetchone()
-    if exists is None:
-        raise NotFoundError(f"no such patient: {patient_code}")
+    require_patient_id(store, patient_code)
     rows = store.connection.execute(
         "SELECT weight_records.*, patients.code AS patient_code FROM weight_records"
         " JOIN patients ON patients.id = weight_records.patient_id"

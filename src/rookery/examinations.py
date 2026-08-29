@@ -19,7 +19,7 @@ from rookery.errors import (
     PermissionRuleError,
     StateTransitionError,
 )
-from rookery.patients import TERMINAL_STATUSES
+from rookery.patients import TERMINAL_STATUSES, require_patient_id
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -171,11 +171,7 @@ def record_examination(
 
 
 def list_examinations(store: Store, patient_code: str) -> list[Examination]:
-    exists = store.connection.execute(
-        "SELECT id FROM patients WHERE code = ?", (patient_code,)
-    ).fetchone()
-    if exists is None:
-        raise NotFoundError(f"no such patient: {patient_code}")
+    require_patient_id(store, patient_code)
     rows = store.connection.execute(
         f"{_SELECT} WHERE patients.code = ? ORDER BY examinations.examined_at, examinations.id",
         (patient_code,),

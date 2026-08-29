@@ -203,6 +203,18 @@ def get_patient(store: Store, code: str) -> Patient:
     return _from_row(row)
 
 
+def require_patient_id(store: Store, code: str) -> int:
+    """Patient id for ``code``, or a typed not-found error.
+
+    One home for the existence check every patient-scoped listing needs,
+    so the error message and code never drift between modules.
+    """
+    row = store.connection.execute("SELECT id FROM patients WHERE code = ?", (code,)).fetchone()
+    if row is None:
+        raise NotFoundError(f"no such patient: {code}")
+    return int(row["id"])
+
+
 def list_patients(
     store: Store,
     *,
