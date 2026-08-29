@@ -19,6 +19,7 @@ from rookery import (
     __version__,
     cli_care,
     cli_enclosures,
+    cli_facility,
     cli_finance,
     cli_intake,
     cli_operations,
@@ -77,6 +78,7 @@ def build_parser() -> argparse.ArgumentParser:
     cli_stock.register(commands)
     cli_intake.register(commands)
     cli_transports.register(commands)
+    cli_facility.register(commands)
     cli_reports.register(commands)
     return parser
 
@@ -134,6 +136,8 @@ def _dispatch(args: argparse.Namespace) -> int:
             return cli_intake.run(store, args)
         if args.command == "transport":
             return cli_transports.run(store, args)
+        if args.command == "maintenance":
+            return cli_facility.run(store, args)
         if args.command == "report":
             return cli_reports.run(store, args)
         if args.command == "audit":
