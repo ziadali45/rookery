@@ -117,3 +117,38 @@ def get_work_order(store: Store, code: str) -> WorkOrder:
     if row is None:
         raise NotFoundError(f"no such work order: {code}")
     return row_record(WorkOrder, row)
+
+
+def list_work_orders(
+    store: Store,
+    *,
+    enclosure_slug: str | None = None,
+    status: str | None = None,
+    priority: str | None = None,
+    assignee_slug: str | None = None,
+) -> list[WorkOrder]:
+    """Work orders, most urgent first: priority rank, then due date."""
+    if status is not None:
+        require_choice(status, WORK_ORDER_STATUSES, field="status")
+    if priority is not None:
+        require_choice(priority, WORK_ORDER_PRIORITIES, field="priority")
+    rows = store.connection.execute(
+        _SELECT + " WHERE (? IS NULL OR enclosures.slug = ?)"
+        " AND (? IS NULL OR work_orders.status = ?)"
+        " AND (? IS NULL OR work_orders.priority = ?)"
+        " AND (? IS NULL OR people.slug = ?)"
+        " ORDER BY CASE work_orders.priority WHEN 'critical' THEN 0"
+        " WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END,"
+        " work_orders.due_on, work_orders.id",
+        (
+            enclosure_slug,
+            enclosure_slug,
+            status,
+            status,
+            priority,
+            priority,
+            assignee_slug,
+            assignee_slug,
+        ),
+    ).fetchall()
+    return [row_record(WorkOrder, row) for row in rows]
