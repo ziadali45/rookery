@@ -31,6 +31,7 @@ def test_collect_and_list(store: Store) -> None:
     sample = _collect(store, project.slug)
     assert sample.status == "collected"
     assert [s.id for s in list_samples(store, project_slug=project.slug)] == [sample.id]
+    assert list_samples(store, patient_code="kite-001") == []
 
 
 def test_collect_refused_draft_and_expired_ethics(store: Store) -> None:
