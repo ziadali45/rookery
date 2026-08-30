@@ -15,7 +15,7 @@ from datetime import date, datetime, timezone
 
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError
 from rookery.patient_refs import require_open_patient
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.stock_batches import record_movement
 from rookery.stock_items import require_stock_item_id
 from rookery.store import Store
@@ -275,12 +275,12 @@ def list_movements(
     if kind is not None:
         require_choice(kind, MOVEMENT_KINDS, field="kind")
     require_positive_int(limit, field="limit")
-    rows = store.connection.execute(
-        f"{_SELECT}"
-        " WHERE (? IS NULL OR stock_items.slug = ?)"
+    return list_records(
+        store.connection,
+        StockMovement,
+        f"{_SELECT} WHERE (? IS NULL OR stock_items.slug = ?)"
         " AND (? IS NULL OR stock_movements.batch_id = ?)"
         " AND (? IS NULL OR stock_movements.kind = ?)"
         " ORDER BY stock_movements.occurred_on, stock_movements.id LIMIT ?",
         (item_slug, item_slug, batch_id, batch_id, kind, kind, limit),
-    ).fetchall()
-    return [row_record(StockMovement, row) for row in rows]
+    )

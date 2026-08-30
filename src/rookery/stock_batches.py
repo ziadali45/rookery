@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone
 
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.stock_items import require_stock_item_id
 from rookery.store import Store
 from rookery.validation import (
@@ -149,9 +149,10 @@ def get_batch(store: Store, batch_id: int) -> StockBatch:
 
 
 def list_batches(store: Store, *, item_slug: str | None = None) -> list[StockBatch]:
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        StockBatch,
         f"{_SELECT} WHERE (? IS NULL OR stock_items.slug = ?){_GROUP}"
         " ORDER BY stock_batches.expiry_on, stock_batches.received_on, stock_batches.id",
         (item_slug, item_slug),
-    ).fetchall()
-    return [row_record(StockBatch, row) for row in rows]
+    )
