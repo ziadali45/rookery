@@ -209,6 +209,19 @@ def operational_findings(
             "SELECT COUNT(*) FROM report_figures WHERE verified_by = ''",
             (),
         ),
+        (
+            "active_retention_holds",
+            "legal hold(s) blocking retention action",
+            "SELECT COUNT(*) FROM retention_holds WHERE released_on IS NULL",
+            (),
+        ),
+        (
+            "stale_archival_runs",
+            "archival run(s) planned over 30 days ago",
+            "SELECT COUNT(*) FROM archival_runs WHERE status = 'planned'"
+            " AND julianday(?) - julianday(run_on) > 30",
+            (today,),
+        ),
     ]
     return [
         count_finding(name, int(conn.execute(sql, params).fetchone()[0]), label)
