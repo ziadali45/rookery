@@ -15,9 +15,8 @@ from rookery.errors import InvalidInputError
 from rookery.records import DictRecord
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store, require_key_free
-from rookery.transitions import transition_slug_status
 from rookery.validation import due_state as derive_due_state
-from rookery.validation import require_actor, require_choice, require_name, require_non_negative_int
+from rookery.validation import require_choice, require_name, require_non_negative_int
 
 VEHICLE_KINDS = ("van", "pickup", "car", "trailer", "boat")
 VEHICLE_STATUSES = ("active", "maintenance", "retired")
@@ -127,16 +126,12 @@ def list_vehicles(
 def change_vehicle_status(
     store: Store, *, actor: str, slug: str, new_status: str, now: datetime | None = None
 ) -> Vehicle:
-    transition_slug_status(
+    return VEHICLES.transition(
         store,
-        table="vehicles",
-        label="vehicle",
-        entity="vehicle",
+        actor=actor,
         slug=slug,
         new_status=new_status,
         statuses=VEHICLE_STATUSES,
         allowed=_TRANSITIONS,
-        actor=require_actor(actor),
         now=now,
     )
-    return get_vehicle(store, slug)

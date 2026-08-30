@@ -22,6 +22,7 @@ from rookery.errors import InvalidInputError
 from rookery.records import list_records, row_record
 from rookery.schema_tables import TABLES
 from rookery.store import Store, create_slug_row, fetch_by_slug
+from rookery.transitions import transition_slug_status
 from rookery.validation import require_actor, require_name, slugify
 
 T = TypeVar("T")
@@ -142,6 +143,34 @@ class SlugEntity(Generic[T]):
             now=now,
             check=check,
         )
+
+    def transition(
+        self,
+        store: Store,
+        *,
+        actor: str,
+        slug: str,
+        new_status: str,
+        statuses: tuple[str, ...],
+        allowed: Mapping[str, frozenset[str]],
+        guard: Callable[[sqlite3.Connection, sqlite3.Row], None] | None = None,
+        now: datetime | None = None,
+    ) -> T:
+        """Move along the domain's transition table, then read back."""
+        transition_slug_status(
+            store,
+            table=self.table,
+            label=self.label,
+            entity=self.entity,
+            actor=require_actor(actor),
+            slug=slug,
+            new_status=new_status,
+            statuses=statuses,
+            allowed=allowed,
+            guard=guard,
+            now=now,
+        )
+        return self.get(store, slug)
 
     def list(self, store: Store) -> list[T]:
         # Table and order clause are allowlisted at declaration time.
