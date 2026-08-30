@@ -91,4 +91,26 @@ FLEET_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX fuel_logs_person_idx ON fuel_logs (person_id, filled_on);
         """,
     ),
+    (
+        66,
+        """
+        CREATE TABLE equipment (
+            id INTEGER PRIMARY KEY,
+            slug TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            category TEXT NOT NULL CHECK (category IN
+                ('medical', 'capture', 'housing', 'kitchen', 'office', 'safety')),
+            status TEXT NOT NULL DEFAULT 'available'
+                CHECK (status IN ('available', 'in-use', 'maintenance', 'retired')),
+            location TEXT NOT NULL DEFAULT '',
+            acquired_on TEXT NOT NULL,
+            calibration_due_on TEXT,
+            test_due_on TEXT,
+            replacement_cents INTEGER NOT NULL DEFAULT 0
+                CHECK (replacement_cents >= 0),
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+        );
+        CREATE INDEX equipment_status_idx ON equipment (status, category, slug);
+        """,
+    ),
 )

@@ -91,4 +91,5 @@ TABLES = (
     "vehicles",
     "vehicle_services",
     "fuel_logs",
+    "equipment",
 )
