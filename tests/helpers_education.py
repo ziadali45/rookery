@@ -7,6 +7,7 @@ from datetime import date
 from helpers_seed import make_person, qualify_person
 from rookery.school_visits import SchoolVisit, book_visit
 from rookery.store import Store
+from rookery.talks import Talk, schedule_talk
 
 VISIT_ON = date(2027, 1, 15)
 
@@ -35,4 +36,17 @@ def make_visit(
         adults=adults,
         guide_slug="gina-guide",
         fee_cents=fee_cents,
+    )
+
+
+def make_talk(store: Store, *, talk_on: date = VISIT_ON) -> Talk:
+    return schedule_talk(
+        store,
+        actor="ada",
+        title="Kites of the valley",
+        topic="species",
+        speaker_slug="gina-guide",
+        talk_on=talk_on,
+        audience=40,
+        fee_cents=5000,
     )
