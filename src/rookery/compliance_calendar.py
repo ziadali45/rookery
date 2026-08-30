@@ -103,6 +103,8 @@ _SOURCES = (
     " shared_protocols.review_due_on AS due_on FROM shared_protocols"
     " JOIN partner_orgs ON partner_orgs.id = shared_protocols.partner_id"
     " WHERE shared_protocols.status = 'current'",
+    "SELECT 'report-pack-due' AS kind, slug AS label, due_on"
+    " FROM report_packs WHERE status NOT IN ('published', 'withdrawn')",
 )
 
 
