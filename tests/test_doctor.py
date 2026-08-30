@@ -100,3 +100,19 @@ def test_intake_orphan_findings(tmp_path: Path) -> None:
     assert statuses["transporting_without_transport"] == "fail"
     assert statuses["admitted_intake_without_patient"] == "ok"
     assert report.exit_status == 1
+
+
+def test_stale_intake_warns(tmp_path: Path) -> None:
+    path = tmp_path / "centre.db"
+    store = Store(path)
+    store.connection.execute(
+        "INSERT INTO intake_reports (code, found_location, found_at, condition,"
+        " status, created_at, updated_at) VALUES"
+        " ('intake-001', 'Path', '2026-12-01T08:00:00Z', 'injured',"
+        "  'new', '2026-12-01T08:00:00Z', '2026-12-01T08:00:00Z')"
+    )
+    store.close()
+    moment = datetime(2026, 12, 20, 9, 0, tzinfo=timezone.utc)
+    report = inspect_database(path, now=moment)
+    statuses = {finding.check: finding.status for finding in report.findings}
+    assert statuses["stale_intake"] == "warn"
