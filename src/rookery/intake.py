@@ -9,13 +9,14 @@ young dominate, then condition and age class.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
 
 from rookery.errors import NotFoundError, StateTransitionError
 from rookery.patients import AGE_CLASSES
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.store import Store, insert_row, require_key_free
 from rookery.validation import (
     current_moment,
@@ -193,27 +194,28 @@ def list_intake_reports(
 ) -> list[IntakeReport]:
     if status is not None:
         require_choice(status, INTAKE_STATUSES, field="status")
-    rows = store.connection.execute(
-        f"{INTAKE_SELECT}"
-        " WHERE (? IS NULL OR intake_reports.status = ?)"
+    return list_records(
+        store.connection,
+        IntakeReport,
+        f"{INTAKE_SELECT} WHERE (? IS NULL OR intake_reports.status = ?)"
         " AND (? IS NULL OR intake_reports.priority_score >= ?)"
         " ORDER BY intake_reports.priority_score DESC,"
         " intake_reports.found_at, intake_reports.id",
         (status, status, min_priority, min_priority),
-    ).fetchall()
-    return [row_record(IntakeReport, row) for row in rows]
+    )
 
 
 def triage_queue(store: Store) -> list[IntakeReport]:
     """Open reports, most urgent first; ties go to the earliest found."""
-    placeholders = ", ".join("?" for _ in OPEN_INTAKE_STATUSES)
-    rows = store.connection.execute(
-        f"{INTAKE_SELECT} WHERE intake_reports.status IN ({placeholders})"
+    return list_records(
+        store.connection,
+        IntakeReport,
+        f"{INTAKE_SELECT} WHERE intake_reports.status IN"
+        " (SELECT value FROM json_each(?))"
         " ORDER BY intake_reports.priority_score DESC,"
         " intake_reports.found_at, intake_reports.id",
-        OPEN_INTAKE_STATUSES,
-    ).fetchall()
-    return [row_record(IntakeReport, row) for row in rows]
+        (json.dumps(list(OPEN_INTAKE_STATUSES)),),
+    )
 
 
 def mark_triaged(

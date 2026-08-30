@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from rookery.errors import InvalidInputError, NotFoundError, StateTransitionError
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.species import HABITATS
 from rookery.store import Store, create_slug_row, fetch_by_slug
 from rookery.validation import (
@@ -100,13 +100,13 @@ def list_release_sites(
 ) -> list[ReleaseSite]:
     require_optional_choice(habitat, HABITATS, field="habitat")
     require_optional_choice(status, SITE_STATUSES, field="status")
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        ReleaseSite,
         "SELECT * FROM release_sites"
-        " WHERE (? IS NULL OR habitat = ?) AND (? IS NULL OR status = ?)"
-        " ORDER BY name, id",
+        " WHERE (? IS NULL OR habitat = ?) AND (? IS NULL OR status = ?) ORDER BY name, id",
         (habitat, habitat, status, status),
-    ).fetchall()
-    return [row_record(ReleaseSite, row) for row in rows]
+    )
 
 
 def retire_release_site(
