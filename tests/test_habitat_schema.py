@@ -34,3 +34,8 @@ def test_invasive_control_table_exists(store: Store) -> None:
 def test_camera_traps_table_exists(store: Store) -> None:
     assert BUILD_SCHEMA_VERSION >= 80
     assert "camera_traps" in TABLES
+
+
+def test_trap_captures_table_exists(store: Store) -> None:
+    assert BUILD_SCHEMA_VERSION >= 81
+    assert "trap_captures" in TABLES

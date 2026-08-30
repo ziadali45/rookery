@@ -106,4 +106,5 @@ TABLES = (
     "tree_surveys",
     "invasive_control",
     "camera_traps",
+    "trap_captures",
 )

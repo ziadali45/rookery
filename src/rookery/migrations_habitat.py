@@ -114,4 +114,24 @@ HABITAT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON camera_traps (zone_id, status, slug);
         """,
     ),
+    (
+        81,
+        """
+        CREATE TABLE trap_captures (
+            id INTEGER PRIMARY KEY,
+            trap_id INTEGER NOT NULL REFERENCES camera_traps (id),
+            captured_at TEXT NOT NULL,
+            species_id INTEGER REFERENCES species (id),
+            individual_count INTEGER NOT NULL CHECK (individual_count >= 1),
+            confidence TEXT NOT NULL CHECK (confidence IN
+                ('certain', 'probable', 'possible')),
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX trap_captures_trap_idx
+            ON trap_captures (trap_id, captured_at, id);
+        CREATE INDEX trap_captures_species_idx
+            ON trap_captures (species_id, captured_at);
+        """,
+    ),
 )
