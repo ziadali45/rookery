@@ -86,6 +86,9 @@ TABLES = (
     "prevention_rules",
     "prevention_administrations",
     "behaviour_observations",
+    "diet_plans",
+    "diet_items",
+    "diet_supplements",
 )
 
 _IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9_]*$")

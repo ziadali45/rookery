@@ -1,0 +1,41 @@
+"""Community migrations (versions 34+): nutrition, enrichment, and
+membership. Append-only; never edit a shipped entry.
+"""
+
+from __future__ import annotations
+
+COMMUNITY_MIGRATIONS: tuple[tuple[int, str], ...] = (
+    (
+        34,
+        """
+        CREATE TABLE diet_plans (
+            id INTEGER PRIMARY KEY,
+            slug TEXT NOT NULL UNIQUE,
+            species_id INTEGER NOT NULL REFERENCES species (id),
+            name TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE diet_items (
+            id INTEGER PRIMARY KEY,
+            plan_id INTEGER NOT NULL REFERENCES diet_plans (id),
+            food_name TEXT NOT NULL,
+            grams_per_kg_milli INTEGER NOT NULL CHECK (grams_per_kg_milli > 0),
+            created_at TEXT NOT NULL,
+            UNIQUE (plan_id, food_name)
+        );
+        CREATE TABLE diet_supplements (
+            id INTEGER PRIMARY KEY,
+            plan_id INTEGER NOT NULL REFERENCES diet_plans (id),
+            name TEXT NOT NULL,
+            dose_milli INTEGER NOT NULL CHECK (dose_milli > 0),
+            unit TEXT NOT NULL,
+            frequency TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE (plan_id, name)
+        );
+        """,
+    ),
+)
