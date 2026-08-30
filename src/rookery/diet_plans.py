@@ -13,7 +13,7 @@ from datetime import datetime
 
 from rookery.errors import NotFoundError
 from rookery.records import DictRecord, list_records, row_record
-from rookery.store import Store, fetch_by_slug, insert_row, require_slug_free
+from rookery.store import Store, create_slug_row, fetch_by_slug
 from rookery.validation import require_actor, require_name, slugify, stamp_now
 
 _SELECT = (
@@ -56,13 +56,19 @@ def create_diet_plan(
     actor = require_actor(actor)
     name = require_name(name)
     slug = slugify(name)
-    stamp = stamp_now(now)
-    with store.transaction() as conn:
-        species_id = require_species_id(conn, species_slug)
-        require_slug_free(conn, "diet_plans", slug, label="diet plan")
-        values = {"slug": slug, "species_id": species_id, "name": name, "notes": notes.strip()}
-        insert_row(conn, "diet_plans", {**values, "created_at": stamp, "updated_at": stamp})
-        store.audit(actor, "create", "diet_plan", slug, f"species={species_slug}", now)
+    values = {"slug": slug, "name": name, "notes": notes.strip()}
+    create_slug_row(
+        store,
+        "diet_plans",
+        slug,
+        label="diet plan",
+        entity="diet_plan",
+        actor=actor,
+        values=values,
+        detail=f"species={species_slug}",
+        now=now,
+        check=lambda conn: {"species_id": require_species_id(conn, species_slug)},
+    )
     return get_diet_plan(store, slug)
 
 
