@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 
 from rookery.records import DictRecord, list_records
 from rookery.store import Store
-from rookery.validation import basis_points, require_non_negative_int
+from rookery.validation import basis_points, expiry_window
 
 
 @dataclass(frozen=True)
@@ -95,8 +95,7 @@ class ExpiringGrant(DictRecord):
 
 def expiring_grants(store: Store, *, as_of: date, within_days: int = 90) -> list[ExpiringGrant]:
     """Awarded grants ending soon with money still unspent."""
-    require_non_negative_int(within_days, field="within_days")
-    horizon = (as_of + timedelta(days=within_days)).isoformat()
+    start, horizon = expiry_window(as_of, within_days)
     return list_records(
         store.connection,
         ExpiringGrant,
@@ -110,5 +109,5 @@ def expiring_grants(store: Store, *, as_of: date, within_days: int = 90) -> list
         " WHERE grants.status = 'awarded' AND grants.ends_on BETWEEN ? AND ?"
         " GROUP BY grants.id HAVING remaining_cents > 0"
         " ORDER BY grants.ends_on, grants.slug",
-        (as_of.isoformat(), as_of.isoformat(), horizon),
+        (start, start, horizon),
     )
