@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 
 from rookery.errors import InvalidInputError, NotFoundError, StateTransitionError
 from rookery.patient_refs import require_patient_id
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -52,12 +52,13 @@ def list_sightings(
     require_patient_id(store, patient_code)
     if condition is not None:
         require_choice(condition, SIGHTING_CONDITIONS, field="condition")
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        Sighting,
         f"{_SELECT} WHERE patients.code = ? AND (? IS NULL OR sightings.condition = ?)"
         " ORDER BY sightings.seen_at, sightings.id",
         (patient_code, condition, condition),
-    ).fetchall()
-    return [row_record(Sighting, row) for row in rows]
+    )
 
 
 def record_sighting(

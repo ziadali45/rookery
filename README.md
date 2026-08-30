@@ -59,6 +59,11 @@ ready — released back where they belong.
   attributed to a patient or the centre generally. Reports total
   donations by month and fund, costs by category and patient, and the
   net position, all net of reversals.
+- **Grants and budgets** — grant applications with reporting
+  deadlines, spend attributed from the cost ledger with overspend,
+  category, and period restrictions refused, expiring-grant and
+  portfolio reports, and annual category budgets with exact monthly
+  phasing, variance, run-rate forecast, and monthly actuals.
 
 - **Intake and transports** — finder reports with reporter contact,
   found location/time, circumstances, and species guess, scored for
@@ -383,6 +388,10 @@ answer.
 | `donor add` / `list` | Donor records |
 | `donate add` / `list` / `void` / `report` | Donations, reversals, totals by month/fund |
 | `cost add` / `list` / `report` | Care costs, totals, and net position (`--by net`) |
+| `grant add` / `list` / `show` / `status` | Grants with derived spend and remaining |
+| `grant deadline` / `deadlines` / `submit` / `overdue` / `due-soon` | Grant deadlines |
+| `grant link-cost` / `unlink-cost` / `spend` / `spend-by-category` / `report` / `expiring` / `portfolio` | Grants |
+| `budget set` / `show` / `list` / `phasing` / `variance` / `forecast` / `total` / `monthly` / `unbudgeted` | Budgets |
 | `doctor` | Read-only health checks; exit 1 findings, 2 unusable |
 | `audit list` / `show` / `export` | Audit trail filters; JSON-lines export |
 | `backup PATH` / `restore PATH` | Online snapshot + SHA-256 sidecar; verified restore |

@@ -221,6 +221,14 @@ def _orphan_findings(conn: sqlite3.Connection) -> list[Finding]:
             "admitted intake report(s) with no patient",
         ),
         (
+            "overspent_grants",
+            "SELECT COUNT(*) FROM grants g WHERE"
+            " (SELECT COALESCE(SUM(c.amount_cents), 0) FROM grant_costs gc"
+            "  JOIN costs c ON c.id = gc.cost_id WHERE gc.grant_id = g.id)"
+            " > g.amount_cents",
+            "grant(s) spent beyond their amount",
+        ),
+        (
             "active_transport_for_closed_intake",
             "SELECT COUNT(*) FROM transports t"
             " JOIN intake_reports r ON r.id = t.intake_report_id"

@@ -150,8 +150,8 @@ def fetch_by_slug(conn: sqlite3.Connection, table: str, slug: str, *, label: str
     """Fetch one row by slug or raise the shared not-found error."""
     row: sqlite3.Row | None = conn.execute(
         # Allowlisted table; the slug stays bound.
-        f"SELECT * FROM {_table(table)} WHERE slug = ?",
-        (slug,),  # nosec B608
+        f"SELECT * FROM {_table(table)} WHERE slug = ?",  # nosec B608
+        (slug,),
     ).fetchone()
     if row is None:
         raise NotFoundError(f"no such {label}: {slug}")

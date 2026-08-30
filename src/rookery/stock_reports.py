@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.store import Store
 from rookery.validation import require_non_negative_int
 
@@ -46,11 +46,12 @@ _BALANCE_SELECT = (
 
 def item_balances(store: Store, *, as_of: date) -> list[ItemBalance]:
     """Balance per item, split usable vs expired on ``as_of``."""
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        ItemBalance,
         f"{_BALANCE_SELECT} GROUP BY stock_items.id ORDER BY stock_items.slug",
         (as_of.isoformat(), as_of.isoformat()),
-    ).fetchall()
-    return [row_record(ItemBalance, row) for row in rows]
+    )
 
 
 @dataclass(frozen=True)
@@ -68,7 +69,9 @@ def expiry_report(store: Store, *, as_of: date, within_days: int = 30) -> list[E
     """Batches with stock left that are expired or expire within N days."""
     require_non_negative_int(within_days, field="within_days")
     horizon = (as_of + timedelta(days=within_days)).isoformat()
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        ExpiryEntry,
         "SELECT stock_batches.id AS batch_id, stock_items.slug AS item_slug,"
         " stock_batches.lot_code AS lot_code,"
         " COALESCE(SUM(stock_movements.delta_milli), 0) AS balance_milli,"
@@ -83,8 +86,7 @@ def expiry_report(store: Store, *, as_of: date, within_days: int = 30) -> list[E
         " GROUP BY stock_batches.id HAVING balance_milli > 0"
         " ORDER BY stock_batches.expiry_on, stock_batches.id",
         (as_of.isoformat(), as_of.isoformat(), horizon),
-    ).fetchall()
-    return [row_record(ExpiryEntry, row) for row in rows]
+    )
 
 
 @dataclass(frozen=True)
@@ -139,10 +141,11 @@ def low_stock(store: Store, *, as_of: date) -> list[ItemBalance]:
     A threshold of zero means no reorder point was set, so those items
     are never reported low merely for being empty.
     """
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        ItemBalance,
         f"{_BALANCE_SELECT} GROUP BY stock_items.id"
         " HAVING reorder_threshold_milli > 0 AND usable_milli <= reorder_threshold_milli"
         " ORDER BY stock_items.slug",
         (as_of.isoformat(), as_of.isoformat()),
-    ).fetchall()
-    return [row_record(ItemBalance, row) for row in rows]
+    )

@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.store import Store, create_slug_row, fetch_by_slug
 from rookery.validation import require_actor, require_email, require_name, slugify
 
@@ -51,5 +51,4 @@ def get_donor(store: Store, slug: str) -> Donor:
 
 
 def list_donors(store: Store) -> list[Donor]:
-    rows = store.connection.execute("SELECT * FROM donors ORDER BY name, id").fetchall()
-    return [row_record(Donor, row) for row in rows]
+    return list_records(store.connection, Donor, "SELECT * FROM donors ORDER BY name, id")

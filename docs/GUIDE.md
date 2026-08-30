@@ -442,6 +442,43 @@ python -m rookery --db centre.db event book --actor ada \
 python -m rookery --db centre.db event check-in 1 --actor ada
 ```
 
+## Grants and budgets
+
+A grant starts as an application. Only an awarded grant can carry
+spend, and spend links existing cost rows: overspend, a cost outside
+the grant period, or a cost in the wrong restricted category is
+refused. Remaining is always derived from the linked costs.
+
+```bash
+python -m rookery --db centre.db grant add --actor ada \
+    --funder "River Trust" --title "Aviary Roof" --amount 5000.00 \
+    --starts-on 2026-01-01 --ends-on 2026-12-31 --category facilities
+python -m rookery --db centre.db grant status river-trust-aviary-roof \
+    --actor ada --to awarded
+python -m rookery --db centre.db grant deadline river-trust-aviary-roof \
+    --actor ada --label Interim --due-on 2026-06-30
+python -m rookery --db centre.db grant overdue --as-of 2026-07-10
+python -m rookery --db centre.db grant submit river-trust-aviary-roof \
+    --actor ada --label Interim --on 2026-07-10
+python -m rookery --db centre.db grant report --by funder
+python -m rookery --db centre.db grant expiring --as-of 2026-12-01
+```
+
+Budgets are annual, per cost category, in exact cents. Monthly
+phasing splits the year into twelve shares differing by at most one
+cent; variance and the run-rate forecast compare the budget with
+recorded costs.
+
+```bash
+python -m rookery --db centre.db budget set --actor ada --year 2026 \
+    --category food --amount 1200.00
+python -m rookery --db centre.db budget phasing --year 2026 --category food
+python -m rookery --db centre.db budget variance --year 2026
+python -m rookery --db centre.db budget forecast --year 2026 --as-of 2026-12-01
+python -m rookery --db centre.db budget monthly --year 2026 --category food
+python -m rookery --db centre.db budget total --year 2026
+```
+
 ## Reading the output
 
 Text output is for people; add `--json` before the command for scripts.

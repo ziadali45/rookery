@@ -10,15 +10,16 @@ new patient.
 
 from __future__ import annotations
 
+import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
 
-from rookery.errors import ConflictError, NotFoundError
+from rookery.errors import ConflictError
 from rookery.maintenance import open_critical_work
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.species import HABITATS, SIZE_CLASS_UNITS, Species
 from rookery.store import Store, create_slug_row, fetch_by_slug
-from rookery.transitions import require_transition
+from rookery.transitions import transition_slug_status
 from rookery.validation import (
     require_actor,
     require_choice,
@@ -26,7 +27,6 @@ from rookery.validation import (
     require_optional_choice,
     require_positive_int,
     slugify,
-    stamp_now,
 )
 
 ENCLOSURE_STATUSES = ("available", "maintenance", "quarantine", "closed")
@@ -111,34 +111,19 @@ def list_enclosures(
 ) -> list[Enclosure]:
     require_optional_choice(habitat, HABITATS, field="habitat")
     require_optional_choice(status, ENCLOSURE_STATUSES, field="status")
-    rows = store.connection.execute(
-        "SELECT * FROM enclosures"
-        " WHERE (? IS NULL OR habitat = ?)"
-        " AND (? IS NULL OR status = ?)"
-        " ORDER BY name, id",
+    return list_records(
+        store.connection,
+        Enclosure,
+        "SELECT * FROM enclosures WHERE (? IS NULL OR habitat = ?)"
+        " AND (? IS NULL OR status = ?) ORDER BY name, id",
         (habitat, habitat, status, status),
-    ).fetchall()
-    return [row_record(Enclosure, row) for row in rows]
+    )
 
 
 def change_enclosure_status(
     store: Store, *, actor: str, slug: str, new_status: str, now: datetime | None = None
 ) -> Enclosure:
-    actor = require_actor(actor)
-    require_choice(new_status, ENCLOSURE_STATUSES, field="status")
-    moment = stamp_now(now)
-    with store.transaction() as conn:
-        row = conn.execute("SELECT id, status FROM enclosures WHERE slug = ?", (slug,)).fetchone()
-        if row is None:
-            raise NotFoundError(f"no such enclosure: {slug}")
-        current = str(row["status"])
-        require_transition(
-            label="enclosure",
-            key=slug,
-            current=current,
-            new_status=new_status,
-            allowed=_ALLOWED_TRANSITIONS,
-        )
+    def guard(conn: sqlite3.Connection, row: sqlite3.Row) -> None:
         occupants = conn.execute(
             "SELECT quarantined, COUNT(*) AS total FROM patients"
             " WHERE enclosure_id = ?"
@@ -172,11 +157,18 @@ def change_enclosure_status(
                     f"enclosure {slug} has {critical} open critical work order(s); "
                     "finish them before it becomes available"
                 )
-        conn.execute(
-            "UPDATE enclosures SET status = ?, updated_at = ? WHERE slug = ?",
-            (new_status, moment, slug),
-        )
-        store.audit(
-            actor, f"status:{new_status}", "enclosure", slug, f"{current} -> {new_status}", now
-        )
+
+    transition_slug_status(
+        store,
+        table="enclosures",
+        label="enclosure",
+        entity="enclosure",
+        actor=actor,
+        slug=slug,
+        new_status=new_status,
+        statuses=ENCLOSURE_STATUSES,
+        allowed=_ALLOWED_TRANSITIONS,
+        guard=guard,
+        now=now,
+    )
     return get_enclosure(store, slug)
