@@ -18,6 +18,7 @@ from pathlib import Path
 
 from rookery import (
     __version__,
+    cli_access,
     cli_budgets,
     cli_care,
     cli_clinical,
@@ -106,6 +107,7 @@ _MODULES = (
     cli_reporting,
     cli_retention,
     cli_drops,
+    cli_access,
 )
 _HANDLERS = {
     "enclosure": cli_enclosures.run,
@@ -156,6 +158,7 @@ _HANDLERS = {
     "reporting": cli_reporting.run,
     "retention": cli_retention.run,
     "drops": cli_drops.run,
+    "access": cli_access.run,
     "audit": cli_operations.run_audit,
     "export": cli_operations.run_export,
     "import": cli_operations.run_import,

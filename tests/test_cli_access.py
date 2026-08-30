@@ -1,0 +1,34 @@
+"""Accessibility CLI: profiles."""
+
+from helpers_cli import run_cli
+
+
+def _add_profile(db: str) -> None:
+    assert (
+        run_cli(
+            db,
+            "access",
+            "profile-add",
+            "--actor",
+            "ada",
+            "--name",
+            "Sam Rivers",
+            "--format",
+            "large-print",
+            "--contact",
+            "post",
+            "--font-points",
+            "18",
+        )
+        == 0
+    )
+
+
+def test_profile_cli(db: str) -> None:
+    _add_profile(db)
+    assert run_cli(db, "access", "profile-list") == 0
+    assert run_cli(db, "access", "profile-show", "sam-rivers") == 0
+    assert (
+        run_cli(db, "access", "profile-status", "sam-rivers", "--actor", "ada", "--to", "inactive")
+        == 0
+    )
