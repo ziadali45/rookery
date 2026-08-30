@@ -108,14 +108,7 @@ def add_person(
             " VALUES (?, ?, ?, ?, 'active', ?, ?, ?)",
             (slug, name, email, role, joined_on.isoformat(), stamp, stamp),
         )
-        store.audit(
-            actor=actor,
-            action="add",
-            entity="person",
-            entity_id=slug,
-            detail=f"role={role}",
-            now=now,
-        )
+        store.audit(actor, "add", "person", slug, f"role={role}", now)
     return get_person(store, slug)
 
 
@@ -169,12 +162,7 @@ def change_person_status(
             (new_status, stamp, slug),
         )
         store.audit(
-            actor=actor,
-            action=f"status:{new_status}",
-            entity="person",
-            entity_id=slug,
-            detail=f"{current} -> {new_status}",
-            now=now,
+            actor, f"status:{new_status}", "person", slug, f"{current} -> {new_status}", now
         )
     return get_person(store, slug)
 
@@ -216,14 +204,8 @@ def grant_qualification(
             (int(person["id"]), kind, issued_on.isoformat(), expires_on.isoformat(), stamp),
         )
         qualification_id = int(cursor.lastrowid or 0)
-        store.audit(
-            actor=actor,
-            action="qualify",
-            entity="person",
-            entity_id=person_slug,
-            detail=f"{kind} {issued_on} to {expires_on}",
-            now=now,
-        )
+        detail = f"{kind} {issued_on} to {expires_on}"
+        store.audit(actor, "qualify", "person", person_slug, detail, now)
     row = store.connection.execute(
         "SELECT qualifications.*, people.slug AS person_slug FROM qualifications"
         " JOIN people ON people.id = qualifications.person_id WHERE qualifications.id = ?",

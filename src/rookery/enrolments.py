@@ -109,12 +109,7 @@ def enrol(
                 },
             )
         store.audit(
-            actor=actor,
-            action=f"enrol:{status}",
-            entity="course-session",
-            entity_id=session_code,
-            detail=f"person={person_slug}",
-            now=now,
+            actor, f"enrol:{status}", "course-session", session_code, f"person={person_slug}", now
         )
     return get_enrolment(store, session_code, person_slug)
 
@@ -166,12 +161,5 @@ def cancel_enrolment(
         detail = f"person={person_slug}"
         if promoted is not None:
             detail += f"; promoted={promoted}"
-        store.audit(
-            actor=actor,
-            action="enrol:cancelled",
-            entity="course-session",
-            entity_id=session_code,
-            detail=detail,
-            now=now,
-        )
+        store.audit(actor, "enrol:cancelled", "course-session", session_code, detail, now)
     return get_enrolment(store, session_code, person_slug)
