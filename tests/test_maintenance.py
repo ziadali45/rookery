@@ -8,6 +8,7 @@ import pytest
 
 from helpers import make_enclosure, make_person
 from rookery.costs import record_cost
+from rookery.enclosures import change_enclosure_status
 from rookery.errors import (
     ConflictError,
     InvalidInputError,
@@ -149,3 +150,14 @@ def test_maintenance_summary_derives_load(store: Store) -> None:
     assert (row.open_orders, row.open_critical, row.overdue_orders) == (1, 1, 1)
     assert row.linked_cost_cents == 0
     assert row.oldest_open_due_on == "2026-12-30"
+
+
+def test_critical_work_blocks_enclosure_available(store: Store) -> None:
+    make_enclosure(store)
+    _order(store, priority="critical")
+    change_enclosure_status(store, actor="ada", slug="north-aviary", new_status="maintenance")
+    with pytest.raises(ConflictError, match="critical work"):
+        change_enclosure_status(store, actor="ada", slug="north-aviary", new_status="available")
+    transition_work_order(store, actor="ada", code="wo-001", new_status="done")
+    back = change_enclosure_status(store, actor="ada", slug="north-aviary", new_status="available")
+    assert back.status == "available"

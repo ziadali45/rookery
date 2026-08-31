@@ -283,6 +283,17 @@ def overdue_work_orders(store: Store, *, on: date) -> list[WorkOrder]:
     return [row_record(WorkOrder, row) for row in rows]
 
 
+def open_critical_work(conn: sqlite3.Connection, enclosure_id: int) -> int:
+    """Open critical orders against an enclosure, read inside the lock."""
+    row = conn.execute(
+        "SELECT COUNT(*) AS total FROM work_orders"
+        " WHERE enclosure_id = ? AND priority = 'critical'"
+        " AND status IN ('open', 'in-progress')",
+        (enclosure_id,),
+    ).fetchone()
+    return int(row["total"])
+
+
 @dataclass(frozen=True)
 class EnclosureMaintenance(DictRecord):
     enclosure_slug: str
