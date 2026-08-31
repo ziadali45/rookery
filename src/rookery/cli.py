@@ -18,6 +18,7 @@ from pathlib import Path
 from rookery import (
     __version__,
     cli_care,
+    cli_clinical,
     cli_enclosures,
     cli_facility,
     cli_finance,
@@ -84,6 +85,7 @@ def build_parser() -> argparse.ArgumentParser:
     cli_training.register(commands)
     cli_incidents.register(commands)
     cli_reports.register(commands)
+    cli_clinical.register(commands)
     return parser
 
 
@@ -148,6 +150,8 @@ def _dispatch(args: argparse.Namespace) -> int:
             return cli_incidents.run(store, args)
         if args.command == "report":
             return cli_reports.run(store, args)
+        if args.command == "lab":
+            return cli_clinical.run(store, args)
         if args.command == "audit":
             return cli_operations.run_audit(store, args)
         if args.command == "export":

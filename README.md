@@ -98,6 +98,8 @@ ready — released back where they belong.
   follow-up actions with an active owner and due date, closure gated
   on every action being done, and an incident-rate report in exact
   basis points.
+- **Laboratory** — `lab type-add` / `lab type-list` define measurable
+  test types in exact milli-units.
 - **Operations** — structured text/JSON logging on stderr, a `doctor`
   health check (integrity, foreign keys, permissions, schema,
   overdue tasks, expiring qualifications and stock), audit-trail
