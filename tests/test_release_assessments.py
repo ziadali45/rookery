@@ -16,13 +16,12 @@ from rookery.errors import (
     PermissionRuleError,
     StateTransitionError,
 )
-from rookery.release_assessments import (
+from rookery.release_assessments import get_release_assessment, list_release_assessments
+from rookery.release_criteria import (
     CriterionInput,
     ReleaseCriterion,
     derive_overall,
     derived_criteria,
-    get_release_assessment,
-    list_release_assessments,
     validate_manual_criteria,
 )
 from rookery.release_sites import create_release_site
