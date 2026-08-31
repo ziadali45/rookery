@@ -31,6 +31,7 @@ from rookery.retention_policies import (
     list_policies,
     retire_policy,
 )
+from rookery.retention_summary import retention_summary
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -82,6 +83,7 @@ def register(subparsers: SubParsers) -> None:
     add_notes(dispose)
     disposals = add_command(group, "disposal-list", "list disposals")
     add_optional(disposals, "--policy")
+    add_command(group, "summary", "retention headline counts")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -190,6 +192,13 @@ def run(store: Store, args: argparse.Namespace) -> int:
         return emit_one(
             record, args, f"disposed {record.items_count} cert {record.certificate_ref}"
         )
-    disposals = list_disposals(store, policy_slug=args.policy)
-    columns = ["id", "policy_slug", "method", "disposed_on", "items_count", "certificate_ref"]
-    return emit_list(disposals, args, columns, "no disposals")
+    if verb == "disposal-list":
+        disposals = list_disposals(store, policy_slug=args.policy)
+        columns = ["id", "policy_slug", "method", "disposed_on", "items_count", "certificate_ref"]
+        return emit_list(disposals, args, columns, "no disposals")
+    summary = retention_summary(store)
+    text = (
+        f"policies {summary.policies} holds {summary.active_holds}"
+        f" runs open {summary.runs_open} items pending {summary.items_pending}"
+    )
+    return emit_one(summary, args, text)
