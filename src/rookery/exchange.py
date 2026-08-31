@@ -133,6 +133,12 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "camera_traps",
         "trap_captures",
     ),
+    "partnerships": (
+        "partner_orgs",
+        "partner_mous",
+        "partner_referrals",
+        "shared_protocols",
+    ),
     "audit": ("audit_log",),
 }
 
