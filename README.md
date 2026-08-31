@@ -464,7 +464,7 @@ answer.
 | `vehicle due` / `costs` | Due queue; service + fuel spend |
 | `vehicle defect` / `defects` / `defect-fix` / `timeline` | Defect log; vehicle history |
 | `equipment add` / `list` / `show` / `move` / `relocate` | Asset register |
-| `equipment test` / `tests` / `due` / `summary` | Calibration/PAT; due queue |
+| `equipment test` / `tests` / `due` / `summary` / `timeline` | Calibration/PAT; due queue; history |
 | `equipment checkout` / `return` / `loans` / `overdue-loans` | Asset loans |
 | `safety risk-add` / `risk-list` / `risk-show` / `risk-move` | Risk assessments |
 | `safety risk-review` / `risk-reviews` / `risk-due` | Reviews and review queue |

@@ -30,6 +30,7 @@ from rookery.equipment import (
 from rookery.equipment_loans import checkout_equipment, list_loans, overdue_loans, return_equipment
 from rookery.equipment_reports import due_equipment, equipment_summary
 from rookery.equipment_tests import TEST_KINDS, TEST_RESULTS, list_tests, record_test
+from rookery.equipment_timeline import equipment_timeline
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -61,6 +62,7 @@ def register(commands: SubParsers) -> None:
     test.add_argument("--tester", default="")
     test.add_argument("--notes", default="")
     add_slug_command(group, "tests", "list test history")
+    add_slug_command(group, "timeline", "asset history in order")
     checkout = add_slug_command(group, "checkout", "loan an asset out", actor=True)
     add_required(checkout, "--person", "--on", "--due-on")
     checkout.add_argument("--condition", default="")
@@ -138,6 +140,13 @@ def run(store: Store, args: argparse.Namespace) -> int:
             args,
             ["id", "tested_on", "kind", "result", "next_due_on", "tester"],
             "no tests recorded",
+        )
+    if verb == "timeline":
+        return emit_list(
+            equipment_timeline(store, args.slug),
+            args,
+            ["on", "kind", "detail"],
+            "no asset history yet",
         )
     if verb == "checkout":
         loan = checkout_equipment(
