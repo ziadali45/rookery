@@ -101,4 +101,5 @@ TABLES = (
     "vehicle_bookings",
     "risk_actions",
     "vehicle_defects",
+    "grounds_zones",
 )
