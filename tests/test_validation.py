@@ -6,6 +6,7 @@ from rookery.errors import InvalidInputError
 from rookery.validation import (
     basis_points,
     current_moment,
+    expiry_window,
     format_timestamp,
     parse_date,
     parse_timestamp,
@@ -101,6 +102,13 @@ def test_require_date_window() -> None:
         require_date_window(
             date(2026, 2, 1), date(2026, 1, 1), start_field="issued_on", end_field="expires_on"
         )
+
+
+def test_expiry_window_is_inclusive_and_refuses_negative() -> None:
+    assert expiry_window(date(2026, 1, 1), 30) == ("2026-01-01", "2026-01-31")
+    assert expiry_window(date(2026, 1, 1), 0) == ("2026-01-01", "2026-01-01")
+    with pytest.raises(InvalidInputError, match="within_days"):
+        expiry_window(date(2026, 1, 1), -1)
 
 
 def test_require_optional_choice() -> None:
