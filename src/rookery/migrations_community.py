@@ -38,4 +38,24 @@ COMMUNITY_MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        35,
+        """
+        CREATE TABLE feeding_records (
+            id INTEGER PRIMARY KEY,
+            patient_id INTEGER NOT NULL REFERENCES patients (id),
+            plan_id INTEGER REFERENCES diet_plans (id),
+            fed_on TEXT NOT NULL,
+            food_name TEXT NOT NULL,
+            offered_milli_g INTEGER NOT NULL CHECK (offered_milli_g > 0),
+            eaten_milli_g INTEGER NOT NULL CHECK (eaten_milli_g >= 0),
+            fed_by_id INTEGER NOT NULL REFERENCES people (id),
+            note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            CHECK (eaten_milli_g <= offered_milli_g)
+        );
+        CREATE INDEX feeding_patient_idx
+            ON feeding_records (patient_id, fed_on, id);
+        """,
+    ),
 )
