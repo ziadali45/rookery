@@ -28,6 +28,13 @@ from rookery.diagnoses import (
     record_diagnosis,
     transition_diagnosis,
 )
+from rookery.isolations import (
+    ISOLATION_STATUSES,
+    breach_isolation,
+    complete_isolation,
+    list_isolations,
+    start_isolation,
+)
 from rookery.render import emit_record
 from rookery.store import Store
 from rookery.validation import parse_date
@@ -59,6 +66,17 @@ def register(commands: SubParsers) -> None:
     status = add_command(group, "diagnosis-status", "confirm or rule out", actor=True)
     status.add_argument("diagnosis_id", type=int)
     status.add_argument("--to", required=True, choices=DIAGNOSIS_STATUSES)
+    isolate = add_command(group, "isolate", "start isolation for a diagnosis", actor=True)
+    isolate.add_argument("diagnosis_id", type=int)
+    add_required(isolate, "--on")
+    isolations = add_command(group, "isolations", "list isolations")
+    isolations.add_argument("--status", choices=ISOLATION_STATUSES, default=None)
+    breach = add_command(group, "isolation-breach", "record a breach", actor=True)
+    breach.add_argument("isolation_id", type=int)
+    add_required(breach, "--reason")
+    complete = add_command(group, "isolation-complete", "complete isolation", actor=True)
+    complete.add_argument("isolation_id", type=int)
+    add_required(complete, "--on")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -116,9 +134,41 @@ def run(store: Store, args: argparse.Namespace) -> int:
             ["id", "condition_slug", "diagnosed_on", "status"],
             "no diagnoses",
         )
-    diagnosis = transition_diagnosis(
-        store, actor=args.actor, diagnosis_id=args.diagnosis_id, new_status=args.to
+    if verb == "diagnosis-status":
+        diagnosis = transition_diagnosis(
+            store, actor=args.actor, diagnosis_id=args.diagnosis_id, new_status=args.to
+        )
+        return emit_record(
+            diagnosis, as_json=args.json, text=f"diagnosis {diagnosis.id} {diagnosis.status}"
+        )
+    if verb == "isolate":
+        isolation = start_isolation(
+            store,
+            actor=args.actor,
+            diagnosis_id=args.diagnosis_id,
+            starts_on=parse_date(args.on, field="on"),
+        )
+        return emit_record(
+            isolation,
+            as_json=args.json,
+            text=f"isolation {isolation.id} until {isolation.ends_on}",
+        )
+    if verb == "isolations":
+        return emit_list(
+            list_isolations(store, status=args.status),
+            args,
+            ["id", "patient_code", "condition_slug", "ends_on", "status"],
+            "no isolations",
+        )
+    if verb == "isolation-breach":
+        isolation = breach_isolation(
+            store, actor=args.actor, isolation_id=args.isolation_id, reason=args.reason
+        )
+        return emit_record(isolation, as_json=args.json, text=f"isolation {isolation.id} breached")
+    isolation = complete_isolation(
+        store,
+        actor=args.actor,
+        isolation_id=args.isolation_id,
+        completed_on=parse_date(args.on, field="on"),
     )
-    return emit_record(
-        diagnosis, as_json=args.json, text=f"diagnosis {diagnosis.id} {diagnosis.status}"
-    )
+    return emit_record(isolation, as_json=args.json, text=f"isolation {isolation.id} completed")
