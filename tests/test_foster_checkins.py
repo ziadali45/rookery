@@ -6,24 +6,16 @@ from datetime import date
 
 import pytest
 
-from helpers import foster_store
+from helpers import foster_store, make_placement
 from rookery.errors import InvalidInputError, StateTransitionError
 from rookery.foster_checkins import list_checkins, overdue_checkins, record_checkin
-from rookery.foster_placements import end_placement, place_patient
+from rookery.foster_placements import end_placement
 from rookery.store import Store
 
 
 def seeded_placement(store: Store) -> int:
     foster_store(store)
-    placement = place_patient(
-        store,
-        actor="ada",
-        patient_code="kite-001",
-        carer_slug="mina-hart",
-        starts_on=date(2026, 12, 28),
-        allowance_cents_per_day=450,
-    )
-    return placement.id
+    return make_placement(store).id
 
 
 def test_overdue_derives_from_start_then_last_checkin(store: Store) -> None:

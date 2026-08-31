@@ -10,6 +10,7 @@ import pytest
 
 from helpers import (
     foster_store,
+    make_placement,
     make_stock_item,
     qualify_person,
     receive_stock,
@@ -18,7 +19,6 @@ from helpers import (
 from rookery.care_tasks import generate_care_tasks
 from rookery.doctor import inspect_database
 from rookery.errors import InvalidInputError
-from rookery.foster_placements import place_patient
 from rookery.store import Store
 
 
@@ -128,14 +128,7 @@ def test_stale_intake_warns(tmp_path: Path) -> None:
 def test_overdue_foster_checkin_warns(tmp_path: Path) -> None:
     path = tmp_path / "centre.db"
     store = foster_store(Store(path))
-    place_patient(
-        store,
-        actor="ada",
-        patient_code="kite-001",
-        carer_slug="mina-hart",
-        starts_on=date(2026, 12, 28),
-        allowance_cents_per_day=450,
-    )
+    make_placement(store)
     store.close()
     moment = datetime(2027, 1, 20, 9, 0, tzinfo=timezone.utc)
     report = inspect_database(path, now=moment)
