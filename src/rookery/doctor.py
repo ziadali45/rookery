@@ -198,6 +198,27 @@ def _orphan_findings(conn: sqlite3.Connection) -> list[Finding]:
             " WHERE t.status = 'pending' AND p.closed_at IS NOT NULL",
             "pending task(s) for closed patients",
         ),
+        (
+            "transporting_without_transport",
+            "SELECT COUNT(*) FROM intake_reports r WHERE r.status = 'transporting'"
+            " AND NOT EXISTS (SELECT 1 FROM transports t"
+            "  WHERE t.intake_report_id = r.id"
+            "  AND t.status IN ('assigned', 'en-route', 'arrived'))",
+            "transporting report(s) with no active transport",
+        ),
+        (
+            "admitted_intake_without_patient",
+            "SELECT COUNT(*) FROM intake_reports WHERE outcome = 'admitted' AND patient_id IS NULL",
+            "admitted intake report(s) with no patient",
+        ),
+        (
+            "active_transport_for_closed_intake",
+            "SELECT COUNT(*) FROM transports t"
+            " JOIN intake_reports r ON r.id = t.intake_report_id"
+            " WHERE t.status IN ('assigned', 'en-route', 'arrived')"
+            " AND r.status IN ('admitted', 'closed')",
+            "active transport(s) for closed intake reports",
+        ),
     )
     findings: list[Finding] = []
     for name, sql, label in checks:
