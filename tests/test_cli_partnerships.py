@@ -181,3 +181,5 @@ def test_protocol_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert json_rows(capsys)[0]["kind"] == "protocol"
     assert run_cli(db, "partners", "summary", "--as-of", "2026-07-01") == 0
     assert "partners 1/1" in capsys.readouterr().out
+    assert run_cli_json(db, "partners", "by-kind") == 0
+    assert json_rows(capsys)[0]["kind"] == "rescue-centre"

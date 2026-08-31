@@ -38,6 +38,7 @@ from rookery.partner_referrals import (
     create_referral,
     list_referrals,
 )
+from rookery.partner_reports import partners_by_kind
 from rookery.partner_summary import partner_summary
 from rookery.partner_timeline import partner_timeline
 from rookery.protocol_reports import protocols_due_for_review
@@ -116,6 +117,7 @@ def register(subparsers: SubParsers) -> None:
     timeline.add_argument("--limit", type=int, default=100)
     summary = add_command(group, "summary", "partnership headline counts")
     add_as_of(summary)
+    add_command(group, "by-kind", "partner counts by kind")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -245,6 +247,10 @@ def run(store: Store, args: argparse.Namespace) -> int:
     if verb == "timeline":
         events = partner_timeline(store, args.partner, limit=args.limit)
         return emit_list(events, args, ["occurred_on", "kind", "detail"], "no partner events")
+    if verb == "by-kind":
+        kinds = partners_by_kind(store)
+        columns = ["kind", "partners", "active", "paused", "ended"]
+        return emit_list(kinds, args, columns, "no partner organisations")
     summary = partner_summary(store, as_of=parse_as_of(args))
     text = (
         f"partners {summary.active_partners}/{summary.partners}"

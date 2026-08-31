@@ -530,7 +530,7 @@ answer.
 | `partners referral-add` / `referral-list` / `referral-status` | Referrals in and out |
 | `partners referral-flow` / `referral-stale` | Referral flow; stale pending queue |
 | `partners protocol-add` / `protocol-list` / `protocol-withdraw` / `protocol-review` | Shared protocols |
-| `partners timeline` / `summary` | Partner history; headline counts |
+| `partners timeline` / `summary` / `by-kind` | Partner history; counts by kind |
 
 Run any command with `--help` for its exact flags.
 
