@@ -666,6 +666,37 @@ python -m rookery --db centre.db habitat summary --as-of 2026-06-21
 Tree surveys, invasive follow-ups, and low trap batteries also
 surface in `compliance calendar` and `doctor`.
 
+## Partnerships
+
+Partner organisations carry the agreements around them. An MOU's
+validity is derived from its dates; referrals move pending →
+accepted/declined → completed; agreeing a new protocol version
+supersedes the previous current one.
+
+```bash
+python -m rookery --db centre.db partners add --actor ada \
+    --name "Riverside Rescue" --kind rescue-centre \
+    --contact-email sam@riverside.example.org
+python -m rookery --db centre.db partners mou-add --actor ada \
+    --partner riverside-rescue --title "Overflow housing agreement" \
+    --starts-on 2026-01-01 --ends-on 2026-12-31
+python -m rookery --db centre.db partners referral-add --actor ada \
+    --partner riverside-rescue --direction out \
+    --reason "Specialist flight assessment" --on 2026-06-01 \
+    --species red-kite
+python -m rookery --db centre.db partners referral-status 1 \
+    --actor ada --to accepted --on 2026-06-03
+python -m rookery --db centre.db partners protocol-add --actor ada \
+    --partner riverside-rescue --title "Transfer handling protocol" \
+    --agreed-on 2026-01-15 --review-due-on 2027-01-15
+python -m rookery --db centre.db partners mou-expiring --as-of 2026-12-01
+python -m rookery --db centre.db partners timeline riverside-rescue
+python -m rookery --db centre.db partners summary --as-of 2026-06-21
+```
+
+Expired MOUs, stale referrals, and overdue protocol reviews also
+surface in `compliance calendar` and `doctor`.
+
 ## Reading the output
 
 Text output is for people; add `--json` before the command for scripts.
