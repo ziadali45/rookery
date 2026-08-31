@@ -112,6 +112,8 @@ ready — released back where they belong.
 - **Behaviour** — `behaviour record` / `behaviour list` log ethogram
   observations with welfare points per code (`behaviour codes`);
   `behaviour welfare` derives a duration-weighted welfare band.
+- **Timeline** — `timeline show` unions examinations, weights, care
+  tasks, and incidents chronologically, with kind filter and paging.
 - **Operations** — structured text/JSON logging on stderr, a `doctor`
   health check (integrity, foreign keys, permissions, schema,
   overdue tasks, expiring qualifications and stock), audit-trail
