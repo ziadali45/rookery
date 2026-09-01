@@ -9,6 +9,7 @@ from rookery.cli_common import (
     add_as_of,
     add_command,
     add_group,
+    add_optional_on,
     add_required,
     add_required_ints,
     add_to_status,
@@ -51,7 +52,7 @@ def register(commands: SubParsers) -> None:
     status.add_argument("visit_id", type=int)
     add_to_status(status, VISIT_STATUSES)
     status.add_argument("--reason", default="")
-    status.add_argument("--on", default=None)
+    add_optional_on(status)
     fee = add_command(group, "visit-fee", "link fee receipt", actor=True)
     fee.add_argument("visit_id", type=int)
     add_required(fee, "--receipt")
@@ -66,7 +67,7 @@ def register(commands: SubParsers) -> None:
     talk_status.add_argument("talk_id", type=int)
     add_to_status(talk_status, TALK_STATUSES)
     talk_status.add_argument("--reason", default="")
-    talk_status.add_argument("--on", default=None)
+    add_optional_on(talk_status)
     feedback = add_command(group, "feedback", "record feedback", actor=True)
     feedback.add_argument("--visit", type=int, default=None)
     feedback.add_argument("--talk", type=int, default=None)

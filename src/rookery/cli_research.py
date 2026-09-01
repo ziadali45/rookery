@@ -10,6 +10,7 @@ from rookery.cli_common import (
     add_choice_filter,
     add_command,
     add_group,
+    add_optional_on,
     add_required,
     add_slug_command,
     add_to_status,
@@ -64,7 +65,7 @@ def register(commands: SubParsers) -> None:
     add_as_of(show)
     status = add_slug_command(group, "project-status", "change project status", actor=True)
     add_to_status(status, PROJECT_STATUSES)
-    status.add_argument("--on", default=None)
+    add_optional_on(status)
     collect = add_command(group, "sample-collect", "collect a research sample", actor=True)
     add_required(collect, "--project", "--sample-type", "--collected-on", "--collected-by")
     collect.add_argument("--quantity-milli", type=int, required=True)
@@ -78,7 +79,7 @@ def register(commands: SubParsers) -> None:
     sample_status.add_argument("sample_id", type=int)
     add_to_status(sample_status, SAMPLE_STATUSES)
     add_required(sample_status, "--holder")
-    sample_status.add_argument("--on", default=None)
+    add_optional_on(sample_status)
     custody = add_command(group, "custody-add", "record a custody hand-off", actor=True)
     custody.add_argument("sample_id", type=int)
     custody.add_argument("--event", required=True, choices=CUSTODY_EVENTS)

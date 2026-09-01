@@ -13,6 +13,7 @@ from rookery.cli_common import (
     add_notes,
     add_on_date,
     add_optional,
+    add_optional_on,
     add_required,
     add_required_ints,
     add_status_filter,
@@ -71,9 +72,9 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     link.add_argument("code")
     add_required_ints(link, "--cost")
     overdue = add_command(maintenance, "overdue", "open work past due")
-    overdue.add_argument("--on", default=None, help="YYYY-MM-DD, default today")
+    add_optional_on(overdue)
     summary = add_command(maintenance, "summary", "per-enclosure maintenance load")
-    summary.add_argument("--on", default=None, help="YYYY-MM-DD, default today")
+    add_optional_on(summary)
 
     inspect = add_group(commands, "inspect", "enclosure inspections")
     record = add_command(inspect, "record", "record an inspection", actor=True)
@@ -106,7 +107,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     add_optional(clean_list, "--enclosure")
     add_choice_filter(clean_list, "--kind", CLEANING_KINDS)
     due = add_command(clean, "due", "enclosures due for cleaning")
-    due.add_argument("--on", default=None, help="YYYY-MM-DD, default today")
+    add_optional_on(due)
     due.add_argument("--interval-days", type=int, default=7)
 
 
