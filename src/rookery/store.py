@@ -263,6 +263,24 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX care_tasks_patient_idx ON care_tasks (patient_id, status, due_at);
         """,
     ),
+    (
+        12,
+        """
+        CREATE TABLE stock_items (
+            id INTEGER PRIMARY KEY,
+            slug TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL CHECK (kind IN ('food', 'medicine', 'consumable')),
+            unit TEXT NOT NULL
+                CHECK (unit IN ('gram', 'millilitre', 'tablet', 'item')),
+            reorder_threshold_milli INTEGER NOT NULL DEFAULT 0
+                CHECK (reorder_threshold_milli >= 0),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX stock_items_kind_idx ON stock_items (kind, slug);
+        """,
+    ),
 )
 
 _SORTABLE_COLUMNS = frozenset({"id", "created_at", "name", "slug"})
