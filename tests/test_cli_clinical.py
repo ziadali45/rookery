@@ -185,3 +185,28 @@ def test_prevention_due_command(db: str, capsys: pytest.CaptureFixture[str]) -> 
     capsys.readouterr()
     assert run_cli_json(db, "prevention", "due", "--as-of", "2027-02-01") == 0
     assert json_rows(capsys)[0]["status"] == "overdue"
+
+
+def test_behaviour_record_and_list(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    seed_lab_patient(db)
+    capsys.readouterr()
+    args = (
+        "behaviour",
+        "record",
+        "--actor",
+        "ada",
+        "--patient",
+        "kite-001",
+        "--observer",
+        "vera-vet",
+        "--observed-at",
+        "2026-12-21T09:00:00Z",
+        "--duration-minutes",
+        "30",
+        "--code",
+        "feeding",
+    )
+    assert run_cli(db, *args) == 0
+    assert "feeding (+3)" in capsys.readouterr().out
+    assert run_cli_json(db, "behaviour", "list", "kite-001") == 0
+    assert json_rows(capsys)[0]["welfare_points"] == 3

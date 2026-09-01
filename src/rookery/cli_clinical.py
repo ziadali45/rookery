@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 
 from rookery.administrations import administer_prevention, list_administrations
+from rookery.behaviour import ETHOGRAM, list_observations, record_observation
 from rookery.cli_common import SubParsers, add_command, add_group
 from rookery.lab_ranges import list_reference_ranges, set_reference_range
 from rookery.lab_results import (
@@ -27,6 +28,16 @@ from rookery.validation import parse_date, parse_timestamp
 
 def register(commands: SubParsers) -> None:
     _register_lab(commands)
+    behaviour = add_group(commands, "behaviour", "behaviour observations and welfare")
+    observe = add_command(behaviour, "record", "record an observation", actor=True)
+    observe.add_argument("--patient", required=True)
+    observe.add_argument("--observer", required=True)
+    observe.add_argument("--observed-at", required=True, help="ISO-8601 with offset")
+    observe.add_argument("--duration-minutes", required=True, type=int)
+    observe.add_argument("--code", required=True, choices=tuple(ETHOGRAM))
+    observe.add_argument("--note", default="")
+    listing = add_command(behaviour, "list", "list a patient's observations")
+    listing.add_argument("patient")
     prevention = add_group(commands, "prevention", "vaccination and deworming schedules")
     rule_add = add_command(prevention, "rule-add", "add a prevention rule", actor=True)
     rule_add.add_argument("--species", required=True)
@@ -84,7 +95,35 @@ def _register_lab(commands: SubParsers) -> None:
 def run(store: Store, args: argparse.Namespace) -> int:
     if args.command == "prevention":
         return _run_prevention(store, args)
+    if args.command == "behaviour":
+        return _run_behaviour(store, args)
     return _run_lab(store, args)
+
+
+def _run_behaviour(store: Store, args: argparse.Namespace) -> int:
+    if args.behaviour_command == "record":
+        item = record_observation(
+            store,
+            actor=args.actor,
+            patient_code=args.patient,
+            observer_slug=args.observer,
+            observed_at=parse_timestamp(args.observed_at, field="observed_at"),
+            duration_minutes=args.duration_minutes,
+            code=args.code,
+            note=args.note,
+        )
+        return emit_record(
+            item,
+            as_json=args.json,
+            text=f"observation {item.id}: {item.code} ({item.welfare_points:+d})"
+            f" for {item.patient_code}",
+        )
+    return emit_records(
+        list_observations(store, args.patient),
+        as_json=args.json,
+        columns=["id", "observed_at", "code", "duration_minutes", "welfare_points"],
+        empty_text="no behaviour observations yet",
+    )
 
 
 def _run_prevention(store: Store, args: argparse.Namespace) -> int:
