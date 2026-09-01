@@ -154,9 +154,13 @@ class SlugEntity(Generic[T]):
         statuses: tuple[str, ...],
         allowed: Mapping[str, frozenset[str]],
         guard: Callable[[sqlite3.Connection, sqlite3.Row], None] | None = None,
+        reader: Callable[[Store, str], T] | None = None,
         now: datetime | None = None,
     ) -> T:
-        """Move along the domain's transition table, then read back."""
+        """Move along the domain's transition table, then read back.
+
+        ``reader`` is for records whose read shape joins other tables.
+        """
         transition_slug_status(
             store,
             table=self.table,
@@ -170,7 +174,7 @@ class SlugEntity(Generic[T]):
             guard=guard,
             now=now,
         )
-        return self.get(store, slug)
+        return reader(store, slug) if reader is not None else self.get(store, slug)
 
     def list(self, store: Store) -> list[T]:
         # Table and order clause are allowlisted at declaration time.

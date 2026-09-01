@@ -16,7 +16,6 @@ from rookery.records import DictRecord, list_records, row_record
 from rookery.slug_entities import SlugEntity
 from rookery.stock_items import require_stock_item_id
 from rookery.store import Store, fetch_by_slug
-from rookery.transitions import transition_slug_status
 from rookery.validation import due_state, require_actor, require_choice, require_name, slugify
 
 HAZARD_CLASSES = ("corrosive", "flammable", "toxic", "irritant", "environmental", "oxidising")
@@ -126,16 +125,13 @@ def list_substances(
 def withdraw_substance(
     store: Store, *, actor: str, slug: str, now: datetime | None = None
 ) -> CoshhSubstance:
-    transition_slug_status(
+    return COSHH.transition(
         store,
-        table="coshh_substances",
-        label="COSHH substance",
-        entity="coshh_substance",
+        actor=actor,
         slug=slug,
         new_status="withdrawn",
         statuses=COSHH_STATUSES,
         allowed=_TRANSITIONS,
-        actor=require_actor(actor),
+        reader=get_substance,
         now=now,
     )
-    return get_substance(store, slug)
