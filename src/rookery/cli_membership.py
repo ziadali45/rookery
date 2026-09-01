@@ -12,11 +12,11 @@ from rookery.cli_common import (
     add_required_ints,
     add_within_days,
     emit_list,
+    emit_one,
 )
 from rookery.members import join_member, list_periods
 from rookery.membership_renewals import member_statuses, renew_member
 from rookery.membership_tiers import create_tier, list_tiers
-from rookery.render import emit_record
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -54,7 +54,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             duration_days=args.duration_days,
             benefits=args.benefits,
         )
-        return emit_record(tier, as_json=args.json, text=f"tier {tier.slug} added")
+        return emit_one(tier, args, f"tier {tier.slug} added")
     if verb == "tier-list":
         columns = ["slug", "name", "price_cents", "duration_days"]
         return emit_list(list_tiers(store), args, columns, "no membership tiers yet")
@@ -70,7 +70,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             donation_receipt=args.donation_receipt,
         )
         text = f"member {period.member_slug} joined until {period.ends_on}"
-        return emit_record(period, as_json=args.json, text=text)
+        return emit_one(period, args, text)
     if verb == "renew":
         period = renew_member(
             store,
@@ -82,7 +82,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             donation_receipt=args.donation_receipt,
         )
         text = f"member {period.member_slug} renewed until {period.ends_on}"
-        return emit_record(period, as_json=args.json, text=text)
+        return emit_one(period, args, text)
     if verb == "periods":
         columns = ["tier_slug", "starts_on", "ends_on", "amount_cents"]
         return emit_list(list_periods(store, args.member), args, columns, "no periods yet")
