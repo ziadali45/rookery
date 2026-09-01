@@ -6,7 +6,11 @@ from datetime import date
 
 from helpers_permits import make_permit
 from rookery.permit_inspections import record_inspection
-from rookery.permit_portfolio import overdue_inspections, permit_portfolio
+from rookery.permit_portfolio import (
+    overdue_inspections,
+    permit_portfolio,
+    permits_by_authority,
+)
 from rookery.permit_status import change_permit_status
 from rookery.store import Store
 
@@ -52,3 +56,12 @@ def test_overdue_inspections_latest_only(store: Store) -> None:
     )
     assert overdue_inspections(store, as_of=date(2026, 6, 1)) == []
     assert len(overdue_inspections(store, as_of=date(2027, 3, 1))) == 1
+
+
+def test_permits_by_authority(store: Store) -> None:
+    make_permit(store)
+    make_permit(store, name="Old permit", issued_on=date(2024, 1, 1), expires_on=date(2025, 1, 1))
+    rows = permits_by_authority(store, as_of=date(2026, 6, 1))
+    assert [(r.authority, r.permits, r.valid, r.expired) for r in rows] == [
+        ("Wildlife Agency", 2, 1, 1)
+    ]
