@@ -7,6 +7,7 @@ import argparse
 from rookery.cli_common import SubParsers, add_command, add_group, add_required, emit_list
 from rookery.grant_deadlines import (
     add_deadline,
+    due_soon_deadlines,
     list_deadlines,
     overdue_deadlines,
     submit_deadline,
@@ -53,6 +54,9 @@ def register(commands: SubParsers) -> None:
     add_required(submit, "--label", "--on")
     overdue = add_command(group, "overdue", "overdue reporting deadlines")
     add_required(overdue, "--as-of")
+    due_soon = add_command(group, "due-soon", "reporting deadlines due soon")
+    add_required(due_soon, "--as-of")
+    due_soon.add_argument("--within-days", type=int, default=30)
     for verb, help_text in (
         ("link-cost", "attribute a cost to this grant"),
         ("unlink-cost", "remove a cost attribution"),
@@ -118,6 +122,14 @@ def run(store: Store, args: argparse.Namespace) -> int:
         columns = ["grant_slug", "label", "due_on", "days_overdue"]
         overdue_rows = overdue_deadlines(store, as_of=parse_date(args.as_of, field="as-of"))
         return emit_list(overdue_rows, args, columns, "no overdue grant deadlines")
+    if verb == "due-soon":
+        columns = ["grant_slug", "label", "due_on", "days_left"]
+        due_rows = due_soon_deadlines(
+            store,
+            as_of=parse_date(args.as_of, field="as-of"),
+            within_days=args.within_days,
+        )
+        return emit_list(due_rows, args, columns, "no grant deadlines due soon")
     if verb == "deadline":
         row = add_deadline(
             store,
