@@ -14,6 +14,7 @@ from rookery.cli_common import (
     add_notes,
     add_on_date,
     add_period,
+    emit_list,
     parse_period,
 )
 from rookery.costs import COST_CATEGORIES, list_costs, record_cost
@@ -33,7 +34,7 @@ from rookery.finance_reports import (
     net_position,
 )
 from rookery.money import format_cents, parse_cents
-from rookery.render import emit_record, emit_records
+from rookery.render import emit_record
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -121,17 +122,14 @@ def run(store: Store, args: argparse.Namespace) -> int:
                 if args.by == "category"
                 else costs_by_patient(store, start=start, end=end)
             )
-            return emit_records(
-                cost_rows,
-                as_json=args.json,
-                columns=["group_key", "cost_count", "total_cents"],
-                empty_text="no costs in period",
+            return emit_list(
+                cost_rows, args, ["group_key", "cost_count", "total_cents"], "no costs in period"
             )
-        return emit_records(
+        return emit_list(
             list_costs(store, category=args.category, patient_code=args.patient),
-            as_json=args.json,
-            columns=["id", "category", "amount_cents", "patient_code", "incurred_on"],
-            empty_text="no costs yet",
+            args,
+            ["id", "category", "amount_cents", "patient_code", "incurred_on"],
+            "no costs yet",
         )
     if args.command == "donate":
         if args.donate_command == "add":
@@ -173,26 +171,21 @@ def run(store: Store, args: argparse.Namespace) -> int:
                 if args.by == "month"
                 else donations_by_fund(store, start=start, end=end)
             )
-            return emit_records(
+            return emit_list(
                 rows,
-                as_json=args.json,
-                columns=["group_key", "donation_count", "gross_cents", "net_cents"],
-                empty_text="no donations in period",
+                args,
+                ["group_key", "donation_count", "gross_cents", "net_cents"],
+                "no donations in period",
             )
-        return emit_records(
+        return emit_list(
             list_donations(store, donor_slug=args.donor, fund=args.fund),
-            as_json=args.json,
-            columns=["receipt_code", "donor_slug", "net_cents", "status", "fund", "donated_on"],
-            empty_text="no donations yet",
+            args,
+            ["receipt_code", "donor_slug", "net_cents", "status", "fund", "donated_on"],
+            "no donations yet",
         )
     if args.donor_command == "add":
         donor = create_donor(
             store, actor=args.actor, name=args.name, email=args.email, notes=args.notes
         )
         return emit_record(donor, as_json=args.json, text=f"added donor {donor.slug}")
-    return emit_records(
-        list_donors(store),
-        as_json=args.json,
-        columns=["slug", "name", "email"],
-        empty_text="no donors yet",
-    )
+    return emit_list(list_donors(store), args, ["slug", "name", "email"], "no donors yet")
