@@ -9,6 +9,8 @@ from __future__ import annotations
 import argparse
 
 from rookery.analytics_admissions import admissions_grouped
+from rookery.analytics_costs import cost_per_patient_day
+from rookery.analytics_donations import donation_conversion
 from rookery.analytics_mortality import mortality_by_species
 from rookery.analytics_outcomes import outcomes_by_status, release_rate
 from rookery.analytics_staff import staff_hours_by_role
@@ -40,6 +42,10 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     utilisation.add_argument("--to", dest="end", required=True, help="YYYY-MM-DD")
     staff = add_command(report, "staff-hours", "staff hours by role")
     add_period(staff)
+    cost = add_command(report, "cost-per-day", "cost per patient-day")
+    add_period(cost)
+    conversion = add_command(report, "donation-conversion", "donor conversion")
+    add_period(conversion)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -88,6 +94,20 @@ def run(store: Store, args: argparse.Namespace) -> int:
             columns=["role", "shift_count", "person_count", "minutes", "share_bp"],
             empty_text="no shifts in period",
         )
+    if args.report_command == "cost-per-day":
+        cost = cost_per_patient_day(store, start=start, end=end)
+        text = (
+            f"patient-days {cost.patient_days}, costs {cost.costs_cents} cents,"
+            f" {cost.cents_per_patient_day_milli} milli-cents per patient-day"
+        )
+        return emit_record(cost, as_json=args.json, text=text)
+    if args.report_command == "donation-conversion":
+        conv = donation_conversion(store, start=start, end=end)
+        text = (
+            f"donors {conv.giving_donors} of {conv.registered_donors} gave"
+            f" ({conv.conversion_bp} bp), repeat {conv.repeat_rate_bp} bp"
+        )
+        return emit_record(conv, as_json=args.json, text=text)
     result = release_rate(store, start=start, end=end)
     text = (
         f"closed {result.closed_count}, released {result.released_count}"

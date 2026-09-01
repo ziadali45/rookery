@@ -61,3 +61,10 @@ def test_utilisation_and_staff_hours_cli(
     )
     assert json_out(capsys)["capacity_units"] == 8
     assert run_cli(patient_db, "report", "staff-hours") == 1
+
+
+def test_cost_and_conversion_cli(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert run_cli_json(db, "report", "cost-per-day") == 0
+    assert json_out(capsys)["cents_per_patient_day_milli"] is None
+    assert run_cli_json(db, "report", "donation-conversion") == 0
+    assert json_out(capsys)["conversion_bp"] is None
