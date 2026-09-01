@@ -7,14 +7,20 @@ call these helpers and state only what differs from the defaults.
 
 from __future__ import annotations
 
+import json
 from datetime import date, datetime, timezone
+from typing import Any
+
+import pytest
 
 from rookery.care_plans import CarePlan, create_care_plan, transition_care_plan
 from rookery.cli import main
 from rookery.enclosures import Enclosure, create_enclosure
 from rookery.medications import MedicationInstruction
-from rookery.patients import Patient, admit_patient
+from rookery.patients import Patient, admit_patient, transition_patient
 from rookery.people import Person, Qualification, add_person, grant_qualification
+from rookery.release_assessments import ReleaseAssessment, assess_release, sign_off_assessment
+from rookery.release_criteria import CriterionInput
 from rookery.species import Species, create_species
 from rookery.stock_batches import StockBatch, receive_batch
 from rookery.stock_items import StockItem, create_stock_item
@@ -27,6 +33,16 @@ def run_cli(db: str, *args: str) -> int:
 
 def run_cli_json(db: str, *args: str) -> int:
     return main(["--db", db, "--json", *args])
+
+
+def json_out(capsys: pytest.CaptureFixture[str]) -> Any:
+    """Parse the JSON document a CLI command just printed."""
+    return json.loads(capsys.readouterr().out)
+
+
+def json_rows(capsys: pytest.CaptureFixture[str]) -> Any:
+    """Parse the ``rows`` list a JSON list command just printed."""
+    return json_out(capsys)["rows"]
 
 
 def add_species_cli(
@@ -405,3 +421,59 @@ def seed_active_care_plan(store: Store, *, weight_g: int | None = 1000) -> CareP
         ),
     )
     return transition_care_plan(store, actor="ada", plan_id=plan.id, new_status="active")
+
+
+def seed_ready_patient(
+    store: Store, *, weight_g: int | None = 1300, release_min_weight_g: int | None = 1200
+) -> Patient:
+    """Species, two vets, and a patient walked to ready-for-release."""
+    make_species(store, release_min_weight_g=release_min_weight_g)
+    make_person(store)
+    make_person(store, name="Victor Vet", email="victor@example.org")
+    patient = make_patient(
+        store,
+        weight_g=weight_g,
+        admitted_at=datetime(2026, 12, 20, 9, 0, tzinfo=timezone.utc),
+    )
+    for status in ("stabilising", "in-care", "ready-for-release"):
+        patient = transition_patient(store, actor="ada", code=patient.code, new_status=status)
+    return patient
+
+
+PASSING_CRITERIA = (
+    CriterionInput("mobility", "pass", "strong flight"),
+    CriterionInput("feeding", "pass"),
+    CriterionInput("predator-awareness", "na"),
+)
+
+
+def assess_kite(
+    store: Store,
+    *,
+    assessor_slug: str = "vera-vet",
+    assessed_on: date = date(2026, 12, 27),
+    criteria: tuple[CriterionInput, ...] = PASSING_CRITERIA,
+    site_slug: str | None = None,
+) -> ReleaseAssessment:
+    return assess_release(
+        store,
+        actor="ada",
+        patient_code="kite-001",
+        assessor_slug=assessor_slug,
+        assessed_on=assessed_on,
+        criteria=criteria,
+        site_slug=site_slug,
+    )
+
+
+def seed_released_patient(store: Store) -> Patient:
+    """Ready patient assessed, signed off, and released on 2026-12-28."""
+    seed_ready_patient(store)
+    assessment = assess_kite(store)
+    moment = datetime(2026, 12, 28, 9, 0, tzinfo=timezone.utc)
+    sign_off_assessment(
+        store, actor="ada", assessment_id=assessment.id, signer_slug="victor-vet", now=moment
+    )
+    return transition_patient(
+        store, actor="ada", code="kite-001", new_status="released", now=moment
+    )

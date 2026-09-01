@@ -1,8 +1,6 @@
-import json
-
 import pytest
 
-from helpers import add_person_cli, add_shift_cli, run_cli, run_cli_json
+from helpers import add_person_cli, add_shift_cli, json_out, run_cli, run_cli_json
 
 
 def test_shift_add_and_list_text_and_json(db: str, capsys: pytest.CaptureFixture[str]) -> None:
@@ -13,7 +11,7 @@ def test_shift_add_and_list_text_and_json(db: str, capsys: pytest.CaptureFixture
     assert run_cli(db, "shift", "list", "--date", "2026-12-22") == 0
     assert "vera-vet" in capsys.readouterr().out
     assert run_cli_json(db, "shift", "list", "--person", "vera-vet") == 0
-    payload = json.loads(capsys.readouterr().out)
+    payload = json_out(capsys)
     assert payload["rows"][0]["role"] == "vet"
 
 
@@ -63,4 +61,4 @@ def test_shift_cancel_and_coverage_exit_codes(db: str, capsys: pytest.CaptureFix
     assert run_cli(db, "shift", "cancel", "1", "--actor", "ada", "--reason", "Sick") == 0
     assert "cancelled shift 1" in capsys.readouterr().out
     assert run_cli_json(db, "shift", "coverage", *window) == 1
-    assert json.loads(capsys.readouterr().out)["clinicians"] == 0
+    assert json_out(capsys)["clinicians"] == 0
