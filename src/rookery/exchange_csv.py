@@ -174,6 +174,13 @@ CSV_EXPORTS: dict[str, tuple[tuple[str, ...], str]] = {
         " FROM drop_files f JOIN drop_channels c ON c.id = f.channel_id"
         " ORDER BY f.received_on, f.id",
     ),
+    "access-requests": (
+        ("profile", "format", "document", "due_on", "status"),
+        "SELECT p.slug AS profile, p.preferred_format AS format, r.document,"
+        " r.due_on, r.status FROM access_requests r"
+        " JOIN access_profiles p ON p.id = r.profile_id"
+        " ORDER BY r.due_on, r.id",
+    ),
 }
 
 
