@@ -5,7 +5,11 @@ from __future__ import annotations
 import argparse
 
 from rookery.errors import InvalidInputError
-from rookery.release_assessments import assess_release
+from rookery.release_assessments import (
+    assess_release,
+    list_release_assessments,
+    sign_off_assessment,
+)
 from rookery.release_criteria import CriterionInput
 from rookery.release_sites import (
     SITE_STATUSES,
@@ -14,9 +18,10 @@ from rookery.release_sites import (
     retire_release_site,
 )
 from rookery.render import emit_record, emit_records
+from rookery.sightings import SIGHTING_CONDITIONS, list_sightings, record_sighting
 from rookery.species import HABITATS
 from rookery.store import Store
-from rookery.validation import parse_date
+from rookery.validation import parse_date, parse_timestamp
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -52,6 +57,26 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     )
     assess.add_argument("--site", default=None)
     assess.add_argument("--notes", default="")
+    sign = release_commands.add_parser("sign", help="second-vet sign-off of an assessment")
+    sign.add_argument("assessment_id", type=int)
+    sign.add_argument("--actor", required=True)
+    sign.add_argument("--signer", required=True)
+    listing = release_commands.add_parser("list", help="list assessments for a patient")
+    listing.add_argument("patient")
+
+    sighting = release_commands.add_parser("sighting", help="post-release sightings")
+    sighting_commands = sighting.add_subparsers(dest="sighting_command", required=True)
+    sighting_add = sighting_commands.add_parser("add", help="record a sighting")
+    sighting_add.add_argument("--actor", required=True)
+    sighting_add.add_argument("--patient", required=True)
+    sighting_add.add_argument("--seen-at", required=True, help="ISO timestamp with offset")
+    sighting_add.add_argument("--observer", required=True)
+    sighting_add.add_argument("--condition", required=True, choices=SIGHTING_CONDITIONS)
+    sighting_add.add_argument("--site", default=None)
+    sighting_add.add_argument("--notes", default="")
+    sighting_list = sighting_commands.add_parser("list", help="list sightings for a patient")
+    sighting_list.add_argument("patient")
+    sighting_list.add_argument("--condition", choices=SIGHTING_CONDITIONS, default=None)
 
 
 def _parse_criterion(text: str) -> CriterionInput:
@@ -80,6 +105,39 @@ def run(store: Store, args: argparse.Namespace) -> int:
         )
         code = emit_record(assessment, as_json=args.json, text=text)
         return code if assessment.overall == "passed" else 1
+    if args.release_command == "sign":
+        signed = sign_off_assessment(
+            store, actor=args.actor, assessment_id=args.assessment_id, signer_slug=args.signer
+        )
+        text = f"assessment {signed.id} signed off by {signed.signed_by_slug}"
+        return emit_record(signed, as_json=args.json, text=text)
+    if args.release_command == "list":
+        return emit_records(
+            list_release_assessments(store, args.patient),
+            as_json=args.json,
+            columns=["id", "assessed_on", "expires_on", "overall", "signed_by_slug"],
+            empty_text="no release assessments yet",
+        )
+    if args.release_command == "sighting":
+        if args.sighting_command == "add":
+            sighting = record_sighting(
+                store,
+                actor=args.actor,
+                patient_code=args.patient,
+                seen_at=parse_timestamp(args.seen_at, field="seen_at"),
+                observer=args.observer,
+                condition=args.condition,
+                site_slug=args.site,
+                notes=args.notes,
+            )
+            text = f"sighting {sighting.id}: {sighting.patient_code} {sighting.condition}"
+            return emit_record(sighting, as_json=args.json, text=text)
+        return emit_records(
+            list_sightings(store, args.patient, condition=args.condition),
+            as_json=args.json,
+            columns=["id", "seen_at", "observer", "condition", "site_slug"],
+            empty_text="no sightings yet",
+        )
     if args.site_command == "add":
         site = create_release_site(
             store,
