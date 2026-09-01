@@ -5,12 +5,22 @@ from __future__ import annotations
 import argparse
 from datetime import date
 
+from rookery.cleaning import CLEANING_KINDS, cleaning_due, list_cleaning, record_cleaning
 from rookery.cli_common import (
     add_choice_filter,
     add_command,
     add_group,
+    add_notes,
+    add_on_date,
     add_status_filter,
     parse_optional_date,
+)
+from rookery.errors import InvalidInputError
+from rookery.inspections import (
+    ChecklistItem,
+    inspection_items,
+    list_inspections,
+    record_inspection,
 )
 from rookery.maintenance import (
     WORK_ORDER_PRIORITIES,
@@ -62,12 +72,62 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     summary = add_command(maintenance, "summary", "per-enclosure maintenance load")
     summary.add_argument("--on", default=None, help="YYYY-MM-DD, default today")
 
+    inspect = add_group(commands, "inspect", "enclosure inspections")
+    record = add_command(inspect, "record", "record an inspection", actor=True)
+    record.add_argument("code")
+    record.add_argument("--enclosure", required=True)
+    record.add_argument("--inspector", required=True)
+    add_on_date(record, help_text="inspection date YYYY-MM-DD")
+    record.add_argument(
+        "--item",
+        action="append",
+        required=True,
+        dest="items",
+        help="item=result or item=result:note, repeatable",
+    )
+    record.add_argument("--findings", default="")
+    inspect_list = add_command(inspect, "list", "list inspections")
+    inspect_list.add_argument("--enclosure", default=None)
+    add_choice_filter(inspect_list, "--result", ("pass", "fail"))
+    items = add_command(inspect, "items", "show checklist items")
+    items.add_argument("code")
+
+    clean = add_group(commands, "clean", "enclosure cleaning")
+    clean_record = add_command(clean, "record", "record cleaning", actor=True)
+    clean_record.add_argument("--enclosure", required=True)
+    clean_record.add_argument("--by", required=True, dest="cleaned_by")
+    add_on_date(clean_record, help_text="cleaning date YYYY-MM-DD")
+    clean_record.add_argument("--kind", required=True, choices=CLEANING_KINDS)
+    clean_record.add_argument("--disinfectant", default="")
+    add_notes(clean_record)
+    clean_list = add_command(clean, "list", "list cleaning records")
+    clean_list.add_argument("--enclosure", default=None)
+    add_choice_filter(clean_list, "--kind", CLEANING_KINDS)
+    due = add_command(clean, "due", "enclosures due for cleaning")
+    due.add_argument("--on", default=None, help="YYYY-MM-DD, default today")
+    due.add_argument("--interval-days", type=int, default=7)
+
 
 def _on(args: argparse.Namespace) -> date:
     return parse_optional_date(args.on, field="on") or date.today()
 
 
+def _parse_items(raw_items: list[str]) -> tuple[ChecklistItem, ...]:
+    items: list[ChecklistItem] = []
+    for raw in raw_items:
+        head, _, note = raw.partition(":")
+        item, sep, result = head.partition("=")
+        if not sep or not item or not result:
+            raise InvalidInputError(f"item must look like item=result[:note]: {raw!r}")
+        items.append(ChecklistItem(item=item.strip(), result=result.strip(), note=note.strip()))
+    return tuple(items)
+
+
 def run(store: Store, args: argparse.Namespace) -> int:
+    if args.command == "inspect":
+        return _run_inspect(store, args)
+    if args.command == "clean":
+        return _run_clean(store, args)
     verb = args.maintenance_command
     if verb == "create":
         record = create_work_order(
@@ -134,3 +194,61 @@ def run(store: Store, args: argparse.Namespace) -> int:
         )
     record = get_work_order(store, args.code)
     return emit_record(record, as_json=args.json, text=f"work order {record.code}: {record.status}")
+
+
+def _run_inspect(store: Store, args: argparse.Namespace) -> int:
+    if args.inspect_command == "record":
+        record = record_inspection(
+            store,
+            actor=args.actor,
+            code=args.code,
+            enclosure_slug=args.enclosure,
+            inspector_slug=args.inspector,
+            inspected_on=parse_date(args.on, field="on"),
+            items=_parse_items(args.items),
+            findings=args.findings,
+        )
+        text = f"inspection {record.code}: {record.result}"
+        return emit_record(record, as_json=args.json, text=text)
+    if args.inspect_command == "list":
+        return emit_records(
+            list_inspections(store, enclosure_slug=args.enclosure, result=args.result),
+            as_json=args.json,
+            columns=["code", "enclosure_slug", "inspector_slug", "inspected_on", "result"],
+            empty_text="no inspections",
+        )
+    return emit_records(
+        inspection_items(store, args.code),
+        as_json=args.json,
+        columns=["item", "result", "note"],
+        empty_text="no checklist items",
+    )
+
+
+def _run_clean(store: Store, args: argparse.Namespace) -> int:
+    if args.clean_command == "record":
+        record = record_cleaning(
+            store,
+            actor=args.actor,
+            enclosure_slug=args.enclosure,
+            cleaned_by_slug=args.cleaned_by,
+            cleaned_on=parse_date(args.on, field="on"),
+            kind=args.kind,
+            disinfectant=args.disinfectant,
+            notes=args.notes,
+        )
+        text = f"cleaned {record.enclosure_slug}: {record.kind} on {record.cleaned_on}"
+        return emit_record(record, as_json=args.json, text=text)
+    if args.clean_command == "list":
+        return emit_records(
+            list_cleaning(store, enclosure_slug=args.enclosure, kind=args.kind),
+            as_json=args.json,
+            columns=["enclosure_slug", "cleaned_by_slug", "cleaned_on", "kind", "disinfectant"],
+            empty_text="no cleaning records",
+        )
+    return emit_records(
+        cleaning_due(store, on=_on(args), interval_days=args.interval_days),
+        as_json=args.json,
+        columns=["enclosure_slug", "status", "last_cleaned_on", "days_since"],
+        empty_text="no enclosures due for cleaning",
+    )
