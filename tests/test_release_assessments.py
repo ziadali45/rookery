@@ -1,12 +1,14 @@
 import pytest
 
 from helpers import seed_ready_patient
-from rookery.errors import InvalidInputError
+from rookery.errors import InvalidInputError, NotFoundError
 from rookery.release_assessments import (
     CriterionInput,
     ReleaseCriterion,
     derive_overall,
     derived_criteria,
+    get_release_assessment,
+    list_release_assessments,
     validate_manual_criteria,
 )
 from rookery.store import Store
@@ -71,3 +73,12 @@ def test_derived_criteria_from_records() -> None:
         quarantined=False,
     )
     assert [item.result for item in unknown] == ["na", "na", "pass"]
+
+
+def test_assessment_reads_before_any_exist(store: Store) -> None:
+    seed_ready_patient(store)
+    assert list_release_assessments(store, "kite-001") == []
+    with pytest.raises(NotFoundError, match="no such release assessment"):
+        get_release_assessment(store, 99)
+    with pytest.raises(NotFoundError, match="no such patient"):
+        list_release_assessments(store, "ghost-001")
