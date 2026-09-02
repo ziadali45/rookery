@@ -93,6 +93,16 @@ _SOURCES = (
     " invasive_control.follow_up_due_on AS due_on FROM invasive_control"
     " JOIN grounds_zones ON grounds_zones.id = invasive_control.zone_id"
     " WHERE invasive_control.status != 'cleared'",
+    "SELECT 'mou-expiry' AS kind,"
+    " partner_orgs.slug || ':' || partner_mous.title AS label,"
+    " partner_mous.ends_on AS due_on FROM partner_mous"
+    " JOIN partner_orgs ON partner_orgs.id = partner_mous.partner_id"
+    " WHERE partner_mous.status = 'active'",
+    "SELECT 'protocol-review' AS kind,"
+    " partner_orgs.slug || ':' || shared_protocols.title AS label,"
+    " shared_protocols.review_due_on AS due_on FROM shared_protocols"
+    " JOIN partner_orgs ON partner_orgs.id = shared_protocols.partner_id"
+    " WHERE shared_protocols.status = 'current'",
 )
 
 
