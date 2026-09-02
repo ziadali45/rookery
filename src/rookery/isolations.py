@@ -15,7 +15,13 @@ from datetime import date, datetime, timedelta
 from rookery.errors import ConflictError, InvalidInputError
 from rookery.records import DictRecord, fetch_record, list_records
 from rookery.store import Store, insert_row
-from rookery.validation import current_moment, require_actor, require_not_future_date, stamp_now
+from rookery.validation import (
+    current_moment,
+    require_actor,
+    require_name,
+    require_not_future_date,
+    stamp_now,
+)
 
 ISOLATION_STATUSES = ("active", "completed", "breached")
 
@@ -136,6 +142,32 @@ def start_isolation(
             f"{row['condition_slug']} until {ends_on}",
             now,
         )
+    return get_isolation(store, isolation_id)
+
+
+def breach_isolation(
+    store: Store,
+    *,
+    actor: str,
+    isolation_id: int,
+    reason: str,
+    now: datetime | None = None,
+) -> Isolation:
+    """Record a protocol breach; the case stays open and quarantined."""
+    actor = require_actor(actor)
+    reason = require_name(reason, field="breach reason")
+    with store.transaction() as conn:
+        cursor = conn.execute(
+            "UPDATE isolations SET status = 'breached', breach_reason = ?,"
+            " updated_at = ? WHERE id = ? AND status = 'active'",
+            (reason, stamp_now(now), isolation_id),
+        )
+        if cursor.rowcount == 0:
+            current = get_isolation(store, isolation_id)
+            raise ConflictError(
+                f"isolation {isolation_id} is {current.status}; only active can breach"
+            )
+        store.audit(actor, "isolation:breach", "isolation", str(isolation_id), reason, now)
     return get_isolation(store, isolation_id)
 
 
