@@ -79,6 +79,31 @@ def operational_findings(
         " AND fee_cents > 0 AND donation_id IS NULL",
         (),
     )
+    expired_permits = _count(
+        conn,
+        "SELECT COUNT(*) FROM permits WHERE status = 'active' AND expires_on < ?",
+        (today.isoformat(),),
+    )
+    expiring_permits = _count(
+        conn,
+        "SELECT COUNT(*) FROM permits WHERE status = 'active' AND expires_on BETWEEN ? AND ?",
+        (today.isoformat(), horizon),
+    )
+    expired_ethics = _count(
+        conn,
+        "SELECT COUNT(*) FROM research_projects WHERE status = 'active' AND ethics_expires_on < ?",
+        (today.isoformat(),),
+    )
+    overdue_inspections = _count(
+        conn,
+        "SELECT COUNT(*) FROM permit_inspections i"
+        " JOIN permits p ON p.id = i.permit_id"
+        " WHERE p.status = 'active' AND i.next_due_on IS NOT NULL"
+        " AND i.next_due_on < ?"
+        " AND i.id = (SELECT MAX(latest.id) FROM permit_inspections latest"
+        "  WHERE latest.permit_id = i.permit_id)",
+        (today.isoformat(),),
+    )
     return [
         count_finding(
             "unconfirmed_visits", unconfirmed_visits, "visit(s) booked within 7 days unconfirmed"
@@ -102,4 +127,16 @@ def operational_findings(
             f"stock batch(es) with balance expiring within {within_days} days",
         ),
         count_finding("overdue_foster_checkins", overdue_foster, "overdue foster check-in(s)"),
+        count_finding("expired_permits", expired_permits, "active permit(s) past expiry"),
+        count_finding(
+            "expiring_permits",
+            expiring_permits,
+            f"permit(s) expiring within {within_days} days",
+        ),
+        count_finding("expired_ethics", expired_ethics, "active project(s) past ethics expiry"),
+        count_finding(
+            "overdue_permit_inspections",
+            overdue_inspections,
+            "permit inspection(s) overdue",
+        ),
     ]
