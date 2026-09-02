@@ -98,6 +98,9 @@ def test_export_csv(store: Store) -> None:
     assert export_csv(store, kind="fuel").splitlines()[0].startswith("vehicle,driver,filled_on,")
     assert export_csv(store, kind="equipment").splitlines()[0].startswith("slug,name,category,")
     assert export_csv(store, kind="equipment-loans").splitlines()[0].startswith("equipment,")
+    assert export_csv(store, kind="risk-assessments").splitlines()[0].startswith("slug,title,")
+    assert export_csv(store, kind="coshh").splitlines()[0].startswith("slug,name,hazard_class,")
+    assert export_csv(store, kind="drills").splitlines()[0].startswith("code,kind,held_on,")
     with pytest.raises(InvalidInputError, match="csv kind"):
         export_csv(store, kind="species")
 

@@ -99,6 +99,21 @@ CSV_EXPORTS: dict[str, tuple[tuple[str, ...], str]] = {
         " JOIN equipment e ON e.id = l.equipment_id"
         " JOIN people pe ON pe.id = l.person_id ORDER BY l.due_on, l.id",
     ),
+    "risk-assessments": (
+        ("slug", "title", "area", "status", "likelihood", "severity", "review_due_on"),
+        "SELECT slug, title, area, status, likelihood, severity, review_due_on"
+        " FROM risk_assessments ORDER BY review_due_on, slug",
+    ),
+    "coshh": (
+        ("slug", "name", "hazard_class", "storage_location", "status", "review_due_on"),
+        "SELECT slug, name, hazard_class, storage_location, status, review_due_on"
+        " FROM coshh_substances ORDER BY review_due_on, slug",
+    ),
+    "drills": (
+        ("code", "kind", "held_on", "participants", "duration_minutes", "outcome"),
+        "SELECT code, kind, held_on, participants, duration_minutes, outcome"
+        " FROM safety_drills ORDER BY held_on, id",
+    ),
 }
 
 
