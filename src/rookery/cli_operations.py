@@ -8,18 +8,57 @@ particular must report on a missing or damaged file, not create one.
 from __future__ import annotations
 
 import argparse
+import json
+import os
 from pathlib import Path
 
-from rookery.cli_common import SubParsers, add_command
+from rookery.audit import AuditEntry, get_audit_entry, list_audit
+from rookery.cli_common import SubParsers, add_command, add_group, add_period, parse_period
 from rookery.doctor import inspect_database
-from rookery.render import emit, emit_rows
+from rookery.errors import StorageError
+from rookery.render import emit, emit_record, emit_records, emit_rows
+from rookery.store import Store
 from rookery.validation import parse_timestamp
+
+_AUDIT_COLUMNS = ["id", "created_at", "actor", "action", "entity", "entity_id", "detail"]
 
 
 def register(commands: SubParsers) -> None:
     doctor = add_command(commands, "doctor", "check database health without modifying it")
     doctor.add_argument("--within-days", type=int, default=30, help="expiry horizon in days")
     doctor.add_argument("--now", default=None, help="ISO-8601 with offset; default now")
+
+    audit_commands = add_group(commands, "audit", "read the audit trail")
+    listing = add_command(audit_commands, "list", "list audit entries, newest first")
+    _add_audit_filters(listing)
+    show = add_command(audit_commands, "show", "show one audit entry")
+    show.add_argument("entry_id", type=int)
+    export = add_command(audit_commands, "export", "export audit entries as JSON lines")
+    _add_audit_filters(export)
+    export.add_argument("--output", default=None, help="write to this file (0600) instead")
+
+
+def _add_audit_filters(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--entity", default=None)
+    parser.add_argument("--entity-id", default=None)
+    parser.add_argument("--actor", default=None)
+    parser.add_argument("--action", default=None)
+    parser.add_argument("--limit", type=int, default=100)
+    add_period(parser)
+
+
+def _filtered_entries(store: Store, args: argparse.Namespace) -> list[AuditEntry]:
+    start, end = parse_period(args)
+    return list_audit(
+        store,
+        entity=args.entity,
+        entity_id=args.entity_id,
+        actor=args.actor,
+        action=args.action,
+        start=start,
+        end=end,
+        limit=args.limit,
+    )
 
 
 def run_doctor(db: str, args: argparse.Namespace) -> int:
@@ -35,3 +74,40 @@ def run_doctor(db: str, args: argparse.Namespace) -> int:
             empty_text="no checks ran",
         )
     return report.exit_status
+
+
+def run_audit(store: Store, args: argparse.Namespace) -> int:
+    if args.audit_command == "show":
+        entry = get_audit_entry(store, args.entry_id)
+        text = (
+            f"{entry.created_at} {entry.actor} {entry.action}"
+            f" {entry.entity} {entry.entity_id} {entry.detail}".rstrip()
+        )
+        return emit_record(entry, as_json=args.json, text=text)
+    entries = _filtered_entries(store, args)
+    if args.audit_command == "export":
+        lines = "".join(json.dumps(entry.to_dict(), sort_keys=True) + "\n" for entry in entries)
+        if args.output:
+            _write_private(Path(args.output), lines)
+            emit(
+                {"output": args.output, "entries": len(entries)},
+                as_json=args.json,
+                text=f"wrote {len(entries)} audit entries to {args.output}",
+            )
+        else:
+            print(lines, end="")
+        return 0 if entries else 1
+    return emit_records(
+        entries, as_json=args.json, columns=_AUDIT_COLUMNS, empty_text="no audit entries"
+    )
+
+
+def _write_private(path: Path, text: str) -> None:
+    try:
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        if os.name == "posix":
+            os.chmod(path, 0o600)
+    except OSError as exc:
+        raise StorageError(f"cannot write {path}: {exc}") from exc

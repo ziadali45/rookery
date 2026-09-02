@@ -114,6 +114,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cli_finance.run(store, args)
         if args.command == "stock":
             return cli_stock.run(store, args)
+        if args.command == "audit":
+            return cli_operations.run_audit(store, args)
         return cli_species.run(store, args)
     except RookeryError as error:
         logger.warning(
