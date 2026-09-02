@@ -9,7 +9,12 @@ import pytest
 from helpers_research import make_active_project
 from rookery.errors import InvalidInputError
 from rookery.research_samples import collect_sample
-from rookery.sample_custody import current_holder, custody_history, record_custody
+from rookery.sample_custody import (
+    current_holder,
+    custody_history,
+    record_custody,
+    samples_by_holder,
+)
 from rookery.store import Store
 
 
@@ -45,3 +50,4 @@ def test_custody_chain(store: Store) -> None:
             to_holder="Lab",
             occurred_on=date(2026, 3, 2),
         )
+    assert [(r.holder, r.samples) for r in samples_by_holder(store)] == [("University Lab", 1)]

@@ -76,6 +76,27 @@ def custody_history(store: Store, sample_id: int) -> list[CustodyEvent]:
     )
 
 
+@dataclass(frozen=True)
+class HolderRow(DictRecord):
+    holder: str
+    samples: int
+
+
+def samples_by_holder(store: Store) -> list[HolderRow]:
+    """Current holder per live sample, counted."""
+    return list_records(
+        store.connection,
+        HolderRow,
+        "SELECT to_holder AS holder, COUNT(*) AS samples"
+        " FROM sample_custody_events"
+        " WHERE id IN (SELECT MAX(id) FROM sample_custody_events"
+        "  GROUP BY sample_id)"
+        " AND sample_id IN (SELECT id FROM research_samples"
+        "  WHERE status != 'destroyed')"
+        " GROUP BY to_holder ORDER BY to_holder",
+    )
+
+
 def current_holder(store: Store, sample_id: int) -> str | None:
     history = custody_history(store, sample_id)
     return history[-1].to_holder if history else None
