@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+from datetime import date
+
+from helpers_seed import make_patient, make_person, make_species
 from rookery.conditions import Condition, create_condition
+from rookery.diagnoses import Diagnosis, record_diagnosis
 from rookery.store import Store
 
 
@@ -28,4 +32,35 @@ def make_condition(
         clearance_negatives=clearance_negatives,
         outbreak_threshold=outbreak_threshold,
         notifiable=notifiable,
+    )
+
+
+def disease_store(store: Store) -> Store:
+    """Species, patient, vet, and condition ready for a diagnosis."""
+    make_species(store)
+    make_patient(store)
+    make_person(store)
+    make_condition(store)
+    return store
+
+
+def make_diagnosis(
+    store: Store,
+    *,
+    patient_code: str = "kite-001",
+    condition_slug: str = "avian-influenza",
+    diagnosed_on: date = date(2026, 12, 28),
+    status: str = "suspected",
+    examination_id: int | None = None,
+    actor: str = "ada",
+) -> Diagnosis:
+    return record_diagnosis(
+        store,
+        actor=actor,
+        patient_code=patient_code,
+        condition_slug=condition_slug,
+        diagnosed_on=diagnosed_on,
+        diagnosed_by_slug="vera-vet",
+        status=status,
+        examination_id=examination_id,
     )
