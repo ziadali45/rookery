@@ -531,6 +531,23 @@ answer.
 | `partners referral-flow` / `referral-stale` / `referral-acceptance` | Referral reports |
 | `partners protocol-add` / `protocol-list` / `protocol-withdraw` / `protocol-review` | Shared protocols |
 | `partners timeline` / `summary` / `by-kind` / `load` | Partner history; counts; workload |
+| `reporting pack-add` / `pack-list` / `pack-show` / `pack-status` | Reporting packs |
+| `reporting section-add` / `section-list` / `section-advance` | Owned pack sections |
+| `reporting figure-add` / `figure-list` / `figure-verify` | Sourced headline figures |
+| `reporting pack-decide` / `approval-list` / `pack-publish` | Approval and publication gate |
+| `reporting distribute` / `distribution-list` | Published pack distribution |
+| `reporting readiness` / `overdue` / `summary` / `timeline` | Reporting reports |
+| `retention policy-add` / `policy-list` / `policy-show` / `policy-retire` | Retention policies |
+| `retention hold-place` / `hold-release` / `hold-list` | Legal holds |
+| `retention run-plan` / `run-status` / `run-list` | Archival runs |
+| `retention item-add` / `item-outcome` / `item-list` | Archival items |
+| `retention dispose` / `disposal-list` / `summary` | Witnessed disposal; counts |
+| `drops channel-add` / `channel-list` / `channel-show` / `channel-status` | Drop channels |
+| `drops receive` / `file-status` / `file-list` | Received files |
+| `drops error-add` / `error-resolve` / `error-list` | Row errors |
+| `drops health` / `summary` | Channel health; counts |
+| `access profile-add` / `profile-list` / `profile-show` / `profile-status` | Access profiles |
+| `access request-add` / `request-status` / `request-list` / `summary` | Document requests; counts |
 
 Run any command with `--help` for its exact flags.
 
