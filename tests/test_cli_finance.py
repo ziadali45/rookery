@@ -76,3 +76,26 @@ def test_donate_report_cli(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     rows = json_rows(capsys)
     assert [(row["group_key"], row["net_cents"]) for row in rows] == [("aviary", 1000)]
     assert run_cli(db, "donate", "report", "--from", "2027-01-01") == 1
+
+
+def test_cost_add_and_list_cli(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert run_cli(db, "cost", "list") == 1
+    assert "no costs yet" in capsys.readouterr().out
+    add = (
+        "cost",
+        "add",
+        "--actor",
+        "ada",
+        "--category",
+        "food",
+        "--amount",
+        "30.00",
+        "--on",
+        "2026-12-20",
+    )
+    assert run_cli(db, *add, "--patient", "ghost-001") == 1
+    assert "not_found" in capsys.readouterr().err
+    assert run_cli_json(db, *add) == 0
+    assert json_out(capsys)["amount_cents"] == 3000
+    assert run_cli_json(db, "cost", "list", "--category", "food") == 0
+    assert json_rows(capsys)[0]["category"] == "food"
