@@ -136,3 +136,28 @@ def test_prevention_rule_commands(db: str, capsys: pytest.CaptureFixture[str]) -
     assert "every 90 days" in capsys.readouterr().out
     assert run_cli_json(db, "prevention", "rule-list") == 0
     assert json_rows(capsys)[0]["product_name"] == "Fenbendazole"
+
+
+def test_prevention_administer_and_list(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    seed_lab_patient(db)
+    capsys.readouterr()
+    args = (
+        "prevention",
+        "administer",
+        "--actor",
+        "ada",
+        "--patient",
+        "kite-001",
+        "--kind",
+        "deworming",
+        "--product",
+        "Fenbendazole",
+        "--on",
+        "2026-12-21",
+        "--by",
+        "vera-vet",
+    )
+    assert run_cli(db, *args) == 0
+    assert "dose 1" in capsys.readouterr().out
+    assert run_cli_json(db, "prevention", "list", "kite-001") == 0
+    assert json_rows(capsys)[0]["kind"] == "deworming"

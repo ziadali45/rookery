@@ -105,7 +105,9 @@ ready — released back where they belong.
   flag (unknown where no range is recorded); `lab abnormal` lists
   low/high results awaiting `lab review` vet sign-off.
 - **Prevention** — `prevention rule-add` / `prevention rule-list`
-  schedule vaccination and deworming intervals per species.
+  schedule vaccination and deworming intervals per species;
+  `prevention administer` records a dose (optionally drawing stock)
+  and `prevention list` shows a patient's dose history.
 - **Operations** — structured text/JSON logging on stderr, a `doctor`
   health check (integrity, foreign keys, permissions, schema,
   overdue tasks, expiring qualifications and stock), audit-trail

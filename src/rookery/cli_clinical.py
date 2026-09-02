@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from rookery.administrations import administer_prevention, list_administrations
 from rookery.cli_common import SubParsers, add_command, add_group
 from rookery.lab_ranges import list_reference_ranges, set_reference_range
 from rookery.lab_results import (
@@ -20,7 +21,7 @@ from rookery.prevention_rules import (
 )
 from rookery.render import emit_record, emit_records
 from rookery.store import Store
-from rookery.validation import parse_timestamp
+from rookery.validation import parse_date, parse_timestamp
 
 
 def register(commands: SubParsers) -> None:
@@ -34,6 +35,17 @@ def register(commands: SubParsers) -> None:
     rule_add.add_argument("--grace-days", type=int, default=0)
     rule_list = add_command(prevention, "rule-list", "list prevention rules")
     rule_list.add_argument("--species", default=None)
+    give = add_command(prevention, "administer", "record a dose given", actor=True)
+    give.add_argument("--patient", required=True)
+    give.add_argument("--kind", required=True, choices=PREVENTION_KINDS)
+    give.add_argument("--product", required=True)
+    give.add_argument("--on", required=True, help="YYYY-MM-DD")
+    give.add_argument("--by", required=True)
+    give.add_argument("--rule-id", type=int, default=None)
+    give.add_argument("--stock-item", default="")
+    give.add_argument("--quantity-milli", type=int, default=0)
+    listing = add_command(prevention, "list", "list a patient's doses")
+    listing.add_argument("patient")
 
 
 def _register_lab(commands: SubParsers) -> None:
@@ -87,6 +99,31 @@ def _run_prevention(store: Store, args: argparse.Namespace) -> int:
             as_json=args.json,
             text=f"prevention rule {rule.id}: {rule.kind} {rule.product_name}"
             f" every {rule.interval_days} days for {rule.species_slug}",
+        )
+    if args.prevention_command == "administer":
+        dose = administer_prevention(
+            store,
+            actor=args.actor,
+            patient_code=args.patient,
+            kind=args.kind,
+            product_name=args.product,
+            administered_on=parse_date(args.on, field="on"),
+            administered_by_slug=args.by,
+            rule_id=args.rule_id,
+            stock_item_slug=args.stock_item,
+            quantity_milli=args.quantity_milli,
+        )
+        return emit_record(
+            dose,
+            as_json=args.json,
+            text=f"dose {dose.id}: {dose.kind} {dose.product_name} for {dose.patient_code}",
+        )
+    if args.prevention_command == "list":
+        return emit_records(
+            list_administrations(store, args.patient),
+            as_json=args.json,
+            columns=["id", "administered_on", "kind", "product_name", "administered_by_slug"],
+            empty_text="no prevention doses yet",
         )
     return emit_records(
         list_prevention_rules(store, species_slug=args.species),
