@@ -90,4 +90,5 @@ TABLES = (
     "compliance_obligations",
     "vehicles",
     "vehicle_services",
+    "fuel_logs",
 )
