@@ -59,7 +59,7 @@ def transition_slug_status(
     require_choice(new_status, statuses, field="status")
     with store.transaction() as conn:
         row = conn.execute(
-            f"SELECT * FROM {table} WHERE slug = ?",  # nosec B608 - allowlisted table
+            f"SELECT * FROM {table} WHERE slug = ?",  # nosec B608  # noqa: S608 - allowlisted table
             (slug,),
         ).fetchone()
         if row is None:
@@ -71,7 +71,7 @@ def transition_slug_status(
         if guard is not None:
             guard(conn, row)
         conn.execute(
-            f"UPDATE {table} SET status = ?, updated_at = ? WHERE slug = ?",  # nosec B608
+            f"UPDATE {table} SET status = ?, updated_at = ? WHERE slug = ?",  # nosec B608  # noqa: S608
             (new_status, stamp_now(now), slug),
         )
         store.audit(actor, f"status:{new_status}", entity, slug, f"{current} -> {new_status}", now)

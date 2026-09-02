@@ -15,6 +15,7 @@ from helpers_care import (
     seed_released_patient,
 )
 from helpers_cli import (
+    add_cost_cli,
     add_enclosure_cli,
     add_exam_cli,
     add_grant_cli,
@@ -29,8 +30,10 @@ from helpers_cli import (
     receive_batch_cli,
     run_cli,
     run_cli_json,
+    set_budget_cli,
 )
 from helpers_clinical import ADMITTED, clinical_store, invoke, seed_glucose
+from helpers_foster import foster_store, make_checked_carer, make_in_care_patient, make_placement
 from helpers_seed import (
     make_enclosure,
     make_patient,
@@ -45,6 +48,7 @@ from helpers_seed import (
 __all__ = [
     "ADMITTED",
     "PASSING_CRITERIA",
+    "add_cost_cli",
     "add_enclosure_cli",
     "add_exam_cli",
     "add_grant_cli",
@@ -56,12 +60,16 @@ __all__ = [
     "assess_kite",
     "clinical_store",
     "create_care_plan_cli",
+    "foster_store",
     "invoke",
     "json_out",
     "json_rows",
+    "make_checked_carer",
     "make_enclosure",
+    "make_in_care_patient",
     "make_patient",
     "make_person",
+    "make_placement",
     "make_species",
     "make_stock_item",
     "qualify_person",
@@ -74,4 +82,5 @@ __all__ = [
     "seed_kite_and_aviary",
     "seed_ready_patient",
     "seed_released_patient",
+    "set_budget_cli",
 ]

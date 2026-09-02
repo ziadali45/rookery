@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "rookery"
-version = "0.15.0"
+version = "0.16.0"
 description = "Operations CLI for a wildlife rehabilitation centre"
 readme = "README.md"
 license = { text = "MIT" }
@@ -39,7 +39,11 @@ target-version = "py310"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+# Assertions are the test language; S101 would ban pytest itself.
+"tests/**" = ["S101"]
 
 [tool.mypy]
 strict = true

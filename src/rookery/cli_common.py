@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import argparse
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import date, datetime
-from typing import TYPE_CHECKING, TypeAlias
+from typing import TYPE_CHECKING, TypeAlias, TypeVar
 
-from rookery.render import Record, emit_records
+from rookery.render import Record, emit_record, emit_records
+from rookery.slug_entities import SlugEntity
+from rookery.store import Store
 from rookery.validation import parse_date, parse_timestamp
+
+T = TypeVar("T", bound=Record)
 
 if TYPE_CHECKING:
     SubParsers: TypeAlias = argparse._SubParsersAction[argparse.ArgumentParser]
@@ -100,3 +104,43 @@ def emit_list(
 ) -> int:
     """List-command ending: rows, or exit 1 when the list is empty."""
     return emit_records(records, as_json=args.json, columns=columns, empty_text=empty)
+
+
+def add_slug_command(
+    commands: SubParsers, name: str, help_text: str, *, actor: bool = False
+) -> argparse.ArgumentParser:
+    """Register a verb addressed by one positional slug."""
+    parser = add_command(commands, name, help_text, actor=actor)
+    parser.add_argument("slug")
+    return parser
+
+
+def add_list_show(
+    commands: SubParsers, *, list_help: str, show_help: str
+) -> tuple[argparse.ArgumentParser, argparse.ArgumentParser]:
+    """Register the list/show pair every catalogue entity exposes."""
+    listing = add_command(commands, "list", list_help)
+    show = add_slug_command(commands, "show", show_help)
+    return listing, show
+
+
+def run_slug_list(
+    entity: SlugEntity[T],
+    store: Store,
+    args: argparse.Namespace,
+    columns: list[str],
+    empty: str,
+) -> int:
+    """List one slug entity; empty is a negative answer, never success."""
+    return emit_list(entity.list(store), args, columns, empty)
+
+
+def run_slug_show(
+    entity: SlugEntity[T],
+    store: Store,
+    args: argparse.Namespace,
+    text: Callable[[T], str],
+) -> int:
+    """Show one slug entity; the domain supplies only its text shape."""
+    record = entity.get(store, args.slug)
+    return emit_record(record, as_json=args.json, text=text(record))

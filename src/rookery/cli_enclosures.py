@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.cli_common import SubParsers, add_actor, add_command, add_group, add_status_filter
+from rookery.cli_common import (
+    SubParsers,
+    add_command,
+    add_group,
+    add_slug_command,
+    add_status_filter,
+)
 from rookery.enclosures import (
     ENCLOSURE_STATUSES,
     change_enclosure_status,
@@ -31,12 +37,11 @@ def register(commands: SubParsers) -> None:
     listing.add_argument("--habitat", choices=HABITATS, default=None)
     add_status_filter(listing, ENCLOSURE_STATUSES)
 
-    show = add_command(enclosure_commands, "show", "show one enclosure")
-    show.add_argument("slug")
+    add_slug_command(enclosure_commands, "show", "show one enclosure")
 
-    status = add_command(enclosure_commands, "status", "move an enclosure to a new status")
-    status.add_argument("slug")
-    add_actor(status)
+    status = add_slug_command(
+        enclosure_commands, "status", "move an enclosure to a new status", actor=True
+    )
     status.add_argument("--to", required=True, choices=ENCLOSURE_STATUSES)
 
     occupancy = add_command(

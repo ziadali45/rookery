@@ -11,14 +11,15 @@ from rookery.cli_common import (
     add_required,
     add_required_ints,
     emit_list,
+    run_slug_list,
 )
 from rookery.events import (
+    EVENTS,
     book_event,
     cancel_booking,
     check_in_booking,
     create_event,
     list_bookings,
-    list_events,
 )
 from rookery.render import emit_record
 from rookery.store import Store
@@ -54,7 +55,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
         return emit_record(event, as_json=args.json, text=f"event {event.slug} added")
     if verb == "list":
         columns = ["slug", "title", "starts_at", "capacity"]
-        return emit_list(list_events(store), args, columns, "no events yet")
+        return run_slug_list(EVENTS, store, args, columns, "no events yet")
     if verb == "book":
         booking = book_event(
             store,

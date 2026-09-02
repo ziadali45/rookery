@@ -11,18 +11,24 @@ from rookery.cli_common import (
     add_choice_filter,
     add_command,
     add_group,
+    add_list_show,
     add_notes,
     add_on_date,
     add_optional,
     add_period,
     add_required,
     add_required_ints,
+    add_slug_command,
     add_status_filter,
     parse_optional_date,
     parse_optional_timestamp,
     parse_period,
+    run_slug_list,
+    run_slug_show,
 )
 from rookery.errors import InvalidInputError
+from rookery.membership_tiers import TIERS, create_tier
+from rookery.store import Store
 
 
 def test_group_and_command_builders() -> None:
@@ -38,6 +44,23 @@ def test_group_and_command_builders() -> None:
     assert args.actor == "ada"
     with pytest.raises(SystemExit):
         parser.parse_args(["care-plan", "create", "--patient", "kite-001"])
+
+
+def test_slug_list_show_pair(store: Store, capsys: pytest.CaptureFixture[str]) -> None:
+    parser = argparse.ArgumentParser()
+    commands = parser.add_subparsers(dest="command", required=True)
+    group = add_group(commands, "tier", "tiers")
+    add_list_show(group, list_help="list tiers", show_help="show a tier")
+    add_slug_command(group, "retire", "retire a tier", actor=True)
+    args = parser.parse_args(["tier", "show", "friend"])
+    assert (args.tier_command, args.slug) == ("show", "friend")
+    empty = argparse.Namespace(json=False)
+    assert run_slug_list(TIERS, store, empty, ["slug"], "no tiers yet") == 1
+    assert "no tiers yet" in capsys.readouterr().out
+    create_tier(store, actor="ada", name="Friend", price_cents=1200, duration_days=365)
+    show = argparse.Namespace(json=False, slug="friend")
+    assert run_slug_show(TIERS, store, show, lambda tier: tier.name) == 0
+    assert capsys.readouterr().out.strip() == "Friend"
 
 
 def test_period_parsing() -> None:

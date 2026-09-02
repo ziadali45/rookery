@@ -4,7 +4,14 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.cli_common import SubParsers, add_command, add_group, add_required, emit_list
+from rookery.cli_common import (
+    SubParsers,
+    add_command,
+    add_group,
+    add_required,
+    add_slug_command,
+    emit_list,
+)
 from rookery.grant_deadlines import (
     add_deadline,
     due_soon_deadlines,
@@ -43,19 +50,15 @@ def register(commands: SubParsers) -> None:
     listing = add_command(group, "list", "list grants")
     listing.add_argument("--status", choices=GRANT_STATUSES, default=None)
     listing.add_argument("--funder", default=None)
-    show = add_command(group, "show", "show one grant")
-    show.add_argument("slug")
-    status = add_command(group, "status", "move a grant along its lifecycle", actor=True)
-    status.add_argument("slug")
+    add_slug_command(group, "show", "show one grant")
+    status = add_slug_command(group, "status", "move a grant along its lifecycle", actor=True)
     status.add_argument("--to", required=True, choices=GRANT_STATUSES)
-    deadline = add_command(group, "deadline", "add a reporting deadline", actor=True)
-    deadline.add_argument("slug")
+    deadline = add_slug_command(group, "deadline", "add a reporting deadline", actor=True)
     add_required(deadline, "--label", "--due-on")
     deadline.add_argument("--note", default="")
     deadlines = add_command(group, "deadlines", "list reporting deadlines")
     deadlines.add_argument("--grant", default=None)
-    submit = add_command(group, "submit", "submit a reporting deadline", actor=True)
-    submit.add_argument("slug")
+    submit = add_slug_command(group, "submit", "submit a reporting deadline", actor=True)
     add_required(submit, "--label", "--on")
     overdue = add_command(group, "overdue", "overdue reporting deadlines")
     add_required(overdue, "--as-of")
@@ -66,13 +69,10 @@ def register(commands: SubParsers) -> None:
         ("link-cost", "attribute a cost to this grant"),
         ("unlink-cost", "remove a cost attribution"),
     ):
-        command = add_command(group, verb, help_text, actor=True)
-        command.add_argument("slug")
+        command = add_slug_command(group, verb, help_text, actor=True)
         command.add_argument("--cost-id", required=True, type=int)
-    spend = add_command(group, "spend", "list costs attributed to a grant")
-    spend.add_argument("slug")
-    spend_category = add_command(group, "spend-by-category", "grant spend by category")
-    spend_category.add_argument("slug")
+    add_slug_command(group, "spend", "list costs attributed to a grant")
+    add_slug_command(group, "spend-by-category", "grant spend by category")
     report = add_command(group, "report", "grant totals by status or funder")
     report.add_argument("--by", choices=("status", "funder"), default="status")
     expiring = add_command(group, "expiring", "awarded grants ending soon unspent")

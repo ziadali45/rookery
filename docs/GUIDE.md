@@ -479,6 +479,33 @@ python -m rookery --db centre.db budget monthly --year 2026 --category food
 python -m rookery --db centre.db budget total --year 2026
 ```
 
+## Foster care
+
+Long-term patients who no longer need the centre every day can live
+with a foster carer. Only an in-care patient is placed, the carer
+must be active with a home check valid on the start date, and
+capacity counts active placements. Check-ins fall due every
+fourteen days; overdue is derived, and the daily allowance accrues
+in exact cents over inclusive days.
+
+```bash
+python -m rookery --db centre.db foster carer-add --actor ada \
+    --name "Mina Hart" --capacity 2
+python -m rookery --db centre.db foster home-check mina-hart \
+    --actor ada --outcome passed --checked-on 2026-12-01 \
+    --expires-on 2027-06-01
+python -m rookery --db centre.db foster place --actor ada \
+    --patient kite-001 --carer mina-hart --starts-on 2026-12-28 \
+    --allowance 4.50
+python -m rookery --db centre.db foster overdue --as-of 2027-01-13
+python -m rookery --db centre.db foster checkin 1 --actor ada \
+    --on 2027-01-13 --notes settled
+python -m rookery --db centre.db foster allowance --as-of 2026-12-30
+python -m rookery --db centre.db foster capacity --as-of 2026-12-30
+python -m rookery --db centre.db foster end 1 --actor ada \
+    --outcome returned --reason returned --on 2027-02-01
+```
+
 ## Reading the output
 
 Text output is for people; add `--json` before the command for scripts.

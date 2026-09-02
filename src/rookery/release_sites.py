@@ -11,16 +11,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from rookery.errors import InvalidInputError, NotFoundError, StateTransitionError
-from rookery.records import DictRecord, list_records, row_record
+from rookery.errors import InvalidInputError, StateTransitionError
+from rookery.records import DictRecord
+from rookery.slug_entities import SlugEntity
 from rookery.species import HABITATS
-from rookery.store import Store, create_slug_row, fetch_by_slug
+from rookery.store import Store
 from rookery.validation import (
     require_actor,
     require_choice,
-    require_name,
     require_optional_choice,
-    slugify,
     stamp_now,
 )
 
@@ -43,6 +42,11 @@ class ReleaseSite(DictRecord):
     updated_at: str
 
 
+RELEASE_SITES = SlugEntity(
+    table="release_sites", label="release site", entity="release_site", record_type=ReleaseSite
+)
+
+
 def _require_coordinates(latitude: int | None, longitude: int | None) -> None:
     if (latitude is None) != (longitude is None):
         raise InvalidInputError("latitude and longitude must be given together or not at all")
@@ -63,36 +67,20 @@ def create_release_site(
     suitability_notes: str = "",
     now: datetime | None = None,
 ) -> ReleaseSite:
-    actor = require_actor(actor)
-    name = require_name(name)
     require_choice(habitat, HABITATS, field="habitat")
     _require_coordinates(latitude_microdeg, longitude_microdeg)
-    slug = slugify(name)
     values = {
-        "slug": slug,
-        "name": name,
         "habitat": habitat,
         "latitude_microdeg": latitude_microdeg,
         "longitude_microdeg": longitude_microdeg,
         "suitability_notes": suitability_notes.strip(),
         "status": "active",
     }
-    create_slug_row(
-        store,
-        "release_sites",
-        slug,
-        label="release site",
-        entity="release_site",
-        actor=actor,
-        values=values,
-        now=now,
-    )
-    return get_release_site(store, slug)
+    return RELEASE_SITES.create_named(store, actor=actor, name=name, values=values, now=now)
 
 
 def get_release_site(store: Store, slug: str) -> ReleaseSite:
-    row = fetch_by_slug(store.connection, "release_sites", slug, label="release site")
-    return row_record(ReleaseSite, row)
+    return RELEASE_SITES.get(store, slug)
 
 
 def list_release_sites(
@@ -100,13 +88,7 @@ def list_release_sites(
 ) -> list[ReleaseSite]:
     require_optional_choice(habitat, HABITATS, field="habitat")
     require_optional_choice(status, SITE_STATUSES, field="status")
-    return list_records(
-        store.connection,
-        ReleaseSite,
-        "SELECT * FROM release_sites"
-        " WHERE (? IS NULL OR habitat = ?) AND (? IS NULL OR status = ?) ORDER BY name, id",
-        (habitat, habitat, status, status),
-    )
+    return RELEASE_SITES.list_filtered(store, habitat=habitat, status=status)
 
 
 def retire_release_site(
@@ -115,9 +97,7 @@ def retire_release_site(
     actor = require_actor(actor)
     stamp = stamp_now(now)
     with store.transaction() as conn:
-        row = conn.execute("SELECT status FROM release_sites WHERE slug = ?", (slug,)).fetchone()
-        if row is None:
-            raise NotFoundError(f"no such release site: {slug}")
+        row = RELEASE_SITES.require_row(conn, slug)
         if str(row["status"]) == "retired":
             raise StateTransitionError(f"release site is already retired: {slug}")
         conn.execute(

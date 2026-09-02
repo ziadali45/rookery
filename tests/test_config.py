@@ -17,12 +17,12 @@ def test_defaults_without_flags_or_environment() -> None:
 
 def test_environment_overrides_defaults() -> None:
     env = {
-        "ROOKERY_DB": "/tmp/centre.db",
+        "ROOKERY_DB": "data/centre.db",
         "ROOKERY_LOG_LEVEL": "info",
         "ROOKERY_LOG_FORMAT": "JSON",
     }
     config = resolve_config(environ=env)
-    assert config.db == "/tmp/centre.db"
+    assert config.db == "data/centre.db"
     assert config.log_level == "INFO"
     assert config.log_format == "json"
 

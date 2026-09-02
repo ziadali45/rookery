@@ -5,7 +5,13 @@ from __future__ import annotations
 import argparse
 from datetime import date
 
-from rookery.cli_common import SubParsers, add_actor, add_command, add_group, add_status_filter
+from rookery.cli_common import (
+    SubParsers,
+    add_command,
+    add_group,
+    add_slug_command,
+    add_status_filter,
+)
 from rookery.people import (
     PERSON_STATUSES,
     QUALIFICATION_KINDS,
@@ -35,25 +41,23 @@ def register(commands: SubParsers) -> None:
     listing.add_argument("--role", choices=ROLES, default=None)
     add_status_filter(listing, PERSON_STATUSES)
 
-    show = add_command(people_commands, "show", "show one person")
-    show.add_argument("slug")
+    add_slug_command(people_commands, "show", "show one person")
 
-    status = add_command(people_commands, "status", "move a person to a new status")
-    status.add_argument("slug")
-    add_actor(status)
+    status = add_slug_command(
+        people_commands, "status", "move a person to a new status", actor=True
+    )
     status.add_argument("--to", required=True, choices=PERSON_STATUSES)
 
-    qualify = add_command(people_commands, "qualify", "grant a dated qualification")
-    qualify.add_argument("slug")
-    add_actor(qualify)
+    qualify = add_slug_command(
+        people_commands, "qualify", "grant a dated qualification", actor=True
+    )
     qualify.add_argument("--kind", required=True, choices=QUALIFICATION_KINDS)
     qualify.add_argument("--issued-on", required=True, help="YYYY-MM-DD")
     qualify.add_argument("--expires-on", required=True, help="YYYY-MM-DD")
 
-    qualifications = add_command(
+    qualifications = add_slug_command(
         people_commands, "qualifications", "list a person's qualifications"
     )
-    qualifications.add_argument("slug")
     qualifications.add_argument(
         "--on", default=None, help="also report validity on this YYYY-MM-DD date"
     )

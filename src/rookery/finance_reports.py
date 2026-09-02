@@ -40,7 +40,7 @@ def _donations_grouped(
         store.connection,
         DonationTotal,
         # expression comes from the closed literal group allowlist.
-        f"SELECT {expression} AS group_key,"  # nosec B608
+        f"SELECT {expression} AS group_key,"  # nosec B608  # noqa: S608
         " COUNT(DISTINCT donations.id) AS donation_count,"
         " SUM(donations.amount_cents) AS gross_cents,"
         " COALESCE(SUM(reversals.amount_cents), 0) AS reversed_cents,"
@@ -91,7 +91,7 @@ def _costs_grouped(
         store.connection,
         CostTotal,
         # expression comes from the closed literal group allowlist.
-        f"SELECT {expression} AS group_key, COUNT(*) AS cost_count,"  # nosec B608
+        f"SELECT {expression} AS group_key, COUNT(*) AS cost_count,"  # nosec B608  # noqa: S608
         " SUM(costs.amount_cents) AS total_cents FROM costs"
         " LEFT JOIN patients ON patients.id = costs.patient_id"
         " WHERE (? IS NULL OR costs.incurred_on >= ?)"

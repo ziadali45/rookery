@@ -65,4 +65,7 @@ TABLES = (
     "grant_deadlines",
     "grant_costs",
     "budgets",
+    "foster_carers",
+    "foster_placements",
+    "foster_checkins",
 )
