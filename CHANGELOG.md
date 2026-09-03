@@ -5,6 +5,32 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-28
+
+### Added
+
+- Release sites with habitat, optional exact microdegree coordinates,
+  suitability notes, and retirement instead of deletion.
+- Release assessments for ready-for-release patients by an active vet:
+  mobility, feeding, and predator awareness judged with evidence;
+  weight, habitat, and quarantine derived from records. A passed
+  assessment needs second-vet sign-off, stays valid fourteen days, and
+  gates the `released` transition in the same transaction.
+- Append-only post-release sightings with condition and optional site.
+- Donors, exact-cent donations (anonymous or named, optional
+  restricted fund, unique receipt code), and void/refund reversals
+  that never edit the original row.
+- Care costs by category, attributed to a patient or general, with
+  donation totals by month/fund, cost totals by category/patient, and
+  a net position report, all net of reversals with grouped SQL.
+- CLI commands for release sites, assessments, sign-off, sightings,
+  donors, donations, costs, and finance reports.
+
+### Changed
+
+- The active-staff rule and release checklist criteria each live in
+  one shared module instead of per-domain copies.
+
 ## [0.8.0] - 2026-12-28
 
 ### Added
