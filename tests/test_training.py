@@ -7,17 +7,11 @@ from datetime import datetime, timezone
 import pytest
 
 from helpers import make_person, qualify_person
+from rookery.enrolments import cancel_enrolment, enrol, get_enrolment
 from rookery.errors import ConflictError, InvalidInputError, PermissionRuleError
 from rookery.people import is_qualified_on
 from rookery.store import Store
-from rookery.training import (
-    cancel_enrolment,
-    create_course,
-    enrol,
-    get_enrolment,
-    list_courses,
-    schedule_session,
-)
+from rookery.training import create_course, list_courses, schedule_session
 from rookery.training_completion import cancel_session, complete_session
 from rookery.volunteer_hours import log_volunteer_hours, volunteer_recognition
 
