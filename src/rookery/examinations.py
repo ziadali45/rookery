@@ -13,13 +13,8 @@ import sqlite3
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 
-from rookery.errors import (
-    InvalidInputError,
-    NotFoundError,
-    PermissionRuleError,
-    StateTransitionError,
-)
-from rookery.patients import TERMINAL_STATUSES, require_patient_id
+from rookery.errors import InvalidInputError, NotFoundError, PermissionRuleError
+from rookery.patients import require_open_patient, require_patient_id
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -113,16 +108,7 @@ def record_examination(
         raise InvalidInputError(f"examined_at is in the future: {examined_stamp}")
     stamp = format_timestamp(moment)
     with store.transaction() as conn:
-        patient = conn.execute(
-            "SELECT id, status, admitted_at FROM patients WHERE code = ?",
-            (patient_code,),
-        ).fetchone()
-        if patient is None:
-            raise NotFoundError(f"no such patient: {patient_code}")
-        if str(patient["status"]) in TERMINAL_STATUSES:
-            raise StateTransitionError(
-                f"patient {patient_code} is {patient['status']}; the record is closed"
-            )
+        patient = require_open_patient(conn, patient_code)
         admitted_at = parse_timestamp(str(patient["admitted_at"]), field="admitted_at")
         if examined_at < admitted_at:
             raise InvalidInputError(

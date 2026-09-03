@@ -84,7 +84,34 @@ the patient's current derived weight with exact integer arithmetic and
 refuses when that weight is unknown. Activating a plan completes the
 previously active plan for the same patient in the same transaction.
 
-## 6. Move the patient through care
+## 6. Schedule shifts and run the care round
+
+```bash
+python -m rookery --db centre.db shift add --actor ada --person vera-vet \
+    --role vet --starts-at 2026-12-22T08:00:00+00:00 \
+    --ends-at 2026-12-22T16:00:00+00:00
+python -m rookery --db centre.db shift coverage \
+    --starts-at 2026-12-22T08:00:00+00:00 \
+    --ends-at 2026-12-22T16:00:00+00:00
+python -m rookery --db centre.db round generate --actor ada \
+    --patient kite-001 --from-date 2026-12-21 --to-date 2026-12-22
+python -m rookery --db centre.db round list --patient kite-001
+python -m rookery --db centre.db round complete 3 --actor ada --by vera-vet
+python -m rookery --db centre.db round overdue --now 2026-12-23T09:00:00+00:00
+```
+
+Shifts may not overlap for the same person or exceed sixteen hours, and
+only active people can be scheduled. Coverage requires two keepers, one
+clinician (vet or vet-nurse), and one coordinator in the window; the
+example above is understaffed, so `shift coverage` exits `1` and names
+the missing roles. Round generation is idempotent — re-running the same
+range creates nothing twice. Medication tasks can only be completed by
+an active vet, vet-nurse, or a person holding a medication qualification
+valid on the task's due date, and completion snapshots the dose and
+weight used. Overdue pending tasks exit `1`: unfinished care is a
+negative answer, never a quiet success.
+
+## 7. Move the patient through care
 
 ```bash
 python -m rookery --db centre.db patient transition kite-001 \

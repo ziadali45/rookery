@@ -7,10 +7,12 @@ call these helpers and state only what differs from the defaults.
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
+from rookery.care_plans import CarePlan, create_care_plan, transition_care_plan
 from rookery.cli import main
 from rookery.enclosures import Enclosure, create_enclosure
+from rookery.medications import MedicationInstruction
 from rookery.patients import Patient, admit_patient
 from rookery.people import Person, Qualification, add_person, grant_qualification
 from rookery.species import Species, create_species
@@ -272,3 +274,48 @@ def qualify_person(
         issued_on=issued_on,
         expires_on=expires_on,
     )
+
+
+def add_shift_cli(db: str, *extra: str) -> int:
+    return run_cli(
+        db,
+        "shift",
+        "add",
+        "--actor",
+        "ada",
+        "--person",
+        "vera-vet",
+        "--role",
+        "vet",
+        "--starts-at",
+        "2026-12-22T08:00:00+00:00",
+        "--ends-at",
+        "2026-12-22T16:00:00+00:00",
+        *extra,
+    )
+
+
+def seed_active_care_plan(store: Store, *, weight_g: int | None = 1000) -> CarePlan:
+    """Species, patient, vet, and an active plan with one daily medication."""
+    make_species(store)
+    make_patient(
+        store,
+        weight_g=weight_g,
+        admitted_at=datetime(2026, 12, 20, 9, 0, tzinfo=timezone.utc),
+    )
+    make_person(store)
+    plan = create_care_plan(
+        store,
+        actor="ada",
+        patient_code="kite-001",
+        created_by_slug="vera-vet",
+        starts_on=date(2026, 12, 21),
+        ends_on=date(2026, 12, 28),
+        feeding_instructions="Two mice daily",
+        medications=(
+            MedicationInstruction(
+                name="Meloxicam", dose_milli_mg_per_kg=500, frequency_hours=24, route="oral"
+            ),
+        ),
+    )
+    return transition_care_plan(store, actor="ada", plan_id=plan.id, new_status="active")

@@ -216,6 +216,53 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX medication_items_plan_idx ON medication_items (care_plan_id, id);
         """,
     ),
+    (
+        10,
+        """
+        CREATE TABLE shifts (
+            id INTEGER PRIMARY KEY,
+            person_id INTEGER NOT NULL REFERENCES people (id),
+            role TEXT NOT NULL
+                CHECK (role IN ('keeper', 'vet', 'vet-nurse', 'volunteer', 'coordinator')),
+            starts_at TEXT NOT NULL,
+            ends_at TEXT NOT NULL CHECK (ends_at > starts_at),
+            status TEXT NOT NULL DEFAULT 'scheduled'
+                CHECK (status IN ('scheduled', 'cancelled')),
+            cancel_reason TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX shifts_person_idx ON shifts (person_id, status, starts_at, ends_at);
+        CREATE INDEX shifts_window_idx ON shifts (status, starts_at, ends_at);
+        """,
+    ),
+    (
+        11,
+        """
+        CREATE TABLE care_tasks (
+            id INTEGER PRIMARY KEY,
+            care_plan_id INTEGER NOT NULL REFERENCES care_plans (id),
+            patient_id INTEGER NOT NULL REFERENCES patients (id),
+            medication_item_id INTEGER REFERENCES medication_items (id),
+            kind TEXT NOT NULL CHECK (kind IN ('feeding', 'medication')),
+            title TEXT NOT NULL,
+            due_at TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending'
+                CHECK (status IN ('pending', 'done', 'skipped')),
+            completed_by_id INTEGER REFERENCES people (id),
+            completed_at TEXT,
+            dose_milli_mg INTEGER CHECK (dose_milli_mg IS NULL OR dose_milli_mg > 0),
+            weight_g INTEGER CHECK (weight_g IS NULL OR weight_g > 0),
+            skip_reason TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE UNIQUE INDEX care_tasks_identity_idx ON care_tasks
+            (care_plan_id, COALESCE(medication_item_id, 0), kind, due_at);
+        CREATE INDEX care_tasks_due_idx ON care_tasks (status, due_at, id);
+        CREATE INDEX care_tasks_patient_idx ON care_tasks (patient_id, status, due_at);
+        """,
+    ),
 )
 
 _SORTABLE_COLUMNS = frozenset({"id", "created_at", "name", "slug"})
