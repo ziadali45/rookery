@@ -61,4 +61,23 @@ RETENTION_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON archival_runs (policy_id, status, run_on);
         """,
     ),
+    (
+        94,
+        """
+        CREATE TABLE archival_items (
+            id INTEGER PRIMARY KEY,
+            run_id INTEGER NOT NULL REFERENCES archival_runs (id),
+            record_ref TEXT NOT NULL,
+            recorded_on TEXT NOT NULL,
+            outcome TEXT NOT NULL DEFAULT 'pending'
+                CHECK (outcome IN ('pending', 'archived', 'kept', 'failed')),
+            checksum TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            UNIQUE (run_id, record_ref)
+        );
+        CREATE INDEX archival_items_run_idx
+            ON archival_items (run_id, outcome, id);
+        """,
+    ),
 )
