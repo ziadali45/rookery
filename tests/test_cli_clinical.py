@@ -113,3 +113,26 @@ def test_lab_abnormal_and_review(db: str, capsys: pytest.CaptureFixture[str]) ->
     assert run_cli(db, "lab", "review", "1", "--actor", "ada", "--reviewer", "vera-vet") == 0
     assert "reviewed by vera-vet" in capsys.readouterr().out
     assert run_cli(db, "lab", "abnormal") == 1
+
+
+def test_prevention_rule_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert add_species_cli(db) == 0
+    capsys.readouterr()
+    args = (
+        "prevention",
+        "rule-add",
+        "--actor",
+        "ada",
+        "--species",
+        "red-kite",
+        "--kind",
+        "deworming",
+        "--product",
+        "Fenbendazole",
+        "--interval-days",
+        "90",
+    )
+    assert run_cli(db, *args) == 0
+    assert "every 90 days" in capsys.readouterr().out
+    assert run_cli_json(db, "prevention", "rule-list") == 0
+    assert json_rows(capsys)[0]["product_name"] == "Fenbendazole"

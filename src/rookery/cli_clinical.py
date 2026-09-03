@@ -13,12 +13,30 @@ from rookery.lab_results import (
     review_lab_result,
 )
 from rookery.lab_types import create_lab_test_type, list_lab_test_types
+from rookery.prevention_rules import (
+    PREVENTION_KINDS,
+    create_prevention_rule,
+    list_prevention_rules,
+)
 from rookery.render import emit_record, emit_records
 from rookery.store import Store
 from rookery.validation import parse_timestamp
 
 
 def register(commands: SubParsers) -> None:
+    _register_lab(commands)
+    prevention = add_group(commands, "prevention", "vaccination and deworming schedules")
+    rule_add = add_command(prevention, "rule-add", "add a prevention rule", actor=True)
+    rule_add.add_argument("--species", required=True)
+    rule_add.add_argument("--kind", required=True, choices=PREVENTION_KINDS)
+    rule_add.add_argument("--product", required=True)
+    rule_add.add_argument("--interval-days", required=True, type=int)
+    rule_add.add_argument("--grace-days", type=int, default=0)
+    rule_list = add_command(prevention, "rule-list", "list prevention rules")
+    rule_list.add_argument("--species", default=None)
+
+
+def _register_lab(commands: SubParsers) -> None:
     lab = add_group(commands, "lab", "laboratory test types, ranges, and results")
     type_add = add_command(lab, "type-add", "add a laboratory test type", actor=True)
     type_add.add_argument("--name", required=True)
@@ -48,6 +66,37 @@ def register(commands: SubParsers) -> None:
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
+    if args.command == "prevention":
+        return _run_prevention(store, args)
+    return _run_lab(store, args)
+
+
+def _run_prevention(store: Store, args: argparse.Namespace) -> int:
+    if args.prevention_command == "rule-add":
+        rule = create_prevention_rule(
+            store,
+            actor=args.actor,
+            species_slug=args.species,
+            kind=args.kind,
+            product_name=args.product,
+            interval_days=args.interval_days,
+            grace_days=args.grace_days,
+        )
+        return emit_record(
+            rule,
+            as_json=args.json,
+            text=f"prevention rule {rule.id}: {rule.kind} {rule.product_name}"
+            f" every {rule.interval_days} days for {rule.species_slug}",
+        )
+    return emit_records(
+        list_prevention_rules(store, species_slug=args.species),
+        as_json=args.json,
+        columns=["id", "species_slug", "kind", "product_name", "interval_days", "grace_days"],
+        empty_text="no prevention rules yet",
+    )
+
+
+def _run_lab(store: Store, args: argparse.Namespace) -> int:
     if args.lab_command == "type-add":
         item = create_lab_test_type(store, actor=args.actor, name=args.name, unit=args.unit)
         return emit_record(
