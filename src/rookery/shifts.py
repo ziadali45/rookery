@@ -10,7 +10,7 @@ people alike, so the limit is a rule, not a guideline.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from rookery.errors import (
@@ -20,7 +20,7 @@ from rookery.errors import (
     StateTransitionError,
 )
 from rookery.people import ROLES
-from rookery.records import row_record
+from rookery.records import DictRecord, row_record
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -35,7 +35,7 @@ MAX_SHIFT_LENGTH = timedelta(hours=16)
 
 
 @dataclass(frozen=True)
-class Shift:
+class Shift(DictRecord):
     id: int
     person_slug: str
     role: str
@@ -45,9 +45,6 @@ class Shift:
     cancel_reason: str
     created_at: str
     updated_at: str
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
 
 
 _SELECT = (

@@ -10,11 +10,11 @@ new patient.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import ConflictError, NotFoundError, StateTransitionError
-from rookery.records import row_record
+from rookery.records import DictRecord, row_record
 from rookery.species import HABITATS, SIZE_CLASS_UNITS, Species
 from rookery.store import Store
 from rookery.validation import (
@@ -37,7 +37,7 @@ _ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
 
 
 @dataclass(frozen=True)
-class Enclosure:
+class Enclosure(DictRecord):
     id: int
     slug: str
     name: str
@@ -47,9 +47,6 @@ class Enclosure:
     location: str
     created_at: str
     updated_at: str
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
 
     def fits_species(self, species: Species) -> bool:
         """Whether one patient of this species could be housed here now.

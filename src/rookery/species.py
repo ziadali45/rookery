@@ -8,11 +8,11 @@ Patients point at a species; housing and release rules read from here.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import ConflictError, NotFoundError
-from rookery.records import row_record
+from rookery.records import DictRecord, row_record
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -36,7 +36,7 @@ SIZE_CLASS_UNITS = {"tiny": 1, "small": 2, "medium": 4, "large": 8}
 
 
 @dataclass(frozen=True)
-class Species:
+class Species(DictRecord):
     id: int
     slug: str
     name: str
@@ -53,9 +53,6 @@ class Species:
     @property
     def is_predator(self) -> bool:
         return self.diet_class in PREDATOR_DIETS
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
 
 
 def create_species(
