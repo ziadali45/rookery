@@ -7,13 +7,14 @@ that rule on the day asked, never stored, so it cannot go stale.
 
 from __future__ import annotations
 
+import sqlite3
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
 from rookery.errors import InvalidInputError, NotFoundError, StateTransitionError
 from rookery.records import DictRecord, list_records
-from rookery.store import Store, insert_row
-from rookery.validation import require_actor, stamp_now
+from rookery.store import Store, create_child_row
+from rookery.validation import require_actor
 
 CHECKIN_INTERVAL_DAYS = 14
 
@@ -47,7 +48,8 @@ def record_checkin(
     now: datetime | None = None,
 ) -> FosterCheckin:
     actor = require_actor(actor)
-    with store.transaction() as conn:
+
+    def check(conn: sqlite3.Connection) -> dict[str, object]:
         row = conn.execute(
             "SELECT * FROM foster_placements WHERE id = ?", (placement_id,)
         ).fetchone()
@@ -61,17 +63,23 @@ def record_checkin(
             raise InvalidInputError(
                 f"check-in {checked_on} is before placement start {row['starts_on']}"
             )
-        checkin_id = insert_row(
-            conn,
-            "foster_checkins",
-            {
-                "placement_id": placement_id,
-                "checked_on": checked_on.isoformat(),
-                "notes": notes.strip(),
-                "created_at": stamp_now(now),
-            },
-        )
-        store.audit(actor, "check-in", "foster_placement", str(placement_id), "", now)
+        return {}
+
+    checkin_id = create_child_row(
+        store,
+        "foster_checkins",
+        {
+            "placement_id": placement_id,
+            "checked_on": checked_on.isoformat(),
+            "notes": notes.strip(),
+        },
+        actor=actor,
+        action="check-in",
+        entity="foster_placement",
+        entity_id=str(placement_id),
+        now=now,
+        check=check,
+    )
     rows = list_checkins(store, placement_id)
     return next(row for row in rows if row.id == checkin_id)
 
