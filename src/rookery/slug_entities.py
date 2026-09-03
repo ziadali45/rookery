@@ -1,0 +1,68 @@
+"""Table-driven slug entities: one declaration per catalogue record.
+
+Species-like records (tiers, lab types, donors, sites, ...) all share
+one shape: a slug-keyed table, a human label for refusals, an audit
+entity name, and a list order. Each domain declares that once as a
+:class:`SlugEntity` and gets get/list/require behaviour from here
+instead of repeating the same four functions per module. The table
+identifier only ever comes from the schema allowlist and the order
+clause from a closed set, so no caller text reaches SQL.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from dataclasses import dataclass
+from typing import Generic, TypeVar
+
+from rookery.errors import InvalidInputError
+from rookery.records import list_records, row_record
+from rookery.schema_tables import TABLES
+from rookery.store import Store, fetch_by_slug
+
+T = TypeVar("T")
+
+_ORDERS = frozenset(
+    {
+        "name, id",
+        "title, id",
+        "price_cents, id",
+        "starts_at, id",
+        "starts_on, id",
+        "slug, id",
+        "id",
+    }
+)
+
+
+@dataclass(frozen=True)
+class SlugEntity(Generic[T]):
+    """Declaration of one slug-keyed catalogue table."""
+
+    table: str
+    label: str
+    entity: str
+    record_type: type[T]
+    order_by: str = "name, id"
+
+    def __post_init__(self) -> None:
+        if self.table not in TABLES:
+            raise InvalidInputError(f"unknown table: {self.table!r}")
+        if self.order_by not in _ORDERS:
+            raise InvalidInputError(f"cannot order {self.table} by {self.order_by!r}")
+
+    def get(self, store: Store, slug: str) -> T:
+        row = fetch_by_slug(store.connection, self.table, slug, label=self.label)
+        return row_record(self.record_type, row)
+
+    def require_row(self, conn: sqlite3.Connection, slug: str) -> sqlite3.Row:
+        """The row inside a write transaction, or the shared refusal."""
+        return fetch_by_slug(conn, self.table, slug, label=self.label)
+
+    def require_id(self, conn: sqlite3.Connection, slug: str) -> int:
+        return int(self.require_row(conn, slug)["id"])
+
+    def list(self, store: Store) -> list[T]:
+        # Table and order clause are allowlisted at declaration time.
+        sql = f"SELECT * FROM {self.table} ORDER BY {self.order_by}"  # nosec B608
+        return list_records(store.connection, self.record_type, sql)
