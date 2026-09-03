@@ -68,6 +68,37 @@ class WaterVerdictCount(DictRecord):
     last_tested_on: str
 
 
+@dataclass(frozen=True)
+class LatestWaterTest(DictRecord):
+    zone_slug: str
+    tested_on: str
+    ph_milli: int
+    verdict: str
+
+
+def latest_water_tests(store: Store) -> list[LatestWaterTest]:
+    """Newest test per wet zone; zones never tested are absent here
+    and surface as stale in :func:`water_alerts` instead."""
+    return list_records(
+        store.connection,
+        LatestWaterTest,
+        "SELECT grounds_zones.slug AS zone_slug, latest.tested_on,"
+        " latest.ph_milli,"
+        " CASE WHEN latest.ph_milli BETWEEN 6500 AND 8500"
+        "  AND latest.dissolved_oxygen_milli >= 5000"
+        "  AND latest.ammonia_milli <= 500"
+        " THEN 'pass' ELSE 'fail' END AS verdict"
+        " FROM grounds_zones"
+        " JOIN water_tests latest ON latest.zone_id = grounds_zones.id"
+        " WHERE grounds_zones.kind IN ('pond', 'wetland')"
+        " AND grounds_zones.status != 'closed'"
+        " AND latest.id = (SELECT newest.id FROM water_tests newest"
+        "  WHERE newest.zone_id = grounds_zones.id"
+        "  ORDER BY newest.tested_on DESC, newest.id DESC LIMIT 1)"
+        " ORDER BY grounds_zones.slug",
+    )
+
+
 def water_verdict_counts(store: Store) -> list[WaterVerdictCount]:
     """Pass/fail history per wet zone, thresholds applied in SQL."""
     return list_records(

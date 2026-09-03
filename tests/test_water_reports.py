@@ -2,7 +2,12 @@ from datetime import date
 
 from helpers_habitat import make_water_test, make_zone
 from rookery.store import Store
-from rookery.water_reports import failing_water_zones, water_alerts, water_verdict_counts
+from rookery.water_reports import (
+    failing_water_zones,
+    latest_water_tests,
+    water_alerts,
+    water_verdict_counts,
+)
 
 
 def test_water_alerts_latest_verdict_and_staleness(store: Store) -> None:
@@ -37,3 +42,7 @@ def test_water_verdict_counts(store: Store) -> None:
         ("north-pond", 2, 1, 1)
     ]
     assert rows[0].last_tested_on == "2026-06-10"
+    latest = latest_water_tests(store)
+    assert [(row.zone_slug, row.tested_on, row.verdict) for row in latest] == [
+        ("north-pond", "2026-06-10", "fail")
+    ]
