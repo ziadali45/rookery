@@ -4,10 +4,17 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.cli_common import SubParsers, add_actor, add_command, add_group, add_status_filter
+from rookery.cli_common import (
+    SubParsers,
+    add_actor,
+    add_command,
+    add_group,
+    add_status_filter,
+    emit_list,
+    emit_one,
+)
 from rookery.coverage import coverage_report
 from rookery.people import ROLES
-from rookery.render import emit_record, emit_records
 from rookery.shifts import SHIFT_STATUSES, cancel_shift, list_shifts, schedule_shift
 from rookery.store import Store
 from rookery.validation import parse_timestamp
@@ -47,10 +54,10 @@ def run(store: Store, args: argparse.Namespace) -> int:
             f"scheduled shift {shift.id} for {shift.person_slug}"
             f" ({shift.role}) {shift.starts_at} to {shift.ends_at}"
         )
-        return emit_record(shift, as_json=args.json, text=text)
+        return emit_one(shift, args, text)
     if args.shift_command == "cancel":
         shift = cancel_shift(store, actor=args.actor, shift_id=args.shift_id, reason=args.reason)
-        return emit_record(shift, as_json=args.json, text=f"cancelled shift {shift.id}")
+        return emit_one(shift, args, f"cancelled shift {shift.id}")
     if args.shift_command == "coverage":
         report = coverage_report(
             store,
@@ -64,11 +71,11 @@ def run(store: Store, args: argparse.Namespace) -> int:
             f" coordinators {report.coordinators}/{report.required_coordinators};"
             f" understaffed: {missing}"
         )
-        emit_record(report, as_json=args.json, text=text)
+        emit_one(report, args, text)
         return 1 if report.is_understaffed else 0
-    return emit_records(
+    return emit_list(
         list_shifts(store, person_slug=args.person, on_date=args.date, status=args.status),
-        as_json=args.json,
-        columns=["id", "person_slug", "role", "starts_at", "ends_at", "status"],
-        empty_text="no shifts yet",
+        args,
+        ["id", "person_slug", "role", "starts_at", "ends_at", "status"],
+        "no shifts yet",
     )
