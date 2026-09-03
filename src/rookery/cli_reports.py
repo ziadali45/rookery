@@ -80,14 +80,14 @@ def run(store: Store, args: argparse.Namespace) -> int:
         return _grouped(
             args,
             admissions_grouped(store, by=args.by, start=start, end=end),
-            columns=["group_key", "patient_count", "share_bp"],
+            columns=["group_key", "item_count", "share_bp"],
             empty_text="no admissions in period",
         )
     if args.report_command == "outcomes":
         return _grouped(
             args,
             outcomes_by_status(store, start=start, end=end),
-            columns=["group_key", "patient_count", "share_bp"],
+            columns=["group_key", "item_count", "share_bp"],
             empty_text="no patients in period",
         )
     if args.report_command == "stay":
@@ -138,7 +138,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
         return _grouped(
             args,
             intake_grouped(store, by=args.by, start=start, end=end),
-            columns=["group_key", "report_count", "share_bp"],
+            columns=["group_key", "item_count", "share_bp"],
             empty_text="no intake reports in period",
         )
     if args.report_command == "intake-conversion":

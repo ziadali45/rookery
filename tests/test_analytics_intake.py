@@ -28,7 +28,7 @@ def test_intake_grouped_and_conversion(store: Store) -> None:
         now=NOW,
     )
     by_condition = intake_grouped(store, by="condition")
-    assert [(row.group_key, row.report_count) for row in by_condition] == [
+    assert [(row.group_key, row.item_count) for row in by_condition] == [
         ("orphaned", 2),
         ("injured", 1),
     ]
