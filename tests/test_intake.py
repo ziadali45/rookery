@@ -3,8 +3,20 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from helpers import make_species
-from rookery.errors import ConflictError, InvalidInputError, NotFoundError
-from rookery.intake import create_intake_report, get_intake_report, priority_score
+from rookery.errors import (
+    ConflictError,
+    InvalidInputError,
+    NotFoundError,
+    StateTransitionError,
+)
+from rookery.intake import (
+    create_intake_report,
+    get_intake_report,
+    list_intake_reports,
+    mark_triaged,
+    priority_score,
+    triage_queue,
+)
 from rookery.store import Store
 
 FOUND = datetime(2026, 12, 20, 9, 30, tzinfo=timezone.utc)
@@ -92,3 +104,30 @@ def test_create_report_refusals(store: Store) -> None:
         make_report(store, code="intake-003", found_at=NOW + timedelta(hours=1))
     with pytest.raises(NotFoundError, match="intake report"):
         get_intake_report(store, "intake-999")
+
+
+def test_triage_queue_orders_by_priority_then_found(store: Store) -> None:
+    make_report(store, code="intake-low", condition="healthy")
+    make_report(store, code="intake-high", bleeding=True)
+    make_report(
+        store,
+        code="intake-mid",
+        condition="sick",
+        found_at=FOUND - timedelta(hours=2),
+    )
+    assert [row.code for row in triage_queue(store)] == [
+        "intake-high",
+        "intake-mid",
+        "intake-low",
+    ]
+    assert [row.code for row in list_intake_reports(store, min_priority=50)] == ["intake-high"]
+    assert list_intake_reports(store, status="closed") == []
+
+
+def test_mark_triaged_only_from_new(store: Store) -> None:
+    make_report(store)
+    assert mark_triaged(store, actor="ada", code="intake-001", now=NOW).status == "triaged"
+    with pytest.raises(StateTransitionError, match="only new"):
+        mark_triaged(store, actor="ada", code="intake-001", now=NOW)
+    with pytest.raises(NotFoundError, match="intake report"):
+        mark_triaged(store, actor="ada", code="ghost", now=NOW)
