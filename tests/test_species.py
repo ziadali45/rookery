@@ -12,11 +12,6 @@ from rookery.species import (
 from rookery.store import Store
 
 
-@pytest.fixture()
-def store() -> Store:
-    return Store.in_memory()
-
-
 def make_kite(store: Store) -> None:
     create_species(
         store,

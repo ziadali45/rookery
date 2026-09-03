@@ -8,11 +8,14 @@ ready — released back where they belong.
 Today it tracks species profiles and their care requirements, the
 enclosures patients are housed in, and the patients themselves from
 admission through stabilising and care to release, transfer, or death —
-with explicit status transitions at every step. The wider centre
-workflow — housing rules, feeding and medication rounds, shifts, release
-assessments, stock batches, and donations and care costs — is being built
-area by area on the same foundations. Cross-entity rules are enforced in
-the domain layer, and every mutation is audited with a named actor.
+with explicit status transitions at every step. Housing is rule-checked
+on every assignment: capacity in size-class units, habitat match,
+predators never with prey or with a different predator species, solitary
+species housed alone, and quarantined patients only in quarantine
+enclosures. The wider centre workflow — feeding and medication rounds,
+shifts, release assessments, stock batches, and donations and care
+costs — is being built area by area on the same foundations. Every
+mutation is audited with a named actor.
 
 Rookery keeps one local SQLite database, speaks both human-readable text
 and JSON, and fails loudly on invalid input instead of silently
@@ -34,6 +37,7 @@ python -m rookery --db centre.db patient admit --actor ada --code kite-001 \
     --weight-g 1100
 python -m rookery --db centre.db patient transition kite-001 \
     --actor ada --to stabilising
+python -m rookery --db centre.db enclosure occupancy
 python -m rookery --db centre.db patient list
 ```
 
