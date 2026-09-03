@@ -9,12 +9,20 @@ below threshold, so an outbreak record always means the rule fired.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from rookery.conditions import require_condition
-from rookery.records import DictRecord
-from rookery.store import Store
-from rookery.validation import require_range
+from rookery.errors import ConflictError
+from rookery.people import require_active_person
+from rookery.records import DictRecord, fetch_record, list_records
+from rookery.store import Store, insert_row
+from rookery.validation import (
+    current_moment,
+    require_actor,
+    require_not_future_date,
+    require_range,
+    stamp_now,
+)
 
 
 @dataclass(frozen=True)
@@ -49,4 +57,112 @@ def check_outbreak(
         confirmed_cases=cases,
         threshold=threshold,
         threshold_met=cases >= threshold,
+    )
+
+
+_SELECT = (
+    "SELECT outbreaks.id, conditions.slug AS condition_slug,"
+    " outbreaks.declared_on, people.slug AS declared_by_slug,"
+    " outbreaks.window_days, outbreaks.case_count, outbreaks.status,"
+    " outbreaks.closed_on, outbreaks.closure_note,"
+    " outbreaks.created_at, outbreaks.updated_at"
+    " FROM outbreaks"
+    " JOIN conditions ON conditions.id = outbreaks.condition_id"
+    " JOIN people ON people.id = outbreaks.declared_by_id"
+)
+
+
+@dataclass(frozen=True)
+class Outbreak(DictRecord):
+    id: int
+    condition_slug: str
+    declared_on: str
+    declared_by_slug: str
+    window_days: int
+    case_count: int
+    status: str
+    closed_on: str | None
+    closure_note: str
+    created_at: str
+    updated_at: str
+
+
+def get_outbreak(store: Store, outbreak_id: int) -> Outbreak:
+    return fetch_record(
+        store.connection,
+        Outbreak,
+        f"{_SELECT} WHERE outbreaks.id = ?",
+        (outbreak_id,),
+        label="outbreak",
+        key=outbreak_id,
+    )
+
+
+def declare_outbreak(
+    store: Store,
+    *,
+    actor: str,
+    condition_slug: str,
+    declared_on: date,
+    declared_by_slug: str,
+    window_days: int = 30,
+    now: datetime | None = None,
+) -> Outbreak:
+    actor = require_actor(actor)
+    require_not_future_date(declared_on, current_moment(now), field="declared_on")
+    stamp = stamp_now(now)
+    with store.transaction() as conn:
+        condition = require_condition(conn, condition_slug)
+        vet = require_active_person(
+            conn,
+            declared_by_slug,
+            roles=frozenset({"vet", "coordinator"}),
+            label="declaring officer",
+        )
+        check = check_outbreak(store, condition_slug, as_of=declared_on, window_days=window_days)
+        if not check.threshold_met:
+            raise ConflictError(
+                f"{condition_slug} has {check.confirmed_cases} confirmed case(s)"
+                f" in {window_days} days; threshold is {check.threshold}"
+            )
+        active = conn.execute(
+            "SELECT id FROM outbreaks WHERE condition_id = ? AND status = 'active'",
+            (int(condition["id"]),),
+        ).fetchone()
+        if active is not None:
+            raise ConflictError(f"outbreak already active for {condition_slug}")
+        outbreak_id = insert_row(
+            conn,
+            "outbreaks",
+            {
+                "condition_id": int(condition["id"]),
+                "declared_on": declared_on.isoformat(),
+                "declared_by_id": int(vet["id"]),
+                "window_days": window_days,
+                "case_count": check.confirmed_cases,
+                "status": "active",
+                "closed_on": None,
+                "closure_note": "",
+                "created_at": stamp,
+                "updated_at": stamp,
+            },
+        )
+        store.audit(
+            actor,
+            "outbreak:declare",
+            "condition",
+            condition_slug,
+            f"cases={check.confirmed_cases}",
+            now,
+        )
+    return get_outbreak(store, outbreak_id)
+
+
+def list_outbreaks(store: Store, *, status: str | None = None) -> list[Outbreak]:
+    return list_records(
+        store.connection,
+        Outbreak,
+        f"{_SELECT} WHERE (? IS NULL OR outbreaks.status = ?)"
+        " ORDER BY outbreaks.declared_on, outbreaks.id",
+        (status, status),
     )
