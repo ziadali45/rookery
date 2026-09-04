@@ -395,6 +395,53 @@ python -m rookery --db centre.db behaviour welfare kite-001
 python -m rookery --db centre.db timeline show kite-001 --limit 20
 ```
 
+Diet plans state grams per kilogram of bodyweight; the daily ration
+derives from the patient's current weight, and adherence compares
+eaten against that ration:
+
+```bash
+python -m rookery --db centre.db diet plan-add --actor ada \
+    --species red-kite --name "Kite recovery"
+python -m rookery --db centre.db diet item-add --actor ada \
+    --plan kite-recovery --food Mouse --grams-per-kg-milli 80000
+python -m rookery --db centre.db diet ration kite-001 --plan kite-recovery
+python -m rookery --db centre.db diet feed-record --actor ada \
+    --patient kite-001 --food Mouse --by vera-vet --on 2026-12-21 \
+    --offered-milli-g 100000 --eaten-milli-g 90000 --plan kite-recovery
+python -m rookery --db centre.db diet adherence kite-001 \
+    --plan kite-recovery --from 2026-12-21 --to 2026-12-21
+```
+
+Enrichment items rotate through matching enclosures; sessions log
+engagement and overdue rotations surface past the item lifespan:
+
+```bash
+python -m rookery --db centre.db enrichment item-add --actor ada \
+    --name "Puzzle feeder" --kind foraging --habitat aviary --lifespan-days 7
+python -m rookery --db centre.db enrichment rotate --actor ada \
+    --enclosure north-aviary --item puzzle-feeder --on 2026-12-21
+python -m rookery --db centre.db enrichment session 1 --actor ada \
+    --observer vera-vet --on 2026-12-21 --engagement 4
+python -m rookery --db centre.db enrichment overdue --on 2026-12-30
+```
+
+Memberships price tiers in exact cents; renewals stack. Events
+confirm bookings while seats fit and waitlist the rest:
+
+```bash
+python -m rookery --db centre.db member tier-add --actor ada \
+    --name Friend --price-cents 3000 --duration-days 365
+python -m rookery --db centre.db member join --actor ada \
+    --name "Mina Member" --email mina@example.org --tier friend \
+    --starts-on 2026-12-21
+python -m rookery --db centre.db member status --as-of 2026-12-21
+python -m rookery --db centre.db event add --actor ada \
+    --title "Open Day" --starts-at 2027-01-10T10:00:00Z --capacity 30
+python -m rookery --db centre.db event book --actor ada \
+    --event open-day --name "Mina Guest" --email mina@example.org --seats 2
+python -m rookery --db centre.db event check-in 1 --actor ada
+```
+
 ## Reading the output
 
 Text output is for people; add `--json` before the command for scripts.
