@@ -1,0 +1,63 @@
+from datetime import timezone
+
+import pytest
+
+from rookery.errors import InvalidInputError
+from rookery.validation import (
+    format_timestamp,
+    parse_date,
+    parse_timestamp,
+    require_actor,
+    require_choice,
+    require_email,
+    require_name,
+    slugify,
+)
+
+
+def test_actor_must_be_named() -> None:
+    assert require_actor("  ada  ") == "ada"
+    with pytest.raises(InvalidInputError):
+        require_actor("   ")
+
+
+def test_name_must_not_be_blank() -> None:
+    assert require_name(" Red kite ") == "Red kite"
+    with pytest.raises(InvalidInputError):
+        require_name("")
+
+
+def test_email_is_normalised_and_checked() -> None:
+    assert require_email("Ada@Example.ORG") == "ada@example.org"
+    with pytest.raises(InvalidInputError):
+        require_email("not-an-email")
+
+
+def test_slugify() -> None:
+    assert slugify("Red Kite!") == "red-kite"
+    assert slugify("  Eurasian   otter ") == "eurasian-otter"
+    with pytest.raises(InvalidInputError):
+        slugify("!!!")
+
+
+def test_timestamp_requires_timezone_and_normalises_to_utc() -> None:
+    parsed = parse_timestamp("2026-12-28T05:58:00+02:00")
+    assert parsed.tzinfo == timezone.utc
+    assert format_timestamp(parsed) == "2026-12-28T03:58:00Z"
+    assert format_timestamp(parse_timestamp("2026-12-28T03:58:00Z")) == "2026-12-28T03:58:00Z"
+    with pytest.raises(InvalidInputError):
+        parse_timestamp("2026-12-28T03:58:00")
+    with pytest.raises(InvalidInputError):
+        parse_timestamp("yesterday")
+
+
+def test_parse_date() -> None:
+    assert parse_date("2026-12-28").isoformat() == "2026-12-28"
+    with pytest.raises(InvalidInputError):
+        parse_date("28/12/2026")
+
+
+def test_require_choice_lists_allowed_values() -> None:
+    assert require_choice("aviary", ("aviary", "pond"), field="habitat") == "aviary"
+    with pytest.raises(InvalidInputError, match="aviary, pond"):
+        require_choice("cave", ("aviary", "pond"), field="habitat")

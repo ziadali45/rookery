@@ -1,0 +1,105 @@
+"""Shared input validation for actors, names, slugs, and timestamps.
+
+Validation lives in one place so every entity refuses the same bad
+values the same way. Nothing here silently repairs input: a blank actor
+or an unparseable timestamp is an error, never a default.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date, datetime, timezone
+
+from rookery.errors import InvalidInputError
+
+_SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+MAX_NAME_LENGTH = 200
+MAX_ACTOR_LENGTH = 80
+
+
+def require_actor(actor: str) -> str:
+    """Return the trimmed actor name, refusing blank attribution."""
+    cleaned = actor.strip()
+    if not cleaned:
+        raise InvalidInputError("actor must not be blank; every mutation is attributed")
+    if len(cleaned) > MAX_ACTOR_LENGTH:
+        raise InvalidInputError(f"actor is longer than {MAX_ACTOR_LENGTH} characters")
+    return cleaned
+
+
+def require_name(name: str, *, field: str = "name") -> str:
+    cleaned = name.strip()
+    if not cleaned:
+        raise InvalidInputError(f"{field} must not be blank")
+    if len(cleaned) > MAX_NAME_LENGTH:
+        raise InvalidInputError(f"{field} is longer than {MAX_NAME_LENGTH} characters")
+    return cleaned
+
+
+def require_email(email: str, *, field: str = "email") -> str:
+    cleaned = email.strip().lower()
+    if not _EMAIL_RE.match(cleaned):
+        raise InvalidInputError(f"{field} is not a valid email address: {email!r}")
+    return cleaned
+
+
+def slugify(name: str) -> str:
+    """Derive a stable slug from a display name, refusing empty results."""
+    slug = re.sub(r"[^a-z0-9]+", "-", name.strip().lower()).strip("-")
+    if not slug or not _SLUG_RE.match(slug):
+        raise InvalidInputError(f"cannot derive a slug from name: {name!r}")
+    return slug
+
+
+def require_slug(slug: str, *, field: str = "slug") -> str:
+    if not _SLUG_RE.match(slug):
+        raise InvalidInputError(f"{field} is not a valid slug: {slug!r}")
+    return slug
+
+
+def parse_timestamp(text: str, *, field: str = "timestamp") -> datetime:
+    """Parse an ISO-8601 timestamp; naive values are refused, not assumed."""
+    cleaned = text.strip()
+    candidate = cleaned[:-1] + "+00:00" if cleaned.endswith(("Z", "z")) else cleaned
+    try:
+        parsed = datetime.fromisoformat(candidate)
+    except ValueError:
+        raise InvalidInputError(f"{field} is not an ISO-8601 timestamp: {text!r}") from None
+    if parsed.tzinfo is None:
+        raise InvalidInputError(f"{field} must carry a timezone offset: {text!r}")
+    return parsed.astimezone(timezone.utc)
+
+
+def format_timestamp(moment: datetime) -> str:
+    """Render an aware datetime as a UTC ISO-8601 string with ``Z``."""
+    if moment.tzinfo is None:
+        raise InvalidInputError("cannot format a naive timestamp")
+    return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_date(text: str, *, field: str = "date") -> date:
+    try:
+        return date.fromisoformat(text.strip())
+    except ValueError:
+        raise InvalidInputError(f"{field} is not an ISO date (YYYY-MM-DD): {text!r}") from None
+
+
+def require_choice(value: str, choices: tuple[str, ...], *, field: str) -> str:
+    if value not in choices:
+        allowed = ", ".join(choices)
+        raise InvalidInputError(f"{field} must be one of: {allowed}; got {value!r}")
+    return value
+
+
+def require_positive_int(value: int, *, field: str) -> int:
+    if value <= 0:
+        raise InvalidInputError(f"{field} must be positive: {value}")
+    return value
+
+
+def require_non_negative_int(value: int, *, field: str) -> int:
+    if value < 0:
+        raise InvalidInputError(f"{field} must not be negative: {value}")
+    return value
