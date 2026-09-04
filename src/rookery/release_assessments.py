@@ -15,12 +15,20 @@ from __future__ import annotations
 import json
 import sqlite3
 from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
 
-from rookery.errors import InvalidInputError, NotFoundError
+from rookery.errors import (
+    ConflictError,
+    InvalidInputError,
+    NotFoundError,
+    PermissionRuleError,
+    StateTransitionError,
+)
 from rookery.patients import require_patient_id
 from rookery.records import DictRecord
 from rookery.store import Store
-from rookery.validation import require_choice
+from rookery.validation import format_timestamp, require_actor, require_choice
+from rookery.weights import weight_summary
 
 MANUAL_CRITERIA = ("mobility", "feeding", "predator-awareness")
 DERIVED_CRITERIA = ("weight", "habitat", "quarantine")
@@ -187,3 +195,101 @@ def list_release_assessments(store: Store, patient_code: str) -> list[ReleaseAss
         (patient_code,),
     ).fetchall()
     return _with_criteria(store, list(rows))
+
+
+def assess_release(
+    store: Store,
+    *,
+    actor: str,
+    patient_code: str,
+    assessor_slug: str,
+    assessed_on: date,
+    criteria: tuple[CriterionInput, ...],
+    site_slug: str | None = None,
+    notes: str = "",
+    now: datetime | None = None,
+) -> ReleaseAssessment:
+    actor = require_actor(actor)
+    manual = validate_manual_criteria(criteria)
+    moment = now if now is not None else datetime.now(timezone.utc)
+    if assessed_on > moment.date():
+        raise InvalidInputError(f"assessed_on is in the future: {assessed_on}")
+    stamp = format_timestamp(moment)
+    expires_on = assessed_on + timedelta(days=ASSESSMENT_VALID_DAYS)
+    with store.transaction() as conn:
+        patient = conn.execute(
+            "SELECT patients.id, patients.status, patients.quarantined,"
+            " species.habitat AS species_habitat FROM patients"
+            " JOIN species ON species.id = patients.species_id WHERE patients.code = ?",
+            (patient_code,),
+        ).fetchone()
+        if patient is None:
+            raise NotFoundError(f"no such patient: {patient_code}")
+        if str(patient["status"]) != "ready-for-release":
+            raise StateTransitionError(
+                f"patient {patient_code} is {patient['status']};"
+                " only ready-for-release patients are assessed"
+            )
+        assessor = conn.execute(
+            "SELECT id, role, status FROM people WHERE slug = ?", (assessor_slug,)
+        ).fetchone()
+        if assessor is None:
+            raise NotFoundError(f"no such person: {assessor_slug}")
+        if str(assessor["status"]) != "active" or str(assessor["role"]) != "vet":
+            raise PermissionRuleError(f"assessor {assessor_slug} must be an active vet")
+        site_id: int | None = None
+        site_habitat: str | None = None
+        if site_slug is not None:
+            site = conn.execute(
+                "SELECT id, habitat, status FROM release_sites WHERE slug = ?", (site_slug,)
+            ).fetchone()
+            if site is None:
+                raise NotFoundError(f"no such release site: {site_slug}")
+            if str(site["status"]) != "active":
+                raise ConflictError(f"release site is retired: {site_slug}")
+            site_id, site_habitat = int(site["id"]), str(site["habitat"])
+        summary = weight_summary(store, patient_code)
+        derived = derived_criteria(
+            weight_status=summary.release_weight_status,
+            current_weight_g=summary.current_weight_g,
+            release_min_weight_g=summary.release_min_weight_g,
+            species_habitat=str(patient["species_habitat"]),
+            site_habitat=site_habitat,
+            quarantined=bool(patient["quarantined"]),
+        )
+        all_criteria = derived + tuple(
+            ReleaseCriterion(item.criterion, item.result, item.evidence) for item in manual
+        )
+        overall = derive_overall(all_criteria)
+        cursor = conn.execute(
+            "INSERT INTO release_assessments"
+            " (patient_id, assessor_id, site_id, assessed_on, expires_on, overall,"
+            "  notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                int(patient["id"]),
+                int(assessor["id"]),
+                site_id,
+                assessed_on.isoformat(),
+                expires_on.isoformat(),
+                overall,
+                notes.strip(),
+                stamp,
+                stamp,
+            ),
+        )
+        assessment_id = int(cursor.lastrowid or 0)
+        for item in all_criteria:
+            conn.execute(
+                "INSERT INTO release_criteria (assessment_id, criterion, result, evidence)"
+                " VALUES (?, ?, ?, ?)",
+                (assessment_id, item.criterion, item.result, item.evidence),
+            )
+        store.audit(
+            actor=actor,
+            action="release-assess",
+            entity="patient",
+            entity_id=patient_code,
+            detail=f"assessment {assessment_id} {overall} by {assessor_slug}",
+            now=now,
+        )
+    return get_release_assessment(store, assessment_id)
