@@ -37,3 +37,56 @@ def test_zone_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     )
     assert "resting" in capsys.readouterr().out
     assert run_cli_json(db, "habitat", "zone-list", "--status", "active") == 1
+
+
+def test_water_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    _add_zone(db)
+    assert (
+        run_cli(
+            db,
+            "people",
+            "add",
+            "--actor",
+            "ada",
+            "--name",
+            "Vera Vet",
+            "--email",
+            "vera@example.org",
+            "--role",
+            "vet",
+            "--joined-on",
+            "2026-01-05",
+        )
+        == 0
+    )
+    capsys.readouterr()
+    assert (
+        run_cli(
+            db,
+            "habitat",
+            "water-record",
+            "--actor",
+            "ada",
+            "--zone",
+            "north-pond",
+            "--by",
+            "vera-vet",
+            "--on",
+            "2026-06-01",
+            "--ph-milli",
+            "7200",
+            "--oxygen-milli",
+            "8200",
+            "--ammonia-milli",
+            "120",
+            "--temperature-milli-c",
+            "17400",
+        )
+        == 0
+    )
+    assert "pass" in capsys.readouterr().out
+    assert run_cli_json(db, "habitat", "water-list", "--verdict", "pass") == 0
+    assert json_rows(capsys)[0]["zone_slug"] == "north-pond"
+    assert run_cli(db, "habitat", "water-alerts", "--as-of", "2026-06-20") == 0
+    capsys.readouterr()
+    assert run_cli(db, "habitat", "water-alerts", "--as-of", "2026-09-01") == 1
