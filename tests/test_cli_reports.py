@@ -87,3 +87,8 @@ def test_intake_report_cli(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert json_rows(capsys)[0]["group_key"] == "injured"
     assert run_cli_json(db, "report", "intake-conversion") == 0
     assert json_out(capsys)["open_count"] == 1
+
+
+def test_transports_report_cli(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert run_cli_json(db, "report", "transports") == 0
+    assert json_out(capsys)["transport_count"] == 0
