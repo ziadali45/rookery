@@ -177,6 +177,25 @@ def operational_findings(
             "  AND w.tested_on >= date(?, '-30 days'))",
             (today,),
         ),
+        (
+            "expired_mous",
+            "partner MOU(s) past their end date",
+            "SELECT COUNT(*) FROM partner_mous WHERE status = 'active' AND ends_on < ?",
+            (today,),
+        ),
+        (
+            "stale_referrals",
+            "pending referral(s) waiting over 14 days",
+            "SELECT COUNT(*) FROM partner_referrals WHERE status = 'pending'"
+            " AND julianday(?) - julianday(referred_on) > 14",
+            (today,),
+        ),
+        (
+            "overdue_protocol_reviews",
+            "shared protocol(s) overdue for review",
+            "SELECT COUNT(*) FROM shared_protocols WHERE status = 'current' AND review_due_on < ?",
+            (today,),
+        ),
     ]
     return [
         count_finding(name, int(conn.execute(sql, params).fetchone()[0]), label)
