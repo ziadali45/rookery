@@ -32,6 +32,8 @@ from rookery.grounds_zones import (
     get_zone,
     list_zones,
 )
+from rookery.habitat_summary import habitat_summary
+from rookery.habitat_timeline import zone_timeline
 from rookery.invasive_control import (
     CONTROL_METHODS,
     CONTROL_STATUSES,
@@ -104,6 +106,11 @@ def register(commands: SubParsers) -> None:
     invasive_overdue = add_command(group, "invasive-overdue", "follow-ups past due")
     add_as_of(invasive_overdue)
     add_command(group, "invasive-load", "open invasive area by zone")
+    timeline = add_command(group, "timeline", "zone events newest first")
+    timeline.add_argument("zone")
+    timeline.add_argument("--limit", type=int, default=100)
+    summary = add_command(group, "summary", "habitat headline counts")
+    add_as_of(summary)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -205,6 +212,18 @@ def run(store: Store, args: argparse.Namespace) -> int:
         columns = ["id", "zone_slug", "species_name", "status", "follow_up_due_on", "days_overdue"]
         emit_list(overdue_rows, args, columns, "no overdue invasive follow-ups")
         return 1 if overdue_rows else 0
-    load = invasive_zone_load(store)
-    columns = ["zone_slug", "open_cases", "open_area_sqm", "cleared_cases"]
-    return emit_list(load, args, columns, "no invasive cases")
+    if verb == "invasive-load":
+        load = invasive_zone_load(store)
+        columns = ["zone_slug", "open_cases", "open_area_sqm", "cleared_cases"]
+        return emit_list(load, args, columns, "no invasive cases")
+    if verb == "timeline":
+        events = zone_timeline(store, args.zone, limit=args.limit)
+        return emit_list(events, args, ["occurred_on", "kind", "detail"], "no zone events")
+    summary = habitat_summary(store, as_of=parse_as_of(args))
+    text = (
+        f"zones {summary.active_zones}/{summary.zones} area {summary.total_area_sqm}sqm"
+        f" water-alerts {summary.wet_zones_alerting}"
+        f" invasive-overdue {summary.invasive_follow_ups_overdue}"
+        f" traps {summary.traps_deployed} captures {summary.captures}"
+    )
+    return emit_one(summary, args, text)
