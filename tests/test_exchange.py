@@ -7,7 +7,7 @@ import pytest
 from helpers import make_enclosure, make_patient, make_species
 from rookery.audit import list_audit
 from rookery.errors import ConflictError, InvalidInputError
-from rookery.exchange import export_bundle, group_tables, import_bundle, validate_bundle
+from rookery.exchange import export_bundle, export_csv, group_tables, import_bundle, validate_bundle
 from rookery.patients import get_patient
 from rookery.store import TABLES, Store
 
@@ -67,6 +67,18 @@ def test_import_round_trip_and_empty_rule(store: Store) -> None:
             import_bundle(target, {"format": "nope"}, actor="ada")
     finally:
         target.close()
+
+
+def test_export_csv(store: Store) -> None:
+    make_species(store)
+    make_patient(store)
+    lines = export_csv(store, kind="patients").splitlines()
+    assert lines[0] == "code,name,species,status,sex,age_class,admitted_at,closed_at"
+    assert lines[1].startswith("kite-001,Kite patient,red-kite,admitted,")
+    assert export_csv(store, kind="donations").splitlines()[0].startswith("receipt_code,")
+    assert export_csv(store, kind="costs").splitlines()[0].startswith("incurred_on,")
+    with pytest.raises(InvalidInputError, match="csv kind"):
+        export_csv(store, kind="species")
 
 
 def test_group_tables_dependency_order_and_refusal() -> None:
