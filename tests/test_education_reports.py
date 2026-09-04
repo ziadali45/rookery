@@ -1,0 +1,44 @@
+"""Education reports aggregate visits, feedback, and income."""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+
+from helpers_education import education_store, make_talk, make_visit
+from rookery.education_feedback import record_feedback
+from rookery.education_reports import (
+    education_income,
+    feedback_summary,
+    guide_workload,
+    visits_by_month,
+)
+from rookery.school_visits import transition_visit
+from rookery.store import Store
+from rookery.talks import transition_talk
+
+ON = date(2027, 1, 15)
+
+
+def test_reports(store: Store) -> None:
+    education_store(store)
+    visit = make_visit(store)
+    transition_visit(store, actor="ada", visit_id=visit.id, new_status="confirmed")
+    transition_visit(store, actor="ada", visit_id=visit.id, new_status="completed", on=ON)
+    talk = make_talk(store)
+    transition_talk(store, actor="ada", talk_id=talk.id, new_status="delivered", on=ON)
+    record_feedback(
+        store,
+        actor="ada",
+        visit_id=visit.id,
+        score=5,
+        recorded_on=ON,
+        now=datetime(2027, 1, 16, tzinfo=timezone.utc),
+    )
+    month = visits_by_month(store)[0]
+    assert (month.month, month.children, month.fee_cents) == ("2027-01", 30, 15000)
+    summary = feedback_summary(store)
+    assert summary.responses == 1
+    assert summary.average_basis_points == 10000
+    assert guide_workload(store)[0].guide_slug == "gina-guide"
+    income = education_income(store)
+    assert income.total_cents == 20000
