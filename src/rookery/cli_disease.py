@@ -21,8 +21,16 @@ from rookery.conditions import (
     create_condition,
     list_conditions,
 )
+from rookery.diagnoses import (
+    DIAGNOSIS_STATUSES,
+    OPEN_STATUSES,
+    list_diagnoses,
+    record_diagnosis,
+    transition_diagnosis,
+)
 from rookery.render import emit_record
 from rookery.store import Store
+from rookery.validation import parse_date
 
 _CONDITION_COLUMNS = ["slug", "name", "category", "isolation_days", "ppe_level"]
 
@@ -40,6 +48,17 @@ def register(commands: SubParsers) -> None:
     listing = add_command(group, "condition-list", "list condition protocols")
     listing.add_argument("--category", choices=CATEGORIES, default=None)
     add_slug_command(group, "condition-show", "show one condition protocol")
+    diagnose = add_command(group, "diagnose", "record a diagnosis", actor=True)
+    add_required(diagnose, "--patient", "--condition", "--on", "--by")
+    diagnose.add_argument("--status", choices=OPEN_STATUSES, default="suspected")
+    diagnose.add_argument("--examination", type=int, default=None)
+    diagnose.add_argument("--notes", default="")
+    diagnoses = add_command(group, "diagnoses", "list diagnoses for a patient")
+    add_required(diagnoses, "--patient")
+    diagnoses.add_argument("--status", choices=DIAGNOSIS_STATUSES, default=None)
+    status = add_command(group, "diagnosis-status", "confirm or rule out", actor=True)
+    status.add_argument("diagnosis_id", type=int)
+    status.add_argument("--to", required=True, choices=DIAGNOSIS_STATUSES)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -68,9 +87,38 @@ def run(store: Store, args: argparse.Namespace) -> int:
             _CONDITION_COLUMNS,
             "no conditions",
         )
-    return run_slug_show(
-        CONDITIONS,
-        store,
-        args,
-        lambda c: f"{c.slug} {c.name} ppe={c.ppe_level}",
+    if verb == "condition-show":
+        return run_slug_show(
+            CONDITIONS,
+            store,
+            args,
+            lambda c: f"{c.slug} {c.name} ppe={c.ppe_level}",
+        )
+    if verb == "diagnose":
+        diagnosis = record_diagnosis(
+            store,
+            actor=args.actor,
+            patient_code=args.patient,
+            condition_slug=args.condition,
+            diagnosed_on=parse_date(args.on, field="on"),
+            diagnosed_by_slug=args.by,
+            status=args.status,
+            examination_id=args.examination,
+            notes=args.notes,
+        )
+        return emit_record(
+            diagnosis, as_json=args.json, text=f"diagnosis {diagnosis.id} {diagnosis.status}"
+        )
+    if verb == "diagnoses":
+        return emit_list(
+            list_diagnoses(store, args.patient, status=args.status),
+            args,
+            ["id", "condition_slug", "diagnosed_on", "status"],
+            "no diagnoses",
+        )
+    diagnosis = transition_diagnosis(
+        store, actor=args.actor, diagnosis_id=args.diagnosis_id, new_status=args.to
+    )
+    return emit_record(
+        diagnosis, as_json=args.json, text=f"diagnosis {diagnosis.id} {diagnosis.status}"
     )
