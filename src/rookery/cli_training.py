@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 
 from rookery.cli_common import (
+    SubParsers,
+    add_code_command,
     add_command,
     add_group,
     add_optional,
@@ -12,12 +14,13 @@ from rookery.cli_common import (
     add_required,
     add_required_ints,
     add_status_filter,
+    emit_list,
+    emit_one,
     parse_period,
 )
 from rookery.enrolments import cancel_enrolment, enrol, list_enrolments
 from rookery.errors import InvalidInputError
 from rookery.people import QUALIFICATION_KINDS
-from rookery.render import emit_record, emit_records
 from rookery.store import Store
 from rookery.training import (
     SESSION_STATUSES,
@@ -32,7 +35,7 @@ from rookery.validation import parse_date, parse_timestamp
 from rookery.volunteer_hours import log_volunteer_hours, volunteer_recognition
 
 
-def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+def register(commands: SubParsers) -> None:
     course = add_group(commands, "course", "training courses")
     create = add_command(course, "create", "create a course", actor=True)
     add_required(create, "--title")
@@ -42,8 +45,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     add_command(course, "list", "list courses")
 
     session = add_group(commands, "session", "course sessions")
-    schedule = add_command(session, "schedule", "schedule a session", actor=True)
-    schedule.add_argument("code")
+    schedule = add_code_command(session, "schedule", "schedule a session", actor=True)
     add_required(schedule, "--course", "--trainer")
     schedule.add_argument("--starts-at", required=True, help="ISO timestamp with offset")
     schedule.add_argument("--ends-at", required=True, help="ISO timestamp with offset")
@@ -52,13 +54,10 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     listing = add_command(session, "list", "list sessions")
     add_optional(listing, "--course")
     add_status_filter(listing, SESSION_STATUSES)
-    show = add_command(session, "show", "show one session")
-    show.add_argument("code")
-    cancel = add_command(session, "cancel", "cancel a session", actor=True)
-    cancel.add_argument("code")
+    add_code_command(session, "show", "show one session")
+    cancel = add_code_command(session, "cancel", "cancel a session", actor=True)
     add_required(cancel, "--reason")
-    complete = add_command(session, "complete", "complete with attendance", actor=True)
-    complete.add_argument("code")
+    complete = add_code_command(session, "complete", "complete with attendance", actor=True)
     complete.add_argument("--present", action="append", default=[], dest="present")
     complete.add_argument("--absent", action="append", default=[], dest="absent")
 
@@ -101,13 +100,9 @@ def _run_course(store: Store, args: argparse.Namespace) -> int:
             qualification_kind=args.qualification,
             validity_days=args.validity_days,
         )
-        return emit_record(record, as_json=args.json, text=f"course {record.slug} created")
-    return emit_records(
-        list_courses(store),
-        as_json=args.json,
-        columns=["slug", "title", "qualification_kind", "validity_days"],
-        empty_text="no courses",
-    )
+        return emit_one(record, args, f"course {record.slug} created")
+    columns = ["slug", "title", "qualification_kind", "validity_days"]
+    return emit_list(list_courses(store), args, columns, "no courses")
 
 
 def _run_session(store: Store, args: argparse.Namespace) -> int:
@@ -124,17 +119,14 @@ def _run_session(store: Store, args: argparse.Namespace) -> int:
             capacity=args.capacity,
             location=args.location,
         )
-        return emit_record(record, as_json=args.json, text=f"session {record.code} scheduled")
+        return emit_one(record, args, f"session {record.code} scheduled")
     if verb == "list":
-        return emit_records(
-            list_sessions(store, course_slug=args.course, status=args.status),
-            as_json=args.json,
-            columns=["code", "course_slug", "trainer_slug", "starts_at", "capacity", "status"],
-            empty_text="no sessions",
-        )
+        rows = list_sessions(store, course_slug=args.course, status=args.status)
+        columns = ["code", "course_slug", "trainer_slug", "starts_at", "capacity", "status"]
+        return emit_list(rows, args, columns, "no sessions")
     if verb == "cancel":
         record = cancel_session(store, actor=args.actor, session_code=args.code, reason=args.reason)
-        return emit_record(record, as_json=args.json, text=f"session {record.code} cancelled")
+        return emit_one(record, args, f"session {record.code} cancelled")
     if verb == "complete":
         overlap = sorted(set(args.present) & set(args.absent))
         if overlap:
@@ -148,19 +140,15 @@ def _run_session(store: Store, args: argparse.Namespace) -> int:
             f"session {result.session_code} completed: {result.present} present, "
             f"{result.qualifications_granted} qualification(s) granted"
         )
-        return emit_record(result, as_json=args.json, text=text)
+        return emit_one(result, args, text)
     record = get_session(store, args.code)
-    return emit_record(record, as_json=args.json, text=f"session {record.code}: {record.status}")
+    return emit_one(record, args, f"session {record.code}: {record.status}")
 
 
 def _run_enrol(store: Store, args: argparse.Namespace) -> int:
     if args.enrol_command == "list":
-        return emit_records(
-            list_enrolments(store, args.session),
-            as_json=args.json,
-            columns=["person_slug", "status", "enrolled_at"],
-            empty_text="no enrolments",
-        )
+        rows = list_enrolments(store, args.session)
+        return emit_list(rows, args, ["person_slug", "status", "enrolled_at"], "no enrolments")
     if args.enrol_command == "cancel":
         record = cancel_enrolment(
             store, actor=args.actor, session_code=args.session, person_slug=args.person
@@ -168,7 +156,7 @@ def _run_enrol(store: Store, args: argparse.Namespace) -> int:
     else:
         record = enrol(store, actor=args.actor, session_code=args.session, person_slug=args.person)
     text = f"{record.person_slug} {record.status} in {record.session_code}"
-    return emit_record(record, as_json=args.json, text=text)
+    return emit_one(record, args, text)
 
 
 def _run_volunteer(store: Store, args: argparse.Namespace) -> int:
@@ -182,17 +170,14 @@ def _run_volunteer(store: Store, args: argparse.Namespace) -> int:
             activity=args.activity,
         )
         text = f"{record.person_slug}: {record.minutes} minutes on {record.worked_on}"
-        return emit_record(record, as_json=args.json, text=text)
+        return emit_one(record, args, text)
     start, end = parse_period(args)
-    return emit_records(
-        volunteer_recognition(store, start=start, end=end),
-        as_json=args.json,
-        columns=[
-            "person_slug",
-            "total_minutes",
-            "total_hours",
-            "threshold_hours",
-            "next_threshold_hours",
-        ],
-        empty_text="no volunteer hours",
-    )
+    rows = volunteer_recognition(store, start=start, end=end)
+    columns = [
+        "person_slug",
+        "total_minutes",
+        "total_hours",
+        "threshold_hours",
+        "next_threshold_hours",
+    ]
+    return emit_list(rows, args, columns, "no volunteer hours")
