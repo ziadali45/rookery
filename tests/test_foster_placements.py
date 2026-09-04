@@ -7,9 +7,14 @@ from datetime import date
 import pytest
 
 from helpers import foster_store, make_checked_carer, make_in_care_patient, make_patient
-from rookery.errors import ConflictError
+from rookery.errors import ConflictError, InvalidInputError, StateTransitionError
 from rookery.foster_carers import change_carer_status, create_carer
-from rookery.foster_placements import FosterPlacement, list_placements, place_patient
+from rookery.foster_placements import (
+    FosterPlacement,
+    end_placement,
+    list_placements,
+    place_patient,
+)
 from rookery.store import Store
 
 START = date(2026, 12, 28)
@@ -70,3 +75,41 @@ def test_placement_refuses_patient_not_in_care(store: Store) -> None:
     make_patient(store, code="kite-009")
     with pytest.raises(ConflictError, match="only in-care"):
         place(store, patient="kite-009")
+
+
+def test_end_placement_records_reason_and_closes_allowance(store: Store) -> None:
+    foster_store(store)
+    placement = place(store)
+    ended = end_placement(
+        store,
+        actor="ada",
+        placement_id=placement.id,
+        ends_on=date(2027, 1, 6),
+        outcome="returned",
+        reason="returned",
+    )
+    assert ended.status == "returned"
+    assert ended.return_reason == "returned"
+    assert ended.allowance_cents(date(2027, 2, 1)) == 10 * 450
+    with pytest.raises(StateTransitionError, match="already returned"):
+        end_placement(
+            store,
+            actor="ada",
+            placement_id=placement.id,
+            ends_on=date(2027, 1, 7),
+            outcome="completed",
+            reason="adopted",
+        )
+    # A returned patient can be placed again with another carer.
+    make_checked_carer(store, name="Jonas Reid", capacity=1)
+    again = place(store, carer="jonas-reid")
+    assert again.status == "active"
+    with pytest.raises(InvalidInputError, match="before its start"):
+        end_placement(
+            store,
+            actor="ada",
+            placement_id=again.id,
+            ends_on=date(2026, 12, 27),
+            outcome="completed",
+            reason="adopted",
+        )

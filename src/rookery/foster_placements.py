@@ -14,12 +14,18 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from rookery.errors import ConflictError
+from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StateTransitionError
 from rookery.foster_carers import FosterCarer, require_carer
 from rookery.patient_refs import require_open_patient
 from rookery.records import DictRecord, fetch_record, list_records, row_record
 from rookery.store import Store, insert_row
-from rookery.validation import require_actor, require_optional_choice, require_range, stamp_now
+from rookery.validation import (
+    require_actor,
+    require_choice,
+    require_optional_choice,
+    require_range,
+    stamp_now,
+)
 
 PLACEMENT_STATUSES = ("active", "returned", "completed")
 RETURN_REASONS = ("returned", "adopted", "transferred", "deceased", "other")
@@ -155,3 +161,45 @@ def list_placements(
         + " ORDER BY foster_placements.starts_on, foster_placements.id",
         (status, status, carer_slug, carer_slug),
     )
+
+
+def end_placement(
+    store: Store,
+    *,
+    actor: str,
+    placement_id: int,
+    ends_on: date,
+    outcome: str,
+    reason: str,
+    now: datetime | None = None,
+) -> FosterPlacement:
+    """End a placement as returned or completed, reason mandatory.
+
+    A return without a recorded reason loses why foster care did not
+    work; a completion records adoption, transfer, or death the same
+    way. The end date closes the allowance day count.
+    """
+    actor = require_actor(actor)
+    require_choice(outcome, ("returned", "completed"), field="outcome")
+    require_choice(reason, RETURN_REASONS, field="reason")
+    with store.transaction() as conn:
+        row = conn.execute(
+            "SELECT * FROM foster_placements WHERE id = ?", (placement_id,)
+        ).fetchone()
+        if row is None:
+            raise NotFoundError(f"no such foster placement: {placement_id}")
+        if str(row["status"]) != "active":
+            raise StateTransitionError(
+                f"foster placement {placement_id} is already {row['status']}"
+            )
+        if ends_on.isoformat() < str(row["starts_on"]):
+            raise InvalidInputError(
+                f"placement end {ends_on} is before its start {row['starts_on']}"
+            )
+        conn.execute(
+            "UPDATE foster_placements SET status = ?, ends_on = ?, return_reason = ?,"
+            " updated_at = ? WHERE id = ?",
+            (outcome, ends_on.isoformat(), reason, stamp_now(now), placement_id),
+        )
+        store.audit(actor, f"end:{outcome}", "foster_placement", str(placement_id), reason, now)
+    return get_placement(store, placement_id)
