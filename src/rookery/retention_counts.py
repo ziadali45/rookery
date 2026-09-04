@@ -23,3 +23,20 @@ def policies_by_class(store: Store) -> list[PolicyClassCount]:
         " COALESCE(SUM(status = 'active'), 0) AS active"
         " FROM retention_policies GROUP BY record_class ORDER BY record_class",
     )
+
+
+@dataclass(frozen=True)
+class RunStatusCount(DictRecord):
+    status: str
+    runs: int
+    items_done: int
+
+
+def runs_by_status(store: Store) -> list[RunStatusCount]:
+    return list_records(
+        store.connection,
+        RunStatusCount,
+        "SELECT status, COUNT(*) AS runs,"
+        " COALESCE(SUM(items_done), 0) AS items_done"
+        " FROM archival_runs GROUP BY status ORDER BY status",
+    )
