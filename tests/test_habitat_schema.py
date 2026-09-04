@@ -19,3 +19,8 @@ def test_water_tests_table_exists(store: Store) -> None:
         str(row["name"]) for row in store.connection.execute("PRAGMA table_info(water_tests)")
     }
     assert {"zone_id", "ph_milli", "ammonia_milli", "tested_by_id"} <= columns
+
+
+def test_tree_surveys_table_exists(store: Store) -> None:
+    assert BUILD_SCHEMA_VERSION >= 78
+    assert "tree_surveys" in TABLES

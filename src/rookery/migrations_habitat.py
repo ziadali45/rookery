@@ -46,4 +46,26 @@ HABITAT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON water_tests (zone_id, tested_on, id);
         """,
     ),
+    (
+        78,
+        """
+        CREATE TABLE tree_surveys (
+            id INTEGER PRIMARY KEY,
+            zone_id INTEGER NOT NULL REFERENCES grounds_zones (id),
+            surveyed_on TEXT NOT NULL,
+            surveyor_id INTEGER NOT NULL REFERENCES people (id),
+            tree_count INTEGER NOT NULL CHECK (tree_count >= 0),
+            dead_count INTEGER NOT NULL CHECK (dead_count >= 0),
+            condition TEXT NOT NULL CHECK (condition IN
+                ('healthy', 'stressed', 'diseased', 'dangerous')),
+            next_due_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            CHECK (dead_count <= tree_count),
+            CHECK (next_due_on > surveyed_on)
+        );
+        CREATE INDEX tree_surveys_zone_idx
+            ON tree_surveys (zone_id, surveyed_on, id);
+        """,
+    ),
 )

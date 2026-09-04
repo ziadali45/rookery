@@ -103,4 +103,5 @@ TABLES = (
     "vehicle_defects",
     "grounds_zones",
     "water_tests",
+    "tree_surveys",
 )
