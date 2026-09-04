@@ -7,7 +7,9 @@ budget minus actual in exact cents and basis points of budget.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 
+from rookery.errors import InvalidInputError
 from rookery.records import DictRecord, list_records
 from rookery.store import Store
 from rookery.validation import basis_points, require_range
@@ -46,3 +48,48 @@ def budget_variance(store: Store, *, year: int) -> list[BudgetVariance]:
         )
         for row in rows
     ]
+
+
+@dataclass(frozen=True)
+class BudgetForecast(DictRecord):
+    category: str
+    budget_cents: int
+    actual_cents: int
+    forecast_cents: int
+    projected_variance_cents: int
+
+
+def budget_forecast(store: Store, *, year: int, as_of: date) -> list[BudgetForecast]:
+    """Run-rate forecast: actual scaled by year length over elapsed days.
+
+    Half-up to whole cents. ``as_of`` must lie inside ``year``; a
+    forecast from outside the year would be a guess, not a run rate.
+    """
+    if as_of.year != year:
+        raise InvalidInputError(f"as_of {as_of} is not in budget year {year}")
+    elapsed = (as_of - date(year, 1, 1)).days + 1
+    total_days = (date(year, 12, 31) - date(year, 1, 1)).days + 1
+    rows = list_records(
+        store.connection,
+        BudgetForecast,
+        "SELECT budgets.category, budgets.amount_cents AS budget_cents,"
+        " COALESCE(SUM(costs.amount_cents), 0) AS actual_cents,"
+        " 0 AS forecast_cents, 0 AS projected_variance_cents FROM budgets"
+        " LEFT JOIN costs ON costs.category = budgets.category"
+        " AND costs.incurred_on BETWEEN ? AND ?"
+        " WHERE budgets.year = ? GROUP BY budgets.id ORDER BY budgets.category",
+        (date(year, 1, 1).isoformat(), as_of.isoformat(), year),
+    )
+    forecasts = []
+    for row in rows:
+        forecast = (row.actual_cents * total_days * 2 + elapsed) // (2 * elapsed)
+        forecasts.append(
+            BudgetForecast(
+                category=row.category,
+                budget_cents=row.budget_cents,
+                actual_cents=row.actual_cents,
+                forecast_cents=forecast,
+                projected_variance_cents=row.budget_cents - forecast,
+            )
+        )
+    return forecasts
