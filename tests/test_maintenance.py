@@ -7,6 +7,7 @@ from datetime import date
 import pytest
 
 from helpers import make_enclosure, make_person
+from rookery.costs import record_cost
 from rookery.errors import (
     ConflictError,
     InvalidInputError,
@@ -16,8 +17,10 @@ from rookery.errors import (
 )
 from rookery.maintenance import (
     WorkOrder,
+    assign_work_order,
     create_work_order,
     get_work_order,
+    link_work_order_cost,
     list_work_orders,
     transition_work_order,
 )
@@ -102,3 +105,25 @@ def test_work_order_lifecycle(store: Store) -> None:
     assert done.completed_at is not None
     with pytest.raises(StateTransitionError, match="cannot move from done"):
         transition_work_order(store, actor="ada", code="wo-001", new_status="open")
+
+
+def test_assign_and_link_cost(store: Store) -> None:
+    make_enclosure(store)
+    make_person(store, name="Ken Keeper", email="ken@example.org", role="keeper")
+    _order(store)
+    assigned = assign_work_order(store, actor="ada", code="wo-001", assignee_slug="ken-keeper")
+    assert assigned.assignee_slug == "ken-keeper"
+    cost = record_cost(
+        store,
+        actor="ada",
+        category="facilities",
+        amount_cents=12500,
+        incurred_on=date(2026, 12, 28),
+    )
+    linked = link_work_order_cost(store, actor="ada", code="wo-001", cost_id=cost.id)
+    assert linked.cost_id == cost.id
+    with pytest.raises(ConflictError, match="already links"):
+        link_work_order_cost(store, actor="ada", code="wo-001", cost_id=cost.id)
+    transition_work_order(store, actor="ada", code="wo-001", new_status="done")
+    with pytest.raises(ConflictError, match="cannot be assigned"):
+        assign_work_order(store, actor="ada", code="wo-001", assignee_slug="ken-keeper")

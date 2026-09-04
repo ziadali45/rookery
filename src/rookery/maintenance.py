@@ -210,3 +210,63 @@ def transition_work_order(
             now=now,
         )
     return get_work_order(store, code)
+
+
+def assign_work_order(
+    store: Store, *, actor: str, code: str, assignee_slug: str, now: datetime | None = None
+) -> WorkOrder:
+    """Assign open work to an active person; closed work stays closed."""
+    actor = require_actor(actor)
+    moment = stamp_now(now)
+    with store.transaction() as conn:
+        row = conn.execute("SELECT status FROM work_orders WHERE code = ?", (code,)).fetchone()
+        if row is None:
+            raise NotFoundError(f"no such work order: {code}")
+        if str(row["status"]) not in OPEN_WORK_STATUSES:
+            raise ConflictError(f"work order {code} is {row['status']} and cannot be assigned")
+        person = require_active_person(
+            conn, assignee_slug, roles=frozenset(ROLES), label="assignee"
+        )
+        conn.execute(
+            "UPDATE work_orders SET assignee_id = ?, updated_at = ? WHERE code = ?",
+            (int(person["id"]), moment, code),
+        )
+        store.audit(
+            actor=actor,
+            action="assign",
+            entity="work-order",
+            entity_id=code,
+            detail=f"assignee={assignee_slug}",
+            now=now,
+        )
+    return get_work_order(store, code)
+
+
+def link_work_order_cost(
+    store: Store, *, actor: str, code: str, cost_id: int, now: datetime | None = None
+) -> WorkOrder:
+    """Link the recorded cost of the job; one cost, never silently swapped."""
+    actor = require_actor(actor)
+    moment = stamp_now(now)
+    with store.transaction() as conn:
+        row = conn.execute("SELECT cost_id FROM work_orders WHERE code = ?", (code,)).fetchone()
+        if row is None:
+            raise NotFoundError(f"no such work order: {code}")
+        if row["cost_id"] is not None:
+            raise ConflictError(f"work order {code} already links cost {row['cost_id']}")
+        cost = conn.execute("SELECT id FROM costs WHERE id = ?", (cost_id,)).fetchone()
+        if cost is None:
+            raise NotFoundError(f"no such cost: {cost_id}")
+        conn.execute(
+            "UPDATE work_orders SET cost_id = ?, updated_at = ? WHERE code = ?",
+            (cost_id, moment, code),
+        )
+        store.audit(
+            actor=actor,
+            action="link-cost",
+            entity="work-order",
+            entity_id=code,
+            detail=f"cost={cost_id}",
+            now=now,
+        )
+    return get_work_order(store, code)
