@@ -38,11 +38,18 @@ ready — released back where they belong.
   and idempotently from the active care plan; completing a medication
   task requires a qualified person and snapshots the dose and weight
   actually used, and overdue rounds are a negative answer, never quiet.
+- **Food and medicine stock** — items with a kind, unit, and reorder
+  threshold; dated lots with expiry and unit cost; and append-only
+  receive/issue/waste/adjust movements. Quantities are exact integer
+  milli-units of the item's unit (500 is half a gram, millilitre, or
+  tablet). Issues allocate FEFO across unexpired lots and refuse
+  outright rather than issuing partially; balances, expiry, low-stock,
+  and valuation reports derive from the movement ledger.
 
-The wider centre workflow — release assessments, stock batches, and
-donations and care costs — is being built area by area on the same
-foundations. Every mutation is audited with a named actor, in the same
-transaction as the change.
+The wider centre workflow — release assessments and donations and care
+costs — is being built area by area on the same foundations. Every
+mutation is audited with a named actor, in the same transaction as the
+change.
 
 Rookery keeps one local SQLite database, speaks both human-readable text
 and JSON, and fails loudly on invalid input instead of silently
@@ -101,6 +108,17 @@ python -m rookery --db centre.db round generate --actor ada \
     --patient kite-001 --from-date 2026-12-21 --to-date 2026-12-22
 python -m rookery --db centre.db round list --patient kite-001
 python -m rookery --db centre.db round complete 3 --actor ada --by vera-vet
+python -m rookery --db centre.db stock item add --actor ada \
+    --name Meloxicam --kind medicine --unit millilitre \
+    --reorder-threshold-milli 2000
+python -m rookery --db centre.db stock batch receive --actor ada \
+    --item meloxicam --lot-code lot-a --quantity-milli 10000 \
+    --received-on 2026-12-01 --expiry-on 2027-06-01 --unit-cost-cents 250
+python -m rookery --db centre.db stock issue --actor ada \
+    --item meloxicam --quantity-milli 500 --on 2026-12-21 \
+    --patient kite-001 --reason "daily dose"
+python -m rookery --db centre.db stock balance --as-of 2026-12-21
+python -m rookery --db centre.db stock value --as-of 2026-12-21
 python -m rookery --db centre.db patient transition kite-001 \
     --actor ada --to stabilising
 python -m rookery --db centre.db enclosure occupancy
@@ -147,6 +165,10 @@ Global options: `--db PATH` (default `rookery.db`), `--json`,
 | `shift add` / `list` / `cancel` / `coverage` | Shifts and understaffed-cover report |
 | `round generate` / `list` / `overdue` | Care tasks from the active plan |
 | `round complete` / `skip` | Finish a task, or skip it with a reason |
+| `stock item add` / `list` | Food, medicine, and consumable items |
+| `stock batch receive` / `list` | Dated lots, soonest expiry first |
+| `stock issue` / `waste` / `adjust` / `movements` | FEFO issue and the movement ledger |
+| `stock balance` / `expiry` / `low` / `value` | Stock reports as of a date |
 
 Run any command with `--help` for its exact flags.
 
