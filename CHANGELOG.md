@@ -5,6 +5,23 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-28
+
+### Added
+
+- Append-only examinations by active veterinary staff, with prognosis,
+  body condition, hydration, and exact milli-degree temperature.
+- Care plans (draft/active/completed/cancelled) with feeding
+  instructions and structured medication items; activating a plan
+  supersedes the previous active plan in the same transaction, and
+  doses are computed exactly from the patient's current weight.
+- CLI commands for examinations and care plans, including dose output.
+
+### Fixed
+
+- Empty `species list` now exits 1 like every other list command, and
+  enclosure/patient show text separates its detail lines.
+
 ## [0.5.0] - 2026-12-28
 
 ### Added
