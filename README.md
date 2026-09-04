@@ -528,7 +528,7 @@ answer.
 | `partners add` / `list` / `show` / `status` | Partner organisations |
 | `partners mou-add` / `mou-list` / `mou-renew` / `mou-terminate` / `mou-expiring` | MOUs and expiry queue |
 | `partners referral-add` / `referral-list` / `referral-status` | Referrals in and out |
-| `partners referral-flow` / `referral-stale` | Referral flow; stale pending queue |
+| `partners referral-flow` / `referral-stale` / `referral-acceptance` | Referral reports |
 | `partners protocol-add` / `protocol-list` / `protocol-withdraw` / `protocol-review` | Shared protocols |
 | `partners timeline` / `summary` / `by-kind` | Partner history; counts by kind |
 

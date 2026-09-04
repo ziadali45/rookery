@@ -42,7 +42,7 @@ from rookery.partner_reports import partners_by_kind
 from rookery.partner_summary import partner_summary
 from rookery.partner_timeline import partner_timeline
 from rookery.protocol_reports import protocols_due_for_review
-from rookery.referral_reports import referral_flow, stale_referrals
+from rookery.referral_reports import referral_acceptance, referral_flow, stale_referrals
 from rookery.shared_protocols import (
     PROTOCOL_STATUSES,
     agree_protocol,
@@ -118,6 +118,7 @@ def register(subparsers: SubParsers) -> None:
     summary = add_command(group, "summary", "partnership headline counts")
     add_as_of(summary)
     add_command(group, "by-kind", "partner counts by kind")
+    add_command(group, "referral-acceptance", "accepted share of decided referrals")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -251,6 +252,10 @@ def run(store: Store, args: argparse.Namespace) -> int:
         kinds = partners_by_kind(store)
         columns = ["kind", "partners", "active", "paused", "ended"]
         return emit_list(kinds, args, columns, "no partner organisations")
+    if verb == "referral-acceptance":
+        acceptance = referral_acceptance(store)
+        columns = ["partner_slug", "direction", "decided", "accepted", "acceptance_bp"]
+        return emit_list(acceptance, args, columns, "no referrals")
     summary = partner_summary(store, as_of=parse_as_of(args))
     text = (
         f"partners {summary.active_partners}/{summary.partners}"

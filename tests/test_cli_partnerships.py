@@ -147,6 +147,8 @@ def test_referral_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     capsys.readouterr()
     assert run_cli_json(db, "partners", "referral-flow") == 0
     assert json_rows(capsys)[0]["referrals"] == 1
+    assert run_cli_json(db, "partners", "referral-acceptance") == 0
+    assert json_rows(capsys)[0]["acceptance_bp"] == 10000
 
 
 def test_protocol_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
