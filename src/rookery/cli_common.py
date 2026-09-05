@@ -64,7 +64,8 @@ def add_as_of(parser: argparse.ArgumentParser) -> None:
 
 
 def parse_as_of(args: argparse.Namespace) -> date:
-    return parse_date(args.as_of, field="as-of") if args.as_of else date.today()
+    value = getattr(args, "as_of", None)
+    return parse_date(value, field="as-of") if value else date.today()
 
 
 def add_to_status(parser: argparse.ArgumentParser, choices: tuple[str, ...]) -> None:

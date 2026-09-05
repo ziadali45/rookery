@@ -15,9 +15,16 @@ from rookery.cli_common import (
 from rookery.render import emit
 from rookery.research_export import ANONYMISATION_NOTE, anonymised_export
 from rookery.research_reports import ethics_expired, ethics_expiring
+from rookery.sample_reports import ageing_samples, sample_inventory
 from rookery.store import Store
 
-REPORT_VERBS = ("ethics-expiring", "ethics-expired", "export-anonymised")
+REPORT_VERBS = (
+    "ethics-expiring",
+    "ethics-expired",
+    "export-anonymised",
+    "sample-inventory",
+    "sample-ageing",
+)
 _COLUMNS = ["slug", "status", "ethics_body", "ethics_expires_on", "ethics_validity"]
 
 
@@ -28,10 +35,28 @@ def register_reports(group: SubParsers) -> None:
     add_as_of(add_command(group, "ethics-expired", "active projects past ethics expiry"))
     export = add_command(group, "export-anonymised", "aggregated anonymised research export")
     add_as_of(export)
+    add_command(group, "sample-inventory", "samples by location and status")
+    ageing = add_command(group, "sample-ageing", "old samples not yet analysed")
+    add_as_of(ageing)
+    ageing.add_argument("--older-than-days", type=int, default=90)
 
 
 def run_report(store: Store, args: argparse.Namespace) -> int:
     as_of = parse_as_of(args)
+    if args.research_command == "sample-inventory":
+        return emit_list(
+            sample_inventory(store),
+            args,
+            ["storage_location", "status", "samples"],
+            "no samples",
+        )
+    if args.research_command == "sample-ageing":
+        return emit_list(
+            ageing_samples(store, as_of=as_of, older_than_days=args.older_than_days),
+            args,
+            ["id", "project_slug", "sample_type", "collected_on", "status"],
+            "no ageing samples",
+        )
     if args.research_command == "export-anonymised":
         payload = anonymised_export(store, as_of=as_of)
         emit(payload, as_json=args.json, text=ANONYMISATION_NOTE)
