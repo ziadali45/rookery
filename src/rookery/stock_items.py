@@ -71,7 +71,7 @@ def create_stock_item(
                 "updated_at": stamp,
             },
         )
-        store.audit(actor=actor, action="create", entity="stock_item", entity_id=slug, now=now)
+        store.audit(actor, "create", "stock_item", slug, "", now)
     return get_stock_item(store, slug)
 
 

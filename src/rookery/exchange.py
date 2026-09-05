@@ -170,13 +170,7 @@ def import_bundle(store: Store, bundle: object, *, actor: str) -> BundleReport:
                 )
             for entry in entries:
                 insert_row(conn, table, entry)
-        store.audit(
-            actor=actor,
-            action="import",
-            entity="bundle",
-            entity_id=report.group or "all",
-            detail=f"rows={report.rows}",
-        )
+        store.audit(actor, "import", "bundle", report.group or "all", f"rows={report.rows}")
     return report
 
 
