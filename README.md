@@ -5,16 +5,13 @@ centre: the place injured, orphaned, and displaced wild animals are
 admitted, treated, housed, fed, medicated, assessed, and — when they are
 ready — released back where they belong.
 
-It tracks species profiles and their care requirements, individual
-patients and their weight and treatment history, enclosures and who may
-share them, feeding and medication rounds, staff and volunteer shifts,
-release assessments and sites, food and medicine batches with expiry
-dates, and the donations and care costs that keep the centre running.
-Cross-entity rules are enforced in the domain layer: a predator is never
-housed with prey, a quarantined patient never shares an enclosure, a
-medication dose is computed from current body weight, and a patient is
-not released until a veterinarian has signed off and its release criteria
-are met. Every mutation is audited with a named actor.
+Today it tracks species profiles and their care requirements, and the
+enclosures patients are housed in, with habitat, capacity in size-class
+units, and explicit status transitions. The wider centre workflow —
+patients, housing rules, feeding and medication rounds, shifts, release
+assessments, stock batches, and donations and care costs — is being built
+area by area on the same foundations. Cross-entity rules are enforced in
+the domain layer, and every mutation is audited with a named actor.
 
 Rookery keeps one local SQLite database, speaks both human-readable text
 and JSON, and fails loudly on invalid input instead of silently
@@ -28,6 +25,9 @@ python -m rookery --db centre.db species add --actor ada --name "Red kite" \
     --scientific-name "Milvus milvus" --diet-class carnivore \
     --habitat aviary --size-class large
 python -m rookery --db centre.db species list
+python -m rookery --db centre.db enclosure add --actor ada \
+    --name "North Aviary" --habitat aviary --capacity-units 8
+python -m rookery --db centre.db enclosure list
 ```
 
 Every mutation requires `--actor`, the name recorded in the audit trail.
