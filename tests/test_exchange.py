@@ -87,5 +87,8 @@ def test_group_tables_dependency_order_and_refusal() -> None:
     clinical = group_tables("clinical")
     assert clinical.index("patients") < clinical.index("care_plans")
     assert clinical.index("care_plans") < clinical.index("medication_items")
+    assert clinical.index("patients") < clinical.index("foster_placements")
+    assert clinical.index("foster_carers") < clinical.index("foster_placements")
+    assert clinical.index("foster_placements") < clinical.index("foster_checkins")
     with pytest.raises(InvalidInputError, match="group must be one of"):
         group_tables("everything")
