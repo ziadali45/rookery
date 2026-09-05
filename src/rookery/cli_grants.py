@@ -8,11 +8,14 @@ from rookery.cli_common import (
     SubParsers,
     add_command,
     add_group,
+    add_optional,
     add_required,
     add_slug_command,
+    add_status_filter,
     add_to_status,
     add_within_days,
     emit_list,
+    emit_one,
 )
 from rookery.grant_deadlines import (
     add_deadline,
@@ -36,7 +39,6 @@ from rookery.grants import (
     list_grants,
 )
 from rookery.money import format_cents, parse_cents
-from rookery.render import emit_record
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -48,10 +50,10 @@ def register(commands: SubParsers) -> None:
     add = add_command(group, "add", "record a grant application", actor=True)
     add_required(add, "--funder", "--title", "--amount", "--starts-on", "--ends-on")
     add.add_argument("--purpose", default="")
-    add.add_argument("--category", default=None)
+    add_optional(add, "--category")
     listing = add_command(group, "list", "list grants")
-    listing.add_argument("--status", choices=GRANT_STATUSES, default=None)
-    listing.add_argument("--funder", default=None)
+    add_status_filter(listing, GRANT_STATUSES)
+    add_optional(listing, "--funder")
     add_slug_command(group, "show", "show one grant")
     status = add_slug_command(group, "status", "move a grant along its lifecycle", actor=True)
     add_to_status(status, GRANT_STATUSES)
@@ -59,7 +61,7 @@ def register(commands: SubParsers) -> None:
     add_required(deadline, "--label", "--due-on")
     deadline.add_argument("--note", default="")
     deadlines = add_command(group, "deadlines", "list reporting deadlines")
-    deadlines.add_argument("--grant", default=None)
+    add_optional(deadlines, "--grant")
     submit = add_slug_command(group, "submit", "submit a reporting deadline", actor=True)
     add_required(submit, "--label", "--on")
     overdue = add_command(group, "overdue", "overdue reporting deadlines")
@@ -98,7 +100,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             category=args.category,
         )
         text = f"grant {grant.slug} {grant.status} {format_cents(grant.amount_cents)}"
-        return emit_record(grant, as_json=args.json, text=text)
+        return emit_one(grant, args, text)
     if verb == "expiring":
         expiring_rows = expiring_grants(
             store,
@@ -114,7 +116,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             f" spent {format_cents(total.spent_cents)}"
             f" remaining {format_cents(total.remaining_cents)}"
         )
-        return emit_record(total, as_json=args.json, text=text)
+        return emit_one(total, args, text)
     if verb == "report":
         rows = grants_by_status(store) if args.by == "status" else grants_by_funder(store)
         columns = ["group_key", "grant_count", "amount_cents", "spent_cents", "remaining_cents"]
@@ -123,7 +125,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
         action = link_cost if verb == "link-cost" else unlink_cost
         grant = action(store, actor=args.actor, grant_slug=args.slug, cost_id=args.cost_id)
         text = f"grant {grant.slug} remaining {format_cents(grant.remaining_cents)}"
-        return emit_record(grant, as_json=args.json, text=text)
+        return emit_one(grant, args, text)
     if verb == "spend":
         columns = ["cost_id", "category", "amount_cents", "incurred_on"]
         return emit_list(list_spend(store, args.slug), args, columns, "no grant spend yet")
@@ -139,7 +141,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             label=args.label,
             submitted_on=parse_date(args.on, field="on"),
         )
-        return emit_record(row, as_json=args.json, text=f"deadline {row.label} submitted")
+        return emit_one(row, args, f"deadline {row.label} submitted")
     if verb == "overdue":
         columns = ["grant_slug", "label", "due_on", "days_overdue"]
         overdue_rows = overdue_deadlines(store, as_of=parse_date(args.as_of, field="as-of"))
@@ -161,7 +163,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             due_on=parse_date(args.due_on, field="due-on"),
             note=args.note,
         )
-        return emit_record(row, as_json=args.json, text=f"deadline {row.label} due {row.due_on}")
+        return emit_one(row, args, f"deadline {row.label} due {row.due_on}")
     if verb == "deadlines":
         columns = ["grant_slug", "label", "due_on", "submitted_on"]
         return emit_list(
@@ -169,14 +171,10 @@ def run(store: Store, args: argparse.Namespace) -> int:
         )
     if verb == "status":
         grant = change_grant_status(store, actor=args.actor, slug=args.slug, new_status=args.to)
-        return emit_record(grant, as_json=args.json, text=f"grant {grant.slug} {grant.status}")
+        return emit_one(grant, args, f"grant {grant.slug} {grant.status}")
     if verb == "show":
         grant = get_grant(store, args.slug)
         text = f"grant {grant.slug} {grant.status} remaining {format_cents(grant.remaining_cents)}"
-        return emit_record(grant, as_json=args.json, text=text)
-    return emit_list(
-        list_grants(store, status=args.status, funder=args.funder),
-        args,
-        _COLUMNS,
-        "no grants yet",
-    )
+        return emit_one(grant, args, text)
+    grants = list_grants(store, status=args.status, funder=args.funder)
+    return emit_list(grants, args, _COLUMNS, "no grants yet")
