@@ -128,4 +128,25 @@ COMPLIANCE_LATE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON research_milestones (project_id, due_on, id);
         """,
     ),
+    (
+        61,
+        """
+        CREATE TABLE compliance_obligations (
+            id INTEGER PRIMARY KEY,
+            slug TEXT NOT NULL UNIQUE,
+            title TEXT NOT NULL,
+            owner TEXT NOT NULL,
+            due_on TEXT NOT NULL,
+            recurrence TEXT NOT NULL DEFAULT 'once'
+                CHECK (recurrence IN ('once', 'monthly', 'quarterly', 'annual')),
+            status TEXT NOT NULL DEFAULT 'open'
+                CHECK (status IN ('open', 'done', 'waived')),
+            completed_on TEXT,
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            CHECK ((status = 'open') = (completed_on IS NULL))
+        );
+        CREATE INDEX compliance_obligations_due_idx
+            ON compliance_obligations (status, due_on, id);
+        """,
+    ),
 )
