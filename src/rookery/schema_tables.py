@@ -99,4 +99,5 @@ TABLES = (
     "coshh_substances",
     "safety_drills",
     "vehicle_bookings",
+    "risk_actions",
 )
