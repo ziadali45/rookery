@@ -376,4 +376,33 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX sightings_site_idx ON sightings (site_id, seen_at, id);
         """,
     ),
+    (
+        17,
+        """
+        CREATE TABLE donors (
+            id INTEGER PRIMARY KEY,
+            slug TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            email TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE donations (
+            id INTEGER PRIMARY KEY,
+            receipt_code TEXT NOT NULL UNIQUE,
+            donor_id INTEGER REFERENCES donors (id),
+            amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+            method TEXT NOT NULL
+                CHECK (method IN ('cash', 'card', 'transfer', 'cheque', 'other')),
+            fund TEXT,
+            donated_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX donations_donor_idx ON donations (donor_id, donated_on, id);
+        CREATE INDEX donations_fund_idx ON donations (fund, donated_on, id);
+        CREATE INDEX donations_date_idx ON donations (donated_on, id);
+        """,
+    ),
 )
