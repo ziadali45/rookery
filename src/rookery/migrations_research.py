@@ -20,6 +20,7 @@ RESEARCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             starts_on TEXT NOT NULL,
             ends_on TEXT,
             created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
             CHECK (ethics_expires_on > ethics_approved_on),
             CHECK (ends_on IS NULL OR ends_on >= starts_on)
         );
