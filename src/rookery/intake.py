@@ -210,7 +210,7 @@ def triage_queue(store: Store) -> list[IntakeReport]:
     return list_records(
         store.connection,
         IntakeReport,
-        f"{INTAKE_SELECT} WHERE intake_reports.status IN"
+        f"{INTAKE_SELECT} WHERE intake_reports.status IN"  # nosec B608 - literal select
         " (SELECT value FROM json_each(?))"
         " ORDER BY intake_reports.priority_score DESC,"
         " intake_reports.found_at, intake_reports.id",
