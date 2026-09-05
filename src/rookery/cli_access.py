@@ -19,8 +19,10 @@ from rookery.access_requests import (
     list_requests,
     request_document,
 )
+from rookery.access_summary import access_summary
 from rookery.cli_common import (
     SubParsers,
+    add_as_of,
     add_command,
     add_group,
     add_notes,
@@ -31,6 +33,7 @@ from rookery.cli_common import (
     add_to_status,
     emit_list,
     emit_one,
+    parse_as_of,
     parse_optional_date,
 )
 from rookery.store import Store
@@ -59,6 +62,8 @@ def register(subparsers: SubParsers) -> None:
     add_optional(request_status, "--fulfilled-on")
     requests = add_command(group, "request-list", "list access requests")
     add_optional(requests, "--profile")
+    summary = add_command(group, "summary", "accessibility headline counts")
+    add_as_of(summary)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -104,6 +109,13 @@ def run(store: Store, args: argparse.Namespace) -> int:
             fulfilled_on=parse_optional_date(args.fulfilled_on, field="fulfilled-on"),
         )
         return emit_one(request, args, f"request {request.id} {request.status}")
-    requests = list_requests(store, profile_slug=args.profile)
-    columns = ["id", "profile_slug", "preferred_format", "document", "due_on", "status"]
-    return emit_list(requests, args, columns, "no access requests")
+    if verb == "request-list":
+        requests = list_requests(store, profile_slug=args.profile)
+        columns = ["id", "profile_slug", "preferred_format", "document", "due_on", "status"]
+        return emit_list(requests, args, columns, "no access requests")
+    summary = access_summary(store, as_of=parse_as_of(args))
+    text = (
+        f"profiles {summary.profiles} large-print {summary.large_print}"
+        f" requests open {summary.requests_open} overdue {summary.requests_overdue}"
+    )
+    return emit_one(summary, args, text)
