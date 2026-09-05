@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 
 from rookery.access_counts import profiles_by_format, requests_by_status
+from rookery.access_overdue import overdue_requests
 from rookery.access_profiles import (
     CONTACT_METHODS,
     FORMATS,
@@ -67,6 +68,8 @@ def register(subparsers: SubParsers) -> None:
     add_as_of(summary)
     add_command(group, "by-format", "profiles by preferred format")
     add_command(group, "requests", "requests by status")
+    overdue = add_command(group, "overdue", "open requests past due")
+    add_as_of(overdue)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -127,6 +130,11 @@ def run(store: Store, args: argparse.Namespace) -> int:
         return emit_list(
             requests_by_status(store), args, ["status", "requests"], "no access requests"
         )
+    if verb == "overdue":
+        rows = overdue_requests(store, as_of=parse_as_of(args))
+        columns = ["id", "profile_slug", "preferred_format", "document", "due_on", "days_overdue"]
+        emit_list(rows, args, columns, "no overdue access requests")
+        return 1 if rows else 0
     summary = access_summary(store, as_of=parse_as_of(args))
     text = (
         f"profiles {summary.profiles} large-print {summary.large_print}"

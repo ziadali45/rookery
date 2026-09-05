@@ -547,7 +547,7 @@ answer.
 | `drops error-add` / `error-resolve` / `error-list` | Row errors |
 | `drops health` / `summary` / `by-kind` / `files` | Channel health; counts |
 | `access profile-add` / `profile-list` / `profile-show` / `profile-status` | Access profiles |
-| `access request-add` / `request-status` / `request-list` / `summary` / `by-format` / `requests` | Document requests; counts |
+| `access request-add` / `request-status` / `request-list` / `summary` / `by-format` / `requests` / `overdue` | Document requests; counts |
 
 Run any command with `--help` for its exact flags.
 
