@@ -14,6 +14,7 @@ from rookery.cli_common import (
     add_slug_command,
     add_to_status,
     emit_list,
+    emit_one,
     parse_as_of,
     parse_optional_date,
 )
@@ -28,7 +29,7 @@ from rookery.permit_renewals import list_renewals, renew_permit
 from rookery.permit_species import cover_species, list_coverage, uncover_species
 from rookery.permit_status import change_permit_status
 from rookery.permits import PERMIT_STATUSES, PERMIT_TYPES, create_permit, get_permit, list_permits
-from rookery.render import emit, emit_record
+from rookery.render import emit
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -98,9 +99,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             reference=args.reference,
             conditions=args.conditions,
         )
-        return emit_record(
-            permit, as_json=args.json, text=f"{permit.slug} until {permit.expires_on}"
-        )
+        return emit_one(permit, args, f"{permit.slug} until {permit.expires_on}")
     if verb == "list":
         return emit_list(
             list_permits(
@@ -125,11 +124,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             result=args.result,
             evidence=args.evidence,
         )
-        return emit_record(
-            check,
-            as_json=args.json,
-            text=f"{check.permit_slug} condition {check.result}",
-        )
+        return emit_one(check, args, f"{check.permit_slug} condition {check.result}")
     if verb == "condition-checks":
         return emit_list(
             list_condition_checks(store, args.permit, result=args.result),
@@ -148,10 +143,8 @@ def run(store: Store, args: argparse.Namespace) -> int:
             findings=args.findings,
             next_due_on=parse_optional_date(args.next_due_on, field="next-due-on"),
         )
-        return emit_record(
-            inspection,
-            as_json=args.json,
-            text=f"{inspection.permit_slug} inspection {inspection.outcome}",
+        return emit_one(
+            inspection, args, f"{inspection.permit_slug} inspection {inspection.outcome}"
         )
     if verb == "inspections":
         return emit_list(
@@ -169,9 +162,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             new_expires_on=parse_date(args.expires_on, field="expires-on"),
             reference=args.reference,
         )
-        return emit_record(
-            permit, as_json=args.json, text=f"{permit.slug} renewed until {permit.expires_on}"
-        )
+        return emit_one(permit, args, f"{permit.slug} renewed until {permit.expires_on}")
     if verb == "renewals":
         return emit_list(
             list_renewals(store, args.slug),
@@ -187,11 +178,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             species_slug=args.species,
             max_individuals=args.max_individuals,
         )
-        return emit_record(
-            coverage,
-            as_json=args.json,
-            text=f"{coverage.permit_slug} covers {coverage.species_slug}",
-        )
+        return emit_one(coverage, args, f"{coverage.permit_slug} covers {coverage.species_slug}")
     if verb == "uncover":
         uncover_species(store, actor=args.actor, permit_slug=args.slug, species_slug=args.species)
         emit(
@@ -211,10 +198,6 @@ def run(store: Store, args: argparse.Namespace) -> int:
         permit = change_permit_status(
             store, actor=args.actor, slug=args.slug, new_status=args.to, reason=args.reason
         )
-        return emit_record(permit, as_json=args.json, text=f"{permit.slug} {permit.status}")
+        return emit_one(permit, args, f"{permit.slug} {permit.status}")
     permit = get_permit(store, args.slug, as_of=parse_as_of(args))
-    return emit_record(
-        permit,
-        as_json=args.json,
-        text=f"{permit.slug} {permit.validity} until {permit.expires_on}",
-    )
+    return emit_one(permit, args, f"{permit.slug} {permit.validity} until {permit.expires_on}")
