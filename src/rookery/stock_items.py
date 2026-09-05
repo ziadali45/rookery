@@ -12,6 +12,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import ConflictError, NotFoundError
+from rookery.records import row_record
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -39,19 +40,6 @@ class StockItem:
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
-
-
-def _from_row(row: sqlite3.Row) -> StockItem:
-    return StockItem(
-        id=int(row["id"]),
-        slug=str(row["slug"]),
-        name=str(row["name"]),
-        kind=str(row["kind"]),
-        unit=str(row["unit"]),
-        reorder_threshold_milli=int(row["reorder_threshold_milli"]),
-        created_at=str(row["created_at"]),
-        updated_at=str(row["updated_at"]),
-    )
 
 
 def create_stock_item(
@@ -88,7 +76,7 @@ def get_stock_item(store: Store, slug: str) -> StockItem:
     row = store.connection.execute("SELECT * FROM stock_items WHERE slug = ?", (slug,)).fetchone()
     if row is None:
         raise NotFoundError(f"no such stock item: {slug}")
-    return _from_row(row)
+    return row_record(StockItem, row)
 
 
 def require_stock_item_id(conn: sqlite3.Connection, slug: str) -> int:
@@ -106,4 +94,4 @@ def list_stock_items(store: Store, *, kind: str | None = None) -> list[StockItem
         "SELECT * FROM stock_items WHERE (? IS NULL OR kind = ?) ORDER BY name, id",
         (kind, kind),
     ).fetchall()
-    return [_from_row(row) for row in rows]
+    return [row_record(StockItem, row) for row in rows]

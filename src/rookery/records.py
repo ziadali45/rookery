@@ -1,0 +1,45 @@
+"""One home for turning a database row into a frozen record.
+
+Domain records name their fields after the columns (or select aliases)
+they are read from, and annotate them ``int``, ``str``, ``bool``, or an
+optional of those. This module is the single place that knows how a
+SQLite value becomes each of those types, instead of every domain
+module repeating the same per-field conversions.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+import types
+from dataclasses import fields, is_dataclass
+from typing import TypeVar, Union, get_args, get_origin, get_type_hints
+
+T = TypeVar("T")
+
+
+def _convert(value: object, annotation: object) -> object:
+    if value is None:
+        return None
+    if get_origin(annotation) in (Union, types.UnionType):
+        options = [arg for arg in get_args(annotation) if arg is not type(None)]
+        return _convert(value, options[0]) if options else value
+    if annotation is bool:
+        return bool(value)
+    if annotation is int:
+        if not isinstance(value, (int, str)):
+            raise TypeError(f"cannot read {value!r} as int")
+        return int(value)
+    if annotation is str:
+        return str(value)
+    return value
+
+
+def row_record(record_type: type[T], row: sqlite3.Row) -> T:
+    """Build ``record_type`` from a row whose columns match its fields."""
+    if not is_dataclass(record_type):
+        raise TypeError(f"{record_type!r} is not a dataclass")
+    hints = get_type_hints(record_type)
+    values = {
+        field.name: _convert(row[field.name], hints[field.name]) for field in fields(record_type)
+    }
+    return record_type(**values)

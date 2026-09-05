@@ -1,0 +1,45 @@
+import sqlite3
+from dataclasses import dataclass
+
+import pytest
+
+from rookery.records import row_record
+
+
+@dataclass(frozen=True)
+class _Stub:
+    id: int
+    slug: str
+    protected: bool
+    weight_g: int | None
+    archived_at: str | None
+
+
+def _row(values: tuple[object, ...]) -> sqlite3.Row:
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.execute(
+        "CREATE TABLE stub (id INTEGER, slug TEXT, protected INTEGER,"
+        " weight_g INTEGER, archived_at TEXT)"
+    )
+    conn.execute("INSERT INTO stub VALUES (?, ?, ?, ?, ?)", values)
+    row = conn.execute("SELECT * FROM stub").fetchone()
+    conn.close()
+    return row
+
+
+def test_row_record_converts_each_field_type() -> None:
+    record = row_record(_Stub, _row((7, "red-kite", 1, 1200, None)))
+    assert record == _Stub(7, "red-kite", True, 1200, None)
+
+
+def test_row_record_keeps_optional_values() -> None:
+    record = row_record(_Stub, _row((7, "red-kite", 0, None, "2026-12-28T00:00:00Z")))
+    assert record.protected is False
+    assert record.weight_g is None
+    assert record.archived_at == "2026-12-28T00:00:00Z"
+
+
+def test_row_record_refuses_non_dataclass() -> None:
+    with pytest.raises(TypeError):
+        row_record(int, _row((7, "red-kite", 1, 1200, None)))  # type: ignore[type-var]

@@ -8,11 +8,11 @@ Patients point at a species; housing and release rules read from here.
 
 from __future__ import annotations
 
-import sqlite3
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import ConflictError, NotFoundError
+from rookery.records import row_record
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -56,25 +56,6 @@ class Species:
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
-
-
-def _from_row(row: sqlite3.Row) -> Species:
-    return Species(
-        id=int(row["id"]),
-        slug=str(row["slug"]),
-        name=str(row["name"]),
-        scientific_name=str(row["scientific_name"]),
-        diet_class=str(row["diet_class"]),
-        habitat=str(row["habitat"]),
-        size_class=str(row["size_class"]),
-        protected=bool(row["protected"]),
-        solitary=bool(row["solitary"]),
-        release_min_weight_g=(
-            int(row["release_min_weight_g"]) if row["release_min_weight_g"] is not None else None
-        ),
-        created_at=str(row["created_at"]),
-        archived_at=str(row["archived_at"]) if row["archived_at"] is not None else None,
-    )
 
 
 def create_species(
@@ -129,7 +110,7 @@ def get_species(store: Store, slug: str, *, include_archived: bool = False) -> S
     row = store.connection.execute("SELECT * FROM species WHERE slug = ?", (slug,)).fetchone()
     if row is None or (row["archived_at"] is not None and not include_archived):
         raise NotFoundError(f"no such species: {slug}")
-    return _from_row(row)
+    return row_record(Species, row)
 
 
 def list_species(
@@ -144,7 +125,7 @@ def list_species(
         " ORDER BY name, id",
         (habitat, habitat, int(include_archived)),
     ).fetchall()
-    return [_from_row(row) for row in rows]
+    return [row_record(Species, row) for row in rows]
 
 
 def archive_species(store: Store, *, actor: str, slug: str, now: datetime | None = None) -> Species:
