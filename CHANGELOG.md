@@ -5,6 +5,14 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-28
+
+### Added
+
+- README configuration, troubleshooting, and development
+  sections, and a `CONTRIBUTING.md` stating the gate and the
+  layering, transaction, and documentation rules.
+
 ## [1.0.0] - 2026-12-28
 
 ### Added
