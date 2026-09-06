@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 
 from rookery.administrations import administer_prevention, list_administrations
 from rookery.behaviour import ETHOGRAM, list_observations, record_observation
@@ -21,9 +22,15 @@ from rookery.prevention_rules import (
     create_prevention_rule,
     list_prevention_rules,
 )
-from rookery.render import emit_record, emit_records
+from rookery.render import Record, emit_record, emit_records
 from rookery.store import Store
 from rookery.validation import parse_date, parse_timestamp
+
+
+def _emit_list(
+    records: Sequence[Record], args: argparse.Namespace, columns: list[str], empty: str
+) -> int:
+    return emit_records(records, as_json=args.json, columns=columns, empty_text=empty)
 
 
 def register(commands: SubParsers) -> None:
@@ -118,11 +125,11 @@ def _run_behaviour(store: Store, args: argparse.Namespace) -> int:
             text=f"observation {item.id}: {item.code} ({item.welfare_points:+d})"
             f" for {item.patient_code}",
         )
-    return emit_records(
+    return _emit_list(
         list_observations(store, args.patient),
-        as_json=args.json,
-        columns=["id", "observed_at", "code", "duration_minutes", "welfare_points"],
-        empty_text="no behaviour observations yet",
+        args,
+        ["id", "observed_at", "code", "duration_minutes", "welfare_points"],
+        "no behaviour observations yet",
     )
 
 
@@ -162,28 +169,27 @@ def _run_prevention(store: Store, args: argparse.Namespace) -> int:
             text=f"dose {dose.id}: {dose.kind} {dose.product_name} for {dose.patient_code}",
         )
     if args.prevention_command == "list":
-        return emit_records(
+        return _emit_list(
             list_administrations(store, args.patient),
-            as_json=args.json,
-            columns=["id", "administered_on", "kind", "product_name", "administered_by_slug"],
-            empty_text="no prevention doses yet",
+            args,
+            ["id", "administered_on", "kind", "product_name", "administered_by_slug"],
+            "no prevention doses yet",
         )
     if args.prevention_command == "due":
-        return emit_records(
-            list_prevention_due(
-                store,
-                as_of=parse_date(args.as_of, field="as_of"),
-                include_scheduled=args.all,
-            ),
-            as_json=args.json,
-            columns=["patient_code", "kind", "product_name", "due_on", "status", "days_overdue"],
-            empty_text="no prevention doses due",
+        due = list_prevention_due(
+            store, as_of=parse_date(args.as_of, field="as_of"), include_scheduled=args.all
         )
-    return emit_records(
+        return _emit_list(
+            due,
+            args,
+            ["patient_code", "kind", "product_name", "due_on", "status", "days_overdue"],
+            "no prevention doses due",
+        )
+    return _emit_list(
         list_prevention_rules(store, species_slug=args.species),
-        as_json=args.json,
-        columns=["id", "species_slug", "kind", "product_name", "interval_days", "grace_days"],
-        empty_text="no prevention rules yet",
+        args,
+        ["id", "species_slug", "kind", "product_name", "interval_days", "grace_days"],
+        "no prevention rules yet",
     )
 
 
@@ -226,18 +232,18 @@ def _run_lab(store: Store, args: argparse.Namespace) -> int:
             f" {result.value_milli} milli-{result.unit} ({result.flag})",
         )
     if args.lab_command == "list":
-        return emit_records(
+        return _emit_list(
             list_lab_results(store, args.patient),
-            as_json=args.json,
-            columns=["id", "sampled_at", "test_type_slug", "value_milli", "flag"],
-            empty_text="no lab results yet",
+            args,
+            ["id", "sampled_at", "test_type_slug", "value_milli", "flag"],
+            "no lab results yet",
         )
     if args.lab_command == "abnormal":
-        return emit_records(
+        return _emit_list(
             list_abnormal_lab_results(store, unreviewed_only=not args.all),
-            as_json=args.json,
-            columns=["id", "patient_code", "test_type_slug", "value_milli", "flag"],
-            empty_text="no abnormal lab results awaiting review",
+            args,
+            ["id", "patient_code", "test_type_slug", "value_milli", "flag"],
+            "no abnormal lab results awaiting review",
         )
     if args.lab_command == "review":
         result = review_lab_result(
@@ -249,15 +255,12 @@ def _run_lab(store: Store, args: argparse.Namespace) -> int:
             text=f"lab result {result.id} reviewed by {result.reviewed_by_slug}",
         )
     if args.lab_command == "range-list":
-        return emit_records(
+        return _emit_list(
             list_reference_ranges(store, test_type_slug=args.test_type),
-            as_json=args.json,
-            columns=["test_type_slug", "species_slug", "low_milli", "high_milli"],
-            empty_text="no reference ranges yet",
+            args,
+            ["test_type_slug", "species_slug", "low_milli", "high_milli"],
+            "no reference ranges yet",
         )
-    return emit_records(
-        list_lab_test_types(store),
-        as_json=args.json,
-        columns=["slug", "name", "unit"],
-        empty_text="no lab test types yet",
+    return _emit_list(
+        list_lab_test_types(store), args, ["slug", "name", "unit"], "no lab test types yet"
     )
