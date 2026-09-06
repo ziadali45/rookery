@@ -35,4 +35,31 @@ FACILITY_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON work_orders (assignee_id, status, due_on, id);
         """,
     ),
+    (
+        24,
+        """
+        CREATE TABLE inspections (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            enclosure_id INTEGER NOT NULL REFERENCES enclosures (id),
+            inspector_id INTEGER NOT NULL REFERENCES people (id),
+            inspected_on TEXT NOT NULL,
+            result TEXT NOT NULL CHECK (result IN ('pass', 'fail')),
+            findings TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX inspections_enclosure_idx
+            ON inspections (enclosure_id, inspected_on, id);
+        CREATE TABLE inspection_items (
+            id INTEGER PRIMARY KEY,
+            inspection_id INTEGER NOT NULL REFERENCES inspections (id),
+            item TEXT NOT NULL,
+            result TEXT NOT NULL CHECK (result IN ('pass', 'fail', 'na')),
+            note TEXT NOT NULL DEFAULT '',
+            UNIQUE (inspection_id, item)
+        );
+        CREATE INDEX inspection_items_inspection_idx
+            ON inspection_items (inspection_id, id);
+        """,
+    ),
 )
