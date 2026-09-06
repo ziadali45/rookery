@@ -234,6 +234,13 @@ def operational_findings(
             "SELECT COUNT(*) FROM drop_file_errors WHERE resolved = 0",
             (),
         ),
+        (
+            "overdue_access_requests",
+            "access request(s) past due",
+            "SELECT COUNT(*) FROM access_requests"
+            " WHERE status IN ('open', 'in-progress') AND due_on < ?",
+            (today,),
+        ),
     ]
     return [
         count_finding(name, int(conn.execute(sql, params).fetchone()[0]), label)
