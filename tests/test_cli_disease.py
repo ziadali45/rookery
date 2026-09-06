@@ -154,3 +154,6 @@ def test_outbreak_and_report_cli(db: str, capsys: pytest.CaptureFixture[str]) ->
     assert json_rows(capsys)[0]["confirmed"] == 1
     assert run_cli(db, "disease", "pressure", "--as-of", "2026-12-28") == 0
     assert "active=0" in capsys.readouterr().out
+    assert run_cli_json(db, "disease", "notifiable") == 0
+    assert json_rows(capsys)[0]["patient_code"] == "kite-001"
+    assert run_cli(db, "disease", "clearance-pending", "--as-of", "2026-12-28") == 1
