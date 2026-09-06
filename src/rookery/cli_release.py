@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import argparse
 
+from rookery.errors import InvalidInputError
+from rookery.release_assessments import assess_release
+from rookery.release_criteria import CriterionInput
 from rookery.release_sites import (
     SITE_STATUSES,
     create_release_site,
@@ -13,6 +16,7 @@ from rookery.release_sites import (
 from rookery.render import emit_record, emit_records
 from rookery.species import HABITATS
 from rookery.store import Store
+from rookery.validation import parse_date
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -35,8 +39,47 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     site_retire.add_argument("slug")
     site_retire.add_argument("--actor", required=True)
 
+    assess = release_commands.add_parser("assess", help="assess a ready patient for release")
+    assess.add_argument("--actor", required=True)
+    assess.add_argument("--patient", required=True)
+    assess.add_argument("--assessor", required=True)
+    assess.add_argument("--assessed-on", required=True, help="YYYY-MM-DD")
+    assess.add_argument(
+        "--criterion",
+        action="append",
+        required=True,
+        help="name=result[:evidence], e.g. mobility=pass:strong flight",
+    )
+    assess.add_argument("--site", default=None)
+    assess.add_argument("--notes", default="")
+
+
+def _parse_criterion(text: str) -> CriterionInput:
+    name, separator, rest = text.partition("=")
+    result, _colon, evidence = rest.partition(":")
+    if not separator or not name.strip() or not result.strip():
+        raise InvalidInputError(f"criterion must be name=result[:evidence]: {text!r}")
+    return CriterionInput(name.strip(), result.strip(), evidence.strip())
+
 
 def run(store: Store, args: argparse.Namespace) -> int:
+    if args.release_command == "assess":
+        assessment = assess_release(
+            store,
+            actor=args.actor,
+            patient_code=args.patient,
+            assessor_slug=args.assessor,
+            assessed_on=parse_date(args.assessed_on, field="assessed_on"),
+            criteria=tuple(_parse_criterion(text) for text in args.criterion),
+            site_slug=args.site,
+            notes=args.notes,
+        )
+        text = (
+            f"assessment {assessment.id} for {assessment.patient_code}:"
+            f" {assessment.overall}, valid to {assessment.expires_on}"
+        )
+        code = emit_record(assessment, as_json=args.json, text=text)
+        return code if assessment.overall == "passed" else 1
     if args.site_command == "add":
         site = create_release_site(
             store,
