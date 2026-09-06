@@ -1,7 +1,14 @@
 import pytest
 
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError
-from rookery.species import archive_species, create_species, get_species, list_species
+from rookery.species import (
+    SIZE_CLASSES,
+    SIZE_CLASS_UNITS,
+    archive_species,
+    create_species,
+    get_species,
+    list_species,
+)
 from rookery.store import Store
 
 
@@ -94,3 +101,8 @@ def test_species_mutations_are_audited(store: Store) -> None:
         "SELECT action FROM audit_log WHERE entity = 'species' ORDER BY id"
     ).fetchall()
     assert [row["action"] for row in rows] == ["create", "archive"]
+
+
+def test_size_class_units_cover_every_size_class() -> None:
+    assert set(SIZE_CLASS_UNITS) == set(SIZE_CLASSES)
+    assert SIZE_CLASS_UNITS == {"tiny": 1, "small": 2, "medium": 4, "large": 8}
