@@ -15,6 +15,7 @@ from rookery.cli_common import (
     add_required,
     add_required_ints,
     emit_list,
+    emit_one,
     parse_period,
 )
 from rookery.diet_items import add_diet_item, list_diet_items
@@ -28,7 +29,6 @@ from rookery.diet_supplements import (
 from rookery.errors import InvalidInputError
 from rookery.feeding import list_feeding, record_feeding
 from rookery.feeding_adherence import feeding_adherence
-from rookery.render import emit_record
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -78,7 +78,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
         plan = create_diet_plan(
             store, actor=args.actor, species_slug=args.species, name=args.name, notes=args.notes
         )
-        return emit_record(plan, as_json=args.json, text=f"diet plan {plan.slug} created")
+        return emit_one(plan, args, f"diet plan {plan.slug} created")
     if verb == "plan-list":
         plans = list_diet_plans(store, species_slug=args.species, active_only=args.active_only)
         columns = ["slug", "species_slug", "name", "active"]
@@ -88,7 +88,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             store, actor=args.actor, slug=args.plan, active=verb == "plan-activate"
         )
         state = "active" if plan.active else "inactive"
-        return emit_record(plan, as_json=args.json, text=f"diet plan {plan.slug} {state}")
+        return emit_one(plan, args, f"diet plan {plan.slug} {state}")
     if verb == "item-add":
         item = add_diet_item(
             store,
@@ -98,7 +98,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             grams_per_kg_milli=args.grams_per_kg_milli,
         )
         text = f"{item.food_name}: {item.grams_per_kg_milli} milli-g/kg on {item.plan_slug}"
-        return emit_record(item, as_json=args.json, text=text)
+        return emit_one(item, args, text)
     if verb == "item-list":
         items = list_diet_items(store, args.plan)
         return emit_list(items, args, ["food_name", "grams_per_kg_milli"], "no diet items yet")
@@ -114,7 +114,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
         )
         dose = f"{supplement.dose_milli} milli-{supplement.unit} {supplement.frequency}"
         text = f"{supplement.name}: {dose}"
-        return emit_record(supplement, as_json=args.json, text=text)
+        return emit_one(supplement, args, text)
     if verb == "supplement-list":
         supplements = list_diet_supplements(store, args.plan)
         columns = ["name", "dose_milli", "unit", "frequency"]
@@ -133,7 +133,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             note=args.notes,
         )
         text = f"{record.patient_code} ate {record.eaten_milli_g}mg of {record.food_name}"
-        return emit_record(record, as_json=args.json, text=text)
+        return emit_one(record, args, text)
     if verb == "feed-list":
         records = list_feeding(store, args.patient)
         columns = ["fed_on", "food_name", "offered_milli_g", "eaten_milli_g", "fed_by_slug"]
@@ -144,8 +144,8 @@ def run(store: Store, args: argparse.Namespace) -> int:
             raise InvalidInputError("adherence needs --from and --to")
         report = feeding_adherence(store, args.patient, args.plan, start=start, end=end)
         text = f"adherence {report.patient_code}: {report.overall_bp} bp, {len(report.days)} day(s)"
-        return emit_record(report, as_json=args.json, text=text)
+        return emit_one(report, args, text)
     ration = daily_ration(store, args.patient, args.plan)
     lines = ", ".join(f"{line.food_name} {line.ration_milli_g}mg" for line in ration.lines)
     text = f"ration for {ration.patient_code} ({ration.weight_g}g): {lines or 'no items'}"
-    return emit_record(ration, as_json=args.json, text=text)
+    return emit_one(ration, args, text)
