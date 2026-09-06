@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from rookery.records import DictRecord
+from rookery.records import DictRecord, list_records
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store
 from rookery.transitions import require_transition
@@ -85,6 +85,16 @@ def list_obligations(
     if status is not None:
         require_choice(status, OBLIGATION_STATUSES, field="status")
     return OBLIGATIONS.list_filtered(store, status=status, owner=owner)
+
+
+def overdue_obligations(store: Store, *, as_of: date) -> list[Obligation]:
+    return list_records(
+        store.connection,
+        Obligation,
+        "SELECT * FROM compliance_obligations"
+        " WHERE status = 'open' AND due_on < ? ORDER BY due_on, id",
+        (as_of.isoformat(),),
+    )
 
 
 def close_obligation(
