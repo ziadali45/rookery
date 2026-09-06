@@ -145,6 +145,22 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX qualifications_person_idx ON qualifications (person_id, kind, expires_on);
         """,
     ),
+    (
+        7,
+        """
+        CREATE TABLE weight_records (
+            id INTEGER PRIMARY KEY,
+            patient_id INTEGER NOT NULL REFERENCES patients (id),
+            weight_g INTEGER NOT NULL CHECK (weight_g > 0),
+            recorded_at TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX weight_records_patient_idx
+            ON weight_records (patient_id, recorded_at, id);
+        """,
+    ),
 )
 
 _SORTABLE_COLUMNS = frozenset({"id", "created_at", "name", "slug"})
