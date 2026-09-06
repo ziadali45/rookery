@@ -39,6 +39,7 @@ from rookery.risk import (
 from rookery.risk_actions import add_risk_action, complete_risk_action, list_risk_actions
 from rookery.risk_reports import due_risks
 from rookery.risk_reviews import list_reviews, review_risk
+from rookery.risk_timeline import risk_timeline
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -62,6 +63,7 @@ def register(commands: SubParsers) -> None:
     review.add_argument("--severity", type=int, required=True)
     review.add_argument("--notes", default="")
     add_slug_command(group, "risk-reviews", "list risk reviews")
+    add_slug_command(group, "risk-timeline", "risk history in order")
     action = add_slug_command(group, "risk-action-add", "add a risk action", actor=True)
     add_required(action, "--owner", "--title", "--due-on")
     actions = add_command(group, "risk-actions", "list risk actions")
@@ -150,6 +152,13 @@ def run(store: Store, args: argparse.Namespace) -> int:
             args,
             ["id", "reviewed_on", "reviewer_slug", "likelihood", "severity", "next_review_due_on"],
             "no reviews recorded",
+        )
+    if verb == "risk-timeline":
+        return emit_list(
+            risk_timeline(store, args.slug),
+            args,
+            ["occurred_at", "kind", "summary"],
+            "no risk history yet",
         )
     if verb == "risk-action-add":
         action = add_risk_action(

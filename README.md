@@ -467,7 +467,7 @@ answer.
 | `equipment test` / `tests` / `due` / `summary` / `timeline` | Calibration/PAT; due queue; history |
 | `equipment checkout` / `return` / `loans` / `overdue-loans` | Asset loans |
 | `safety risk-add` / `risk-list` / `risk-show` / `risk-move` | Risk assessments |
-| `safety risk-review` / `risk-reviews` / `risk-due` | Reviews and review queue |
+| `safety risk-review` / `risk-reviews` / `risk-due` / `risk-timeline` | Reviews, queue, history |
 | `safety risk-action-add` / `risk-actions` / `risk-action-done` | Owned risk actions |
 | `safety coshh-add` / `coshh-list` / `coshh-show` / `coshh-withdraw` / `coshh-due` | COSHH register |
 | `safety drill-add` / `drill-list` / `drill-currency` / `summary` | Safety drills; headline summary |
