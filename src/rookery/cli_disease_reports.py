@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.cli_common import SubParsers, add_as_of, add_command, emit_list, parse_as_of
+from rookery.cli_common import SubParsers, add_as_of, add_command, emit_list, emit_one, parse_as_of
 from rookery.contact_tracing import trace_contacts
 from rookery.disease_reports import (
     cases_by_condition,
@@ -12,7 +12,6 @@ from rookery.disease_reports import (
     isolation_pressure,
     notifiable_cases,
 )
-from rookery.render import emit_record
 from rookery.store import Store
 
 REPORT_VERBS = frozenset({"cases", "pressure", "notifiable", "clearance-pending", "contacts"})
@@ -62,8 +61,4 @@ def run_report(store: Store, args: argparse.Namespace) -> int:
             "no clearance pending",
         )
     pressure = isolation_pressure(store, as_of=as_of)
-    return emit_record(
-        pressure,
-        as_json=args.json,
-        text=f"active={pressure.active} overdue={pressure.overdue}",
-    )
+    return emit_one(pressure, args, f"active={pressure.active} overdue={pressure.overdue}")
