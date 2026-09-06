@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 import pytest
 
 from helpers import make_enclosure, make_patient, make_person, seed_kite_and_aviary
-from rookery.errors import InvalidInputError
+from rookery.errors import ConflictError, InvalidInputError
+from rookery.incident_actions import (
+    add_incident_action,
+    close_incident,
+    finish_incident_action,
+    list_incident_actions,
+)
 from rookery.incidents import Incident, list_incidents, report_incident
 from rookery.store import Store
 
@@ -63,3 +69,30 @@ def test_report_rules(store: Store) -> None:
         enclosure_slug="south-aviary",
     )
     assert near_miss.kind == "near-miss"
+
+
+def test_actions_gate_closure(store: Store) -> None:
+    seed_kite_and_aviary(store)
+    make_person(store, name="Ken Keeper", email="ken@example.org", role="keeper")
+    make_patient(store)
+    _report(store)
+    action = add_incident_action(
+        store,
+        actor="ada",
+        incident_code="inc-001",
+        title="Fit gauntlets",
+        owner_slug="ken-keeper",
+        due_on=date(2026, 12, 31),
+        now=NOW,
+    )
+    with pytest.raises(ConflictError, match="open action"):
+        close_incident(store, actor="ada", code="inc-001", closure_note="done", now=NOW)
+    finished = finish_incident_action(
+        store, actor="ada", action_id=action.id, new_status="done", now=NOW
+    )
+    assert finished.completed_at is not None
+    assert [row.id for row in list_incident_actions(store, "inc-001")] == [action.id]
+    closed = close_incident(
+        store, actor="ada", code="inc-001", closure_note="gauntlets in use", now=NOW
+    )
+    assert closed.status == "closed"
