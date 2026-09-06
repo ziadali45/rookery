@@ -33,6 +33,41 @@ def zone_area_by_status(store: Store) -> list[ZoneStatusArea]:
     )
 
 
+@dataclass(frozen=True)
+class ZoneLoad(DictRecord):
+    zone_slug: str
+    kind: str
+    status: str
+    deployed_traps: int
+    open_invasive_cases: int
+    water_tests: int
+    tree_surveys: int
+
+
+def zone_load(store: Store) -> list[ZoneLoad]:
+    """Monitoring load per zone across every habitat subsystem."""
+    return list_records(
+        store.connection,
+        ZoneLoad,
+        "SELECT grounds_zones.slug AS zone_slug, grounds_zones.kind,"
+        " grounds_zones.status,"
+        " (SELECT COUNT(*) FROM camera_traps"
+        "  WHERE camera_traps.zone_id = grounds_zones.id"
+        "  AND camera_traps.status = 'deployed') AS deployed_traps,"
+        " (SELECT COUNT(*) FROM invasive_control"
+        "  WHERE invasive_control.zone_id = grounds_zones.id"
+        "  AND invasive_control.status != 'cleared')"
+        " AS open_invasive_cases,"
+        " (SELECT COUNT(*) FROM water_tests"
+        "  WHERE water_tests.zone_id = grounds_zones.id) AS water_tests,"
+        " (SELECT COUNT(*) FROM tree_surveys"
+        "  WHERE tree_surveys.zone_id = grounds_zones.id) AS tree_surveys"
+        " FROM grounds_zones"
+        " ORDER BY deployed_traps + open_invasive_cases DESC,"
+        " grounds_zones.slug",
+    )
+
+
 def zone_area_by_kind(store: Store) -> list[ZoneKindArea]:
     return list_records(
         store.connection,

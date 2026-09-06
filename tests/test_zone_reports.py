@@ -1,7 +1,7 @@
-from helpers_habitat import make_zone
+from helpers_habitat import make_invasive_case, make_trap, make_water_test, make_zone
 from rookery.grounds_zones import change_zone_status
 from rookery.store import Store
-from rookery.zone_reports import zone_area_by_kind, zone_area_by_status
+from rookery.zone_reports import zone_area_by_kind, zone_area_by_status, zone_load
 
 
 def test_zone_area_by_kind(store: Store) -> None:
@@ -19,3 +19,16 @@ def test_zone_area_by_kind(store: Store) -> None:
         ("active", 2, 20400),
         ("resting", 1, 9000),
     ]
+
+
+def test_zone_load(store: Store) -> None:
+    make_water_test(store)
+    make_invasive_case(store)
+    make_trap(store)
+    rows = zone_load(store)
+    assert len(rows) == 1
+    assert rows[0].zone_slug == "north-pond"
+    assert rows[0].deployed_traps == 1
+    assert rows[0].open_invasive_cases == 1
+    assert rows[0].water_tests == 1
+    assert rows[0].tree_surveys == 0
