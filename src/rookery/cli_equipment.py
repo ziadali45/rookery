@@ -25,6 +25,7 @@ from rookery.equipment import (
     create_equipment,
     get_equipment,
     list_equipment,
+    relocate_equipment,
 )
 from rookery.equipment_loans import checkout_equipment, list_loans, overdue_loans, return_equipment
 from rookery.equipment_reports import due_equipment, equipment_summary
@@ -50,6 +51,8 @@ def register(commands: SubParsers) -> None:
     add_slug_command(group, "show", "show one asset")
     move = add_slug_command(group, "move", "change asset status", actor=True)
     add_to_status(move, EQUIPMENT_STATUSES)
+    relocate = add_slug_command(group, "relocate", "move an asset to a location", actor=True)
+    add_required(relocate, "--location")
     test = add_slug_command(group, "test", "record calibration/PAT/inspection", actor=True)
     test.add_argument("--kind", required=True, choices=TEST_KINDS)
     test.add_argument("--result", required=True, choices=TEST_RESULTS)
@@ -111,6 +114,9 @@ def run(store: Store, args: argparse.Namespace) -> int:
     if verb == "move":
         item = change_equipment_status(store, actor=args.actor, slug=args.slug, new_status=args.to)
         return emit_one(item, args, f"equipment {item.slug} {item.status}")
+    if verb == "relocate":
+        item = relocate_equipment(store, actor=args.actor, slug=args.slug, location=args.location)
+        return emit_one(item, args, f"equipment {item.slug} at {item.location}")
     if verb == "test":
         item = record_test(
             store,

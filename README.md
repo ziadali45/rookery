@@ -462,7 +462,7 @@ answer.
 | `vehicle service` / `services` / `fuel` / `fuel-list` | Service history and exact fuel log |
 | `vehicle book` / `bookings` / `booking-cancel` / `drivers` | Bookings; licence expiry |
 | `vehicle due` / `costs` | Due queue; service + fuel spend |
-| `equipment add` / `list` / `show` / `move` | Asset register |
+| `equipment add` / `list` / `show` / `move` / `relocate` | Asset register |
 | `equipment test` / `tests` / `due` / `summary` | Calibration/PAT; due queue |
 | `equipment checkout` / `return` / `loans` / `overdue-loans` | Asset loans |
 | `safety risk-add` / `risk-list` / `risk-show` / `risk-move` | Risk assessments |
