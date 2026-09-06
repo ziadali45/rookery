@@ -7,6 +7,7 @@ from datetime import date
 from helpers_seed import make_patient, make_person, make_species
 from rookery.conditions import Condition, create_condition
 from rookery.diagnoses import Diagnosis, record_diagnosis
+from rookery.isolations import Isolation, start_isolation
 from rookery.store import Store
 
 
@@ -64,3 +65,13 @@ def make_diagnosis(
         status=status,
         examination_id=examination_id,
     )
+
+
+def make_isolation(
+    store: Store,
+    *,
+    diagnosis_id: int,
+    starts_on: date = date(2026, 12, 28),
+    actor: str = "ada",
+) -> Isolation:
+    return start_isolation(store, actor=actor, diagnosis_id=diagnosis_id, starts_on=starts_on)
