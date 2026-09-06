@@ -18,6 +18,7 @@ from rookery.cli_common import (
     add_slug_command,
     add_status_filter,
     add_to_status,
+    add_within_days,
     emit_list,
     emit_one,
     parse_as_of,
@@ -31,6 +32,8 @@ from rookery.grounds_zones import (
     list_zones,
 )
 from rookery.store import Store
+from rookery.tree_reports import tree_surveys_due
+from rookery.tree_surveys import TREE_CONDITIONS, list_tree_surveys, record_tree_survey
 from rookery.validation import parse_date
 from rookery.water_reports import water_alerts
 from rookery.water_tests import WATER_VERDICTS, list_water_tests, record_water_test
@@ -63,6 +66,17 @@ def register(commands: SubParsers) -> None:
     add_choice_filter(water_list, "--verdict", WATER_VERDICTS)
     alerts = add_command(group, "water-alerts", "failing or stale wet zones")
     add_as_of(alerts)
+    tree = add_command(group, "tree-record", "record a tree survey", actor=True)
+    add_required(tree, "--zone", "--by", "--next-due-on")
+    add_on_date(tree, help_text="survey date YYYY-MM-DD")
+    add_required_ints(tree, "--tree-count", "--dead-count")
+    tree.add_argument("--condition", required=True, choices=TREE_CONDITIONS)
+    add_notes(tree)
+    tree_list = add_command(group, "tree-list", "list tree surveys")
+    add_optional(tree_list, "--zone")
+    tree_due = add_command(group, "tree-due", "tree surveys due or overdue")
+    add_as_of(tree_due)
+    add_within_days(tree_due, 90)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -104,7 +118,31 @@ def run(store: Store, args: argparse.Namespace) -> int:
         tests = list_water_tests(store, zone_slug=args.zone, verdict=args.verdict)
         columns = ["id", "zone_slug", "tested_on", "ph_milli", "ammonia_milli", "verdict"]
         return emit_list(tests, args, columns, "no water tests yet")
-    rows = water_alerts(store, as_of=parse_as_of(args))
-    columns = ["zone_slug", "kind", "last_tested_on", "verdict", "days_since", "alert"]
-    emit_list(rows, args, columns, "no wet zones")
-    return 1 if any(row.alert != "clear" for row in rows) else 0
+    if verb == "water-alerts":
+        rows = water_alerts(store, as_of=parse_as_of(args))
+        columns = ["zone_slug", "kind", "last_tested_on", "verdict", "days_since", "alert"]
+        emit_list(rows, args, columns, "no wet zones")
+        return 1 if any(row.alert != "clear" for row in rows) else 0
+    if verb == "tree-record":
+        survey = record_tree_survey(
+            store,
+            actor=args.actor,
+            zone_slug=args.zone,
+            surveyed_on=parse_date(args.on, field="on"),
+            surveyor_slug=args.by,
+            tree_count=args.tree_count,
+            dead_count=args.dead_count,
+            condition=args.condition,
+            next_due_on=parse_date(args.next_due_on, field="next-due-on"),
+            notes=args.notes,
+        )
+        text = f"tree survey {survey.id} {survey.zone_slug}: {survey.condition}"
+        return emit_one(survey, args, text)
+    if verb == "tree-list":
+        surveys = list_tree_surveys(store, zone_slug=args.zone)
+        columns = ["id", "zone_slug", "surveyed_on", "tree_count", "dead_count", "condition"]
+        return emit_list(surveys, args, columns, "no tree surveys yet")
+    due_rows = tree_surveys_due(store, as_of=parse_as_of(args), within_days=args.within_days)
+    columns = ["zone_slug", "condition", "last_surveyed_on", "next_due_on", "days_overdue"]
+    emit_list(due_rows, args, columns, "no tree surveys due")
+    return 1 if any(row.days_overdue > 0 for row in due_rows) else 0

@@ -90,3 +90,69 @@ def test_water_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert run_cli(db, "habitat", "water-alerts", "--as-of", "2026-06-20") == 0
     capsys.readouterr()
     assert run_cli(db, "habitat", "water-alerts", "--as-of", "2026-09-01") == 1
+
+
+def test_tree_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert (
+        run_cli(
+            db,
+            "habitat",
+            "zone-add",
+            "--actor",
+            "ada",
+            "--name",
+            "West Wood",
+            "--kind",
+            "woodland",
+            "--area-sqm",
+            "18000",
+        )
+        == 0
+    )
+    assert (
+        run_cli(
+            db,
+            "people",
+            "add",
+            "--actor",
+            "ada",
+            "--name",
+            "Vera Vet",
+            "--email",
+            "vera@example.org",
+            "--role",
+            "vet",
+            "--joined-on",
+            "2026-01-05",
+        )
+        == 0
+    )
+    capsys.readouterr()
+    assert (
+        run_cli(
+            db,
+            "habitat",
+            "tree-record",
+            "--actor",
+            "ada",
+            "--zone",
+            "west-wood",
+            "--by",
+            "vera-vet",
+            "--on",
+            "2026-03-01",
+            "--next-due-on",
+            "2027-03-01",
+            "--tree-count",
+            "420",
+            "--dead-count",
+            "6",
+            "--condition",
+            "healthy",
+        )
+        == 0
+    )
+    assert "healthy" in capsys.readouterr().out
+    assert run_cli_json(db, "habitat", "tree-list", "--zone", "west-wood") == 0
+    assert json_rows(capsys)[0]["tree_count"] == 420
+    assert run_cli(db, "habitat", "tree-due", "--as-of", "2027-04-01") == 1
