@@ -2,10 +2,11 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from helpers import make_driver, make_vehicle
-from rookery.errors import ConflictError, InvalidInputError
+from helpers import make_driver, make_person, make_vehicle
+from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StateTransitionError
 from rookery.store import Store
 from rookery.vehicle_bookings import book_vehicle, cancel_booking, list_bookings
+from rookery.vehicles import change_vehicle_status
 
 START = datetime(2026, 6, 1, 9, 0, tzinfo=timezone.utc)
 
@@ -47,3 +48,15 @@ def test_booking_refusals(store: Store) -> None:
     make_driver(store)
     with pytest.raises(InvalidInputError, match="ends_at"):
         book(store, ends_at=START)
+    make_person(store, name="Sam Driver", email="sam@example.org", role="keeper")
+    with pytest.raises(ConflictError, match="driving qualification"):
+        book(store, code="book-009", person_slug="sam-driver")
+    with pytest.raises(NotFoundError, match="booking"):
+        cancel_booking(store, actor="ada", code="nope", reason="x")
+    booking = book(store)
+    cancel_booking(store, actor="ada", code=booking.code, reason="postponed")  # type: ignore[attr-defined]
+    with pytest.raises(StateTransitionError, match="cancelled"):
+        cancel_booking(store, actor="ada", code=booking.code, reason="again")  # type: ignore[attr-defined]
+    change_vehicle_status(store, actor="ada", slug="rescue-van", new_status="maintenance")
+    with pytest.raises(StateTransitionError, match="maintenance"):
+        book(store, code="book-010")
