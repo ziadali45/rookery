@@ -12,10 +12,18 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import date, datetime
 
+from rookery.errors import InvalidInputError
 from rookery.records import DictRecord
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store
-from rookery.validation import require_email, require_optional_choice, require_range
+from rookery.validation import (
+    require_actor,
+    require_choice,
+    require_email,
+    require_optional_choice,
+    require_range,
+    stamp_now,
+)
 
 CARER_STATUSES = ("active", "paused", "left")
 HOME_CHECK_STATUSES = ("pending", "passed", "failed")
@@ -87,3 +95,35 @@ def require_carer(conn: sqlite3.Connection, slug: str) -> sqlite3.Row:
 def list_carers(store: Store, *, status: str | None = None) -> list[FosterCarer]:
     require_optional_choice(status, CARER_STATUSES, field="status")
     return CARERS.list_filtered(store, status=status)
+
+
+def record_home_check(
+    store: Store,
+    *,
+    actor: str,
+    slug: str,
+    outcome: str,
+    checked_on: date,
+    expires_on: date,
+    now: datetime | None = None,
+) -> FosterCarer:
+    """Record a home-check outcome with its validity window.
+
+    A failed check still carries dates: the centre re-checks after a
+    stated interval, and the expiry is when that re-check falls due.
+    """
+    actor = require_actor(actor)
+    require_choice(outcome, ("passed", "failed"), field="outcome")
+    if expires_on <= checked_on:
+        raise InvalidInputError(
+            f"home check expiry {expires_on} must be after the check date {checked_on}"
+        )
+    with store.transaction() as conn:
+        require_carer(conn, slug)
+        conn.execute(
+            "UPDATE foster_carers SET home_check_status = ?, home_checked_on = ?,"
+            " home_check_expires_on = ?, updated_at = ? WHERE slug = ?",
+            (outcome, checked_on.isoformat(), expires_on.isoformat(), stamp_now(now), slug),
+        )
+        store.audit(actor, f"home-check:{outcome}", "foster_carer", slug, "", now)
+    return get_carer(store, slug)

@@ -7,7 +7,7 @@ from datetime import date
 import pytest
 
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError
-from rookery.foster_carers import create_carer, get_carer, list_carers
+from rookery.foster_carers import create_carer, get_carer, list_carers, record_home_check
 from rookery.store import Store
 
 
@@ -33,3 +33,35 @@ def test_create_carer_refuses_bad_capacity_and_duplicates(store: Store) -> None:
         get_carer(store, "ghost")
     with pytest.raises(InvalidInputError, match="status"):
         list_carers(store, status="retired")
+
+
+def test_home_check_state_derives_from_dates(store: Store) -> None:
+    create_carer(store, actor="ada", name="Mina Hart", capacity=2)
+    carer = record_home_check(
+        store,
+        actor="ada",
+        slug="mina-hart",
+        outcome="passed",
+        checked_on=date(2026, 12, 1),
+        expires_on=date(2027, 6, 1),
+    )
+    assert carer.home_check_state(date(2027, 5, 31)) == "valid"
+    assert carer.home_check_state(date(2027, 6, 1)) == "expired"
+    failed = record_home_check(
+        store,
+        actor="ada",
+        slug="mina-hart",
+        outcome="failed",
+        checked_on=date(2027, 6, 2),
+        expires_on=date(2027, 9, 2),
+    )
+    assert failed.home_check_state(date(2027, 6, 3)) == "failed"
+    with pytest.raises(InvalidInputError, match="expiry"):
+        record_home_check(
+            store,
+            actor="ada",
+            slug="mina-hart",
+            outcome="passed",
+            checked_on=date(2027, 6, 2),
+            expires_on=date(2027, 6, 2),
+        )
