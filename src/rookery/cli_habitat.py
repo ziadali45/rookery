@@ -22,6 +22,7 @@ from rookery.cli_common import (
     emit_list,
     emit_one,
     parse_as_of,
+    parse_optional_date,
 )
 from rookery.grounds_zones import (
     ZONE_KINDS,
@@ -31,6 +32,14 @@ from rookery.grounds_zones import (
     get_zone,
     list_zones,
 )
+from rookery.invasive_control import (
+    CONTROL_METHODS,
+    CONTROL_STATUSES,
+    change_case_status,
+    list_cases,
+    record_treatment,
+)
+from rookery.invasive_reports import invasive_zone_load, overdue_follow_ups
 from rookery.store import Store
 from rookery.tree_reports import tree_surveys_due
 from rookery.tree_surveys import TREE_CONDITIONS, list_tree_surveys, record_tree_survey
@@ -77,6 +86,24 @@ def register(commands: SubParsers) -> None:
     tree_due = add_command(group, "tree-due", "tree surveys due or overdue")
     add_as_of(tree_due)
     add_within_days(tree_due, 90)
+    invasive = add_command(group, "invasive-record", "record invasive treatment", actor=True)
+    add_required(invasive, "--zone", "--species", "--follow-up-on")
+    invasive.add_argument("--method", required=True, choices=CONTROL_METHODS)
+    add_on_date(invasive, help_text="treatment date YYYY-MM-DD")
+    add_required_ints(invasive, "--area-sqm")
+    add_notes(invasive)
+    invasive_list = add_command(group, "invasive-list", "list invasive cases")
+    add_optional(invasive_list, "--zone")
+    add_status_filter(invasive_list, CONTROL_STATUSES)
+    invasive_status = add_command(
+        group, "invasive-status", "monitor, reopen, or clear a case", actor=True
+    )
+    invasive_status.add_argument("case_id", type=int)
+    add_to_status(invasive_status, CONTROL_STATUSES)
+    invasive_status.add_argument("--on", default=None, help="cleared date YYYY-MM-DD")
+    invasive_overdue = add_command(group, "invasive-overdue", "follow-ups past due")
+    add_as_of(invasive_overdue)
+    add_command(group, "invasive-load", "open invasive area by zone")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -142,7 +169,42 @@ def run(store: Store, args: argparse.Namespace) -> int:
         surveys = list_tree_surveys(store, zone_slug=args.zone)
         columns = ["id", "zone_slug", "surveyed_on", "tree_count", "dead_count", "condition"]
         return emit_list(surveys, args, columns, "no tree surveys yet")
-    due_rows = tree_surveys_due(store, as_of=parse_as_of(args), within_days=args.within_days)
-    columns = ["zone_slug", "condition", "last_surveyed_on", "next_due_on", "days_overdue"]
-    emit_list(due_rows, args, columns, "no tree surveys due")
-    return 1 if any(row.days_overdue > 0 for row in due_rows) else 0
+    if verb == "tree-due":
+        due_rows = tree_surveys_due(store, as_of=parse_as_of(args), within_days=args.within_days)
+        columns = ["zone_slug", "condition", "last_surveyed_on", "next_due_on", "days_overdue"]
+        emit_list(due_rows, args, columns, "no tree surveys due")
+        return 1 if any(row.days_overdue > 0 for row in due_rows) else 0
+    if verb == "invasive-record":
+        case = record_treatment(
+            store,
+            actor=args.actor,
+            zone_slug=args.zone,
+            species_name=args.species,
+            method=args.method,
+            treated_on=parse_date(args.on, field="on"),
+            area_sqm=args.area_sqm,
+            follow_up_due_on=parse_date(args.follow_up_on, field="follow-up-on"),
+            notes=args.notes,
+        )
+        return emit_one(case, args, f"invasive case {case.id} {case.species_name}: {case.status}")
+    if verb == "invasive-list":
+        cases = list_cases(store, zone_slug=args.zone, status=args.status)
+        columns = ["id", "zone_slug", "species_name", "method", "status", "follow_up_due_on"]
+        return emit_list(cases, args, columns, "no invasive cases")
+    if verb == "invasive-status":
+        case = change_case_status(
+            store,
+            actor=args.actor,
+            case_id=args.case_id,
+            new_status=args.to,
+            on=parse_optional_date(args.on, field="on"),
+        )
+        return emit_one(case, args, f"invasive case {case.id} {case.status}")
+    if verb == "invasive-overdue":
+        overdue_rows = overdue_follow_ups(store, as_of=parse_as_of(args))
+        columns = ["id", "zone_slug", "species_name", "status", "follow_up_due_on", "days_overdue"]
+        emit_list(overdue_rows, args, columns, "no overdue invasive follow-ups")
+        return 1 if overdue_rows else 0
+    load = invasive_zone_load(store)
+    columns = ["zone_slug", "open_cases", "open_area_sqm", "cleared_cases"]
+    return emit_list(load, args, columns, "no invasive cases")

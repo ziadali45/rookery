@@ -156,3 +156,53 @@ def test_tree_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert run_cli_json(db, "habitat", "tree-list", "--zone", "west-wood") == 0
     assert json_rows(capsys)[0]["tree_count"] == 420
     assert run_cli(db, "habitat", "tree-due", "--as-of", "2027-04-01") == 1
+
+
+def test_invasive_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    _add_zone(db)
+    capsys.readouterr()
+    assert (
+        run_cli(
+            db,
+            "habitat",
+            "invasive-record",
+            "--actor",
+            "ada",
+            "--zone",
+            "north-pond",
+            "--species",
+            "Himalayan balsam",
+            "--method",
+            "pulling",
+            "--on",
+            "2026-06-01",
+            "--follow-up-on",
+            "2026-07-01",
+            "--area-sqm",
+            "300",
+        )
+        == 0
+    )
+    assert "open" in capsys.readouterr().out
+    assert run_cli_json(db, "habitat", "invasive-list", "--status", "open") == 0
+    assert json_rows(capsys)[0]["species_name"] == "Himalayan balsam"
+    assert run_cli(db, "habitat", "invasive-overdue", "--as-of", "2026-07-15") == 1
+    capsys.readouterr()
+    assert (
+        run_cli(
+            db,
+            "habitat",
+            "invasive-status",
+            "1",
+            "--actor",
+            "ada",
+            "--to",
+            "cleared",
+            "--on",
+            "2026-07-16",
+        )
+        == 0
+    )
+    capsys.readouterr()
+    assert run_cli_json(db, "habitat", "invasive-load") == 0
+    assert json_rows(capsys)[0]["cleared_cases"] == 1
