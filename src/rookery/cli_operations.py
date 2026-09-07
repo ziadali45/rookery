@@ -14,9 +14,17 @@ from pathlib import Path
 
 from rookery.audit import AuditEntry, get_audit_entry, list_audit
 from rookery.backup import create_backup, restore_backup
-from rookery.cli_common import SubParsers, add_command, add_group, add_period, parse_period
+from rookery.cli_common import (
+    SubParsers,
+    add_actor,
+    add_command,
+    add_group,
+    add_period,
+    parse_period,
+)
 from rookery.doctor import inspect_database
-from rookery.errors import StorageError
+from rookery.errors import InvalidInputError, StorageError
+from rookery.exchange import GROUPS, export_bundle, import_bundle, validate_bundle
 from rookery.render import emit, emit_record, emit_records, emit_rows
 from rookery.store import Store
 from rookery.validation import parse_timestamp
@@ -44,6 +52,14 @@ def register(commands: SubParsers) -> None:
     restore = add_command(commands, "restore", "restore a verified backup over the database")
     restore.add_argument("path", help="backup file to restore")
     restore.add_argument("--force", action="store_true", help="replace the existing database")
+
+    export = add_command(commands, "export", "export a versioned JSON bundle")
+    export.add_argument("--group", choices=("all", *GROUPS), default="all")
+    export.add_argument("--output", default=None, help="write to this file (0600) instead")
+    importing = add_command(commands, "import", "import a bundle into an empty database")
+    importing.add_argument("path", help="bundle JSON file")
+    importing.add_argument("--dry-run", action="store_true", help="validate only, write nothing")
+    add_actor(importing)
 
 
 def _add_audit_filters(parser: argparse.ArgumentParser) -> None:
@@ -125,6 +141,47 @@ def run_restore(db: str, args: argparse.Namespace) -> int:
         result,
         as_json=args.json,
         text=f"restored {result.backup} to {db} (schema {result.schema_version})",
+    )
+
+
+def run_export(store: Store, args: argparse.Namespace) -> int:
+    bundle = export_bundle(store, group=args.group)
+    text = json.dumps(bundle, indent=2, sort_keys=True) + "\n"
+    if args.output:
+        _write_private(Path(args.output), text)
+        tables = bundle["tables"]
+        rows = sum(len(entries) for entries in tables.values()) if isinstance(tables, dict) else 0
+        emit(
+            {"output": args.output, "group": args.group, "rows": rows},
+            as_json=args.json,
+            text=f"exported {rows} rows ({args.group}) to {args.output}",
+        )
+        return 0
+    print(text, end="")
+    return 0
+
+
+def run_import(store: Store, args: argparse.Namespace) -> int:
+    try:
+        bundle = json.loads(Path(args.path).read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise StorageError(f"cannot read bundle {args.path}: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise InvalidInputError(f"bundle is not valid JSON: {exc}") from exc
+    if args.dry_run:
+        report = validate_bundle(store, bundle)
+        emit_record(
+            report,
+            as_json=args.json,
+            text=(
+                f"bundle {'valid' if report.valid else 'invalid'}: {report.rows} rows"
+                + ("" if report.valid else "; " + "; ".join(report.errors))
+            ),
+        )
+        return 0 if report.valid else 1
+    report = import_bundle(store, bundle, actor=args.actor)
+    return emit_record(
+        report, as_json=args.json, text=f"imported {report.rows} rows ({report.group})"
     )
 
 
