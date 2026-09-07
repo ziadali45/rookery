@@ -78,6 +78,18 @@ ready — released back where they belong.
 - **Education** — school visits with a safeguarding ratio (one
   adult per ten children), qualified guides, and a daily visitor
   capacity; talks, feedback scores, and education income reports.
+- **Permits and compliance** — legal permits by type and issuing
+  authority with validity derived from their window, species
+  coverage with individual caps, renewal history, authority
+  inspections, and condition checks. Releasing a protected species
+  is refused without a valid covering permit. A unified compliance
+  calendar merges permit, ethics, qualification, grant, home-check,
+  work-order, inspection, milestone, and obligation deadlines.
+- **Research** — projects gated on a valid ethics approval,
+  samples collected only under live approval with an append-only
+  chain of custody, milestones, a publications log, and an
+  anonymised aggregate export (counts only; no patient codes,
+  names, exact dates, or free text).
 
 - **Intake and transports** — finder reports with reporter contact,
   found location/time, circumstances, and species guess, scored for
@@ -420,6 +432,21 @@ answer.
 | `education talk-schedule` / `talks` / `talk-status` | Talks |
 | `education feedback` / `feedback-list` / `feedback-summary` | Feedback scores |
 | `education monthly` / `guides` / `income` / `guides-available` | Education reports |
+| `permit add` / `list` / `show` / `status` | Permits with derived validity |
+| `permit cover` / `uncover` / `coverage` | Species coverage and caps |
+| `permit renew` / `renewals` / `inspect` / `inspections` | Renewals and inspections |
+| `permit condition-check` / `condition-checks` | Condition evidence checks |
+| `permit expiring` / `expired` / `gaps` / `portfolio` / `by-authority` | Permit reports |
+| `permit overdue-inspections` | Inspections past next due date |
+| `research project-add` / `project-list` / `project-show` / `project-status` | Research projects |
+| `research ethics-renew` / `ethics-expiring` / `ethics-expired` | Ethics approvals |
+| `research sample-collect` / `sample-list` / `sample-status` | Research samples |
+| `research custody-add` / `custody-list` | Sample chain of custody |
+| `research milestone-add` / `milestone-list` / `milestone-complete` | Project milestones |
+| `research publication-add` / `publication-list` / `publication-status` | Publications log |
+| `research sample-inventory` / `sample-ageing` / `export-anonymised` | Sample reports; anonymised export |
+| `compliance calendar` | Unified deadlines, `--overdue-only` supported |
+| `compliance obligation-add` / `obligation-list` / `obligation-close` | Compliance obligations |
 | `doctor` | Read-only health checks; exit 1 findings, 2 unusable |
 | `audit list` / `show` / `export` | Audit trail filters; JSON-lines export |
 | `backup PATH` / `restore PATH` | Online snapshot + SHA-256 sidecar; verified restore |
