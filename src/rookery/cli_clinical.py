@@ -6,9 +6,11 @@ import argparse
 
 from rookery.cli_common import SubParsers, add_command, add_group
 from rookery.lab_ranges import list_reference_ranges, set_reference_range
+from rookery.lab_results import list_lab_results, record_lab_result
 from rookery.lab_types import create_lab_test_type, list_lab_test_types
 from rookery.render import emit_record, emit_records
 from rookery.store import Store
+from rookery.validation import parse_timestamp
 
 
 def register(commands: SubParsers) -> None:
@@ -24,6 +26,15 @@ def register(commands: SubParsers) -> None:
     range_set.add_argument("--high-milli", required=True, type=int)
     range_list = add_command(lab, "range-list", "list reference ranges")
     range_list.add_argument("--test-type", default=None)
+    record = add_command(lab, "record", "record a laboratory result", actor=True)
+    record.add_argument("--patient", required=True)
+    record.add_argument("--test-type", required=True)
+    record.add_argument("--value-milli", required=True, type=int)
+    record.add_argument("--sampled-at", required=True, help="ISO-8601 with offset")
+    record.add_argument("--recorded-by", required=True)
+    record.add_argument("--note", default="")
+    listing = add_command(lab, "list", "list a patient's laboratory results")
+    listing.add_argument("patient")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -46,6 +57,30 @@ def run(store: Store, args: argparse.Namespace) -> int:
             as_json=args.json,
             text=f"range for {range_item.test_type_slug}/{range_item.species_slug}:"
             f" {range_item.low_milli}..{range_item.high_milli} milli-units",
+        )
+    if args.lab_command == "record":
+        result = record_lab_result(
+            store,
+            actor=args.actor,
+            patient_code=args.patient,
+            test_type_slug=args.test_type,
+            value_milli=args.value_milli,
+            sampled_at=parse_timestamp(args.sampled_at, field="sampled_at"),
+            recorded_by_slug=args.recorded_by,
+            note=args.note,
+        )
+        return emit_record(
+            result,
+            as_json=args.json,
+            text=f"lab result {result.id}: {result.test_type_slug}"
+            f" {result.value_milli} milli-{result.unit} ({result.flag})",
+        )
+    if args.lab_command == "list":
+        return emit_records(
+            list_lab_results(store, args.patient),
+            as_json=args.json,
+            columns=["id", "sampled_at", "test_type_slug", "value_milli", "flag"],
+            empty_text="no lab results yet",
         )
     if args.lab_command == "range-list":
         return emit_records(
