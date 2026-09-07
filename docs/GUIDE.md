@@ -151,6 +151,67 @@ adjustments need a reason. The expiry and low-stock reports exit `1`
 when they find something and `0` when all is well. Valuation is exact
 cents, rounded half-up per lot, split usable versus expired.
 
+## 9. Assess, sign off, and release
+
+```bash
+python -m rookery --db centre.db patient transition kite-001 \
+    --actor ada --to in-care
+python -m rookery --db centre.db patient transition kite-001 \
+    --actor ada --to ready-for-release
+python -m rookery --db centre.db people add --actor ada --name "Victor Vet" \
+    --email victor@example.org --role vet --joined-on 2026-01-05
+python -m rookery --db centre.db release site add --actor ada \
+    --name "High Aviary" --habitat aviary
+python -m rookery --db centre.db release assess --actor ada \
+    --patient kite-001 --assessor vera-vet --assessed-on 2026-12-27 \
+    --site high-aviary \
+    --criterion "mobility=pass:strong flight" \
+    --criterion "feeding=pass" \
+    --criterion "predator-awareness=na"
+python -m rookery --db centre.db release sign 1 --actor ada --signer victor-vet
+python -m rookery --db centre.db patient transition kite-001 \
+    --actor ada --to released
+python -m rookery --db centre.db release list kite-001
+```
+
+Only a ready-for-release patient can be assessed, and only by an active
+vet. Mobility, feeding, and predator awareness are judged with
+evidence (a `fail` without evidence is refused); weight against the
+species minimum, habitat match with the site, and quarantine are
+derived from records and cannot be asserted. Any `fail` fails the
+assessment and `release assess` exits `1`. A passed assessment needs
+sign-off by a second, different vet and stays valid fourteen days;
+the `released` transition itself refuses without a current passed,
+signed-off assessment. Later sightings are recorded with
+`release sighting add` and listed with `release sighting list`.
+
+## 10. Donations and care costs
+
+```bash
+python -m rookery --db centre.db donor add --actor ada --name "Moor Trust"
+python -m rookery --db centre.db donate add --actor ada --receipt rcpt-001 \
+    --amount 250.00 --method transfer --on 2026-12-20 \
+    --donor moor-trust --fund aviary
+python -m rookery --db centre.db donate add --actor ada --receipt rcpt-002 \
+    --amount 5.00 --method cash --on 2026-12-20
+python -m rookery --db centre.db cost add --actor ada --category medicine \
+    --amount 12.50 --on 2026-12-21 --patient kite-001
+python -m rookery --db centre.db donate report --by month
+python -m rookery --db centre.db donate report --by fund
+python -m rookery --db centre.db cost report --by category
+python -m rookery --db centre.db cost report --by patient
+python -m rookery --db centre.db cost report --by net
+```
+
+Amounts are decimal strings parsed exactly to cents; a fractional cent
+is refused, never rounded. Omitting `--donor` records an anonymous
+donation. `--fund` restricts a donation to a named fund. Voiding or
+refunding (`donate void RECEIPT --kind void|refund --amount ... --reason
+... --on ...`) appends a reversal and never edits the original row, so
+every report total is net of reversals. Costs may name a patient or
+stay general; the net report is donations net of reversals minus costs
+over the same period.
+
 ## Reading the output
 
 Text output is for people; add `--json` before the command for scripts.
