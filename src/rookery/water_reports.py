@@ -57,3 +57,32 @@ def water_alerts(store: Store, *, as_of: date) -> list[WaterAlert]:
 
 def failing_water_zones(store: Store, *, as_of: date) -> list[WaterAlert]:
     return [row for row in water_alerts(store, as_of=as_of) if row.alert != "clear"]
+
+
+@dataclass(frozen=True)
+class WaterVerdictCount(DictRecord):
+    zone_slug: str
+    tests: int
+    passes: int
+    fails: int
+    last_tested_on: str
+
+
+def water_verdict_counts(store: Store) -> list[WaterVerdictCount]:
+    """Pass/fail history per wet zone, thresholds applied in SQL."""
+    return list_records(
+        store.connection,
+        WaterVerdictCount,
+        "SELECT grounds_zones.slug AS zone_slug, COUNT(*) AS tests,"
+        " SUM(water_tests.ph_milli BETWEEN 6500 AND 8500"
+        "  AND water_tests.dissolved_oxygen_milli >= 5000"
+        "  AND water_tests.ammonia_milli <= 500) AS passes,"
+        " SUM(NOT (water_tests.ph_milli BETWEEN 6500 AND 8500"
+        "  AND water_tests.dissolved_oxygen_milli >= 5000"
+        "  AND water_tests.ammonia_milli <= 500)) AS fails,"
+        " MAX(water_tests.tested_on) AS last_tested_on"
+        " FROM water_tests"
+        " JOIN grounds_zones ON grounds_zones.id = water_tests.zone_id"
+        " GROUP BY grounds_zones.slug"
+        " ORDER BY fails DESC, grounds_zones.slug",
+    )
