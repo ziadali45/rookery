@@ -59,3 +59,20 @@ def figures_by_unit(store: Store) -> list[FigureUnitCount]:
         " COALESCE(SUM(verified_by != ''), 0) AS verified"
         " FROM report_figures GROUP BY unit ORDER BY unit",
     )
+
+
+@dataclass(frozen=True)
+class DistributionChannelCount(DictRecord):
+    channel: str
+    distributions: int
+    copies: int
+
+
+def distributions_by_channel(store: Store) -> list[DistributionChannelCount]:
+    return list_records(
+        store.connection,
+        DistributionChannelCount,
+        "SELECT channel, COUNT(*) AS distributions,"
+        " COALESCE(SUM(copies), 0) AS copies"
+        " FROM report_distributions GROUP BY channel ORDER BY channel",
+    )

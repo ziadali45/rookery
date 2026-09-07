@@ -1,7 +1,12 @@
 """Reporting grouped counts."""
 
 from helpers_reporting import make_pack, make_section
-from rookery.report_counts import figures_by_unit, packs_by_kind, sections_by_owner
+from rookery.report_counts import (
+    distributions_by_channel,
+    figures_by_unit,
+    packs_by_kind,
+    sections_by_owner,
+)
 from rookery.report_figures import record_figure
 from rookery.store import Store
 
@@ -31,3 +36,7 @@ def test_figures_by_unit(store: Store) -> None:
     )
     rows = figures_by_unit(store)
     assert [(row.unit, row.figures, row.verified) for row in rows] == [("count", 1, 0)]
+
+
+def test_distributions_by_channel_empty(store: Store) -> None:
+    assert distributions_by_channel(store) == []
