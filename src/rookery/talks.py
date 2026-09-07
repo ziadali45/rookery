@@ -7,7 +7,7 @@ from datetime import date, datetime
 
 from rookery.errors import ConflictError, InvalidInputError
 from rookery.people import ROLES, require_active_person
-from rookery.records import DictRecord, fetch_record, list_by_status
+from rookery.records import DictRecord, get_by_id, list_by_status
 from rookery.store import Store, insert_row
 from rookery.validation import (
     current_moment,
@@ -46,13 +46,13 @@ class Talk(DictRecord):
 
 
 def get_talk(store: Store, talk_id: int) -> Talk:
-    return fetch_record(
+    return get_by_id(
         store.connection,
         Talk,
-        f"{_SELECT} WHERE talks.id = ?",
-        (talk_id,),
+        _SELECT,
+        table="talks",
         label="talk",
-        key=talk_id,
+        record_id=talk_id,
     )
 
 

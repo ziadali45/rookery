@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta
 from rookery.conditions import require_condition
 from rookery.errors import ConflictError
 from rookery.people import require_active_person
-from rookery.records import DictRecord, fetch_record, list_by_status
+from rookery.records import DictRecord, get_by_id, list_by_status
 from rookery.store import Store, insert_row
 from rookery.validation import (
     current_moment,
@@ -88,13 +88,13 @@ class Outbreak(DictRecord):
 
 
 def get_outbreak(store: Store, outbreak_id: int) -> Outbreak:
-    return fetch_record(
+    return get_by_id(
         store.connection,
         Outbreak,
-        f"{_SELECT} WHERE outbreaks.id = ?",
-        (outbreak_id,),
+        _SELECT,
+        table="outbreaks",
         label="outbreak",
-        key=outbreak_id,
+        record_id=outbreak_id,
     )
 
 

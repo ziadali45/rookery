@@ -13,7 +13,7 @@ from datetime import date, datetime
 
 from rookery.errors import ConflictError, InvalidInputError
 from rookery.people import ROLES, require_active_person
-from rookery.records import DictRecord, fetch_record, list_by_status
+from rookery.records import DictRecord, get_by_id, list_by_status
 from rookery.store import Store, insert_row
 from rookery.validation import (
     current_moment,
@@ -62,13 +62,13 @@ def required_adults(children: int) -> int:
 
 
 def get_visit(store: Store, visit_id: int) -> SchoolVisit:
-    return fetch_record(
+    return get_by_id(
         store.connection,
         SchoolVisit,
-        f"{_SELECT} WHERE school_visits.id = ?",
-        (visit_id,),
+        _SELECT,
+        table="school_visits",
         label="school visit",
-        key=visit_id,
+        record_id=visit_id,
     )
 
 
