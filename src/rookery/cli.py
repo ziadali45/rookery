@@ -34,7 +34,7 @@ from rookery import (
 )
 from rookery.config import LOG_FORMATS, LOG_LEVELS, resolve_config
 from rookery.errors import RookeryError
-from rookery.observability import configure_logging
+from rookery.observability import CommandMetrics, configure_logging
 from rookery.render import emit, emit_error
 from rookery.store import Store
 
@@ -84,6 +84,12 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    status = _dispatch(args)
+    CommandMetrics().record(command=str(args.command), exit_status=status)
+    return status
+
+
+def _dispatch(args: argparse.Namespace) -> int:
     try:
         config = resolve_config(db=args.db, log_level=args.log_level, log_format=args.log_format)
     except RookeryError as error:
