@@ -8,8 +8,14 @@ import pytest
 
 from helpers_disease import disease_store, make_diagnosis
 from helpers_seed import make_patient
+from rookery.diagnoses import list_diagnoses, transition_diagnosis
 from rookery.errors import ConflictError
-from rookery.outbreaks import check_outbreak, declare_outbreak, list_outbreaks
+from rookery.outbreaks import (
+    check_outbreak,
+    close_outbreak,
+    declare_outbreak,
+    list_outbreaks,
+)
 from rookery.store import Store
 
 
@@ -67,3 +73,18 @@ def test_declare_at_threshold(store: Store) -> None:
             declared_on=date(2026, 12, 28),
             declared_by_slug="vera-vet",
         )
+    with pytest.raises(ConflictError, match="still open"):
+        close_outbreak(store, actor="ada", outbreak_id=outbreak.id, closed_on=date(2026, 12, 28))
+    for code in ("kite-001", "kite-002", "kite-003"):
+        for diagnosis in list_diagnoses(store, code, status="confirmed"):
+            transition_diagnosis(
+                store, actor="ada", diagnosis_id=diagnosis.id, new_status="ruled-out"
+            )
+    closed = close_outbreak(
+        store,
+        actor="ada",
+        outbreak_id=outbreak.id,
+        closed_on=date(2026, 12, 28),
+        closure_note="all ruled out",
+    )
+    assert closed.status == "closed"

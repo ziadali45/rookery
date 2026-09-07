@@ -158,6 +158,50 @@ def declare_outbreak(
     return get_outbreak(store, outbreak_id)
 
 
+def close_outbreak(
+    store: Store,
+    *,
+    actor: str,
+    outbreak_id: int,
+    closed_on: date,
+    closure_note: str = "",
+    now: datetime | None = None,
+) -> Outbreak:
+    """Close only when no confirmed case of the condition stays open."""
+    actor = require_actor(actor)
+    require_not_future_date(closed_on, current_moment(now), field="closed_on")
+    with store.transaction() as conn:
+        row = conn.execute(
+            "SELECT outbreaks.status, outbreaks.declared_on, outbreaks.condition_id,"
+            " conditions.slug AS condition_slug FROM outbreaks"
+            " JOIN conditions ON conditions.id = outbreaks.condition_id"
+            " WHERE outbreaks.id = ?",
+            (outbreak_id,),
+        ).fetchone()
+        if row is None:
+            raise ConflictError(f"no such outbreak: {outbreak_id}")
+        if str(row["status"]) != "active":
+            raise ConflictError(f"outbreak {outbreak_id} is already closed")
+        if closed_on.isoformat() < str(row["declared_on"]):
+            raise ConflictError(f"closed_on {closed_on} is before declaration")
+        open_cases = conn.execute(
+            "SELECT COUNT(*) AS total FROM diagnoses"
+            " WHERE condition_id = ? AND status = 'confirmed'",
+            (int(row["condition_id"]),),
+        ).fetchone()
+        if int(open_cases["total"]):
+            raise ConflictError(
+                f"{open_cases['total']} confirmed case(s) still open; outbreak cannot close"
+            )
+        conn.execute(
+            "UPDATE outbreaks SET status = 'closed', closed_on = ?,"
+            " closure_note = ?, updated_at = ? WHERE id = ?",
+            (closed_on.isoformat(), closure_note.strip(), stamp_now(now), outbreak_id),
+        )
+        store.audit(actor, "outbreak:close", "condition", str(row["condition_slug"]), "", now)
+    return get_outbreak(store, outbreak_id)
+
+
 def list_outbreaks(store: Store, *, status: str | None = None) -> list[Outbreak]:
     return list_records(
         store.connection,
