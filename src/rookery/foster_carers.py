@@ -16,7 +16,6 @@ from rookery.errors import ConflictError, InvalidInputError
 from rookery.records import DictRecord
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store
-from rookery.transitions import transition_slug_status
 from rookery.validation import (
     require_actor,
     require_choice,
@@ -156,11 +155,8 @@ def change_carer_status(
                 f" return them before {new_status}"
             )
 
-    transition_slug_status(
+    return CARERS.transition(
         store,
-        table="foster_carers",
-        label="foster carer",
-        entity="foster_carer",
         actor=actor,
         slug=slug,
         new_status=new_status,
@@ -169,4 +165,3 @@ def change_carer_status(
         guard=guard,
         now=now,
     )
-    return get_carer(store, slug)
