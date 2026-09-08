@@ -14,7 +14,7 @@ from datetime import datetime
 from rookery.errors import ConflictError, InvalidInputError, PermissionRuleError
 from rookery.people import QUALIFICATION_KINDS, ROLES, is_qualified_on, require_active_person
 from rookery.records import DictRecord, fetch_record, list_records, row_record
-from rookery.store import Store, fetch_by_slug, insert_row, require_key_free, require_slug_free
+from rookery.store import Store, create_slug_row, fetch_by_slug, insert_row, require_key_free
 from rookery.validation import (
     format_timestamp,
     require_actor,
@@ -60,23 +60,16 @@ def create_course(
     if validity_days is not None:
         require_positive_int(validity_days, field="validity_days")
     slug = slugify(title)
-    moment = stamp_now(now)
-    with store.transaction() as conn:
-        require_slug_free(conn, "courses", slug, label="course")
-        insert_row(
-            conn,
-            "courses",
-            {
-                "slug": slug,
-                "title": title,
-                "description": description.strip(),
-                "qualification_kind": qualification_kind,
-                "validity_days": validity_days,
-                "created_at": moment,
-                "updated_at": moment,
-            },
-        )
-        store.audit(actor, "create", "course", slug, "", now)
+    values = {
+        "slug": slug,
+        "title": title,
+        "description": description.strip(),
+        "qualification_kind": qualification_kind,
+        "validity_days": validity_days,
+    }
+    create_slug_row(
+        store, "courses", slug, label="course", entity="course", actor=actor, values=values, now=now
+    )
     return get_course(store, slug)
 
 

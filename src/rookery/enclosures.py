@@ -17,7 +17,7 @@ from rookery.errors import ConflictError, NotFoundError
 from rookery.maintenance import open_critical_work
 from rookery.records import DictRecord, row_record
 from rookery.species import HABITATS, SIZE_CLASS_UNITS, Species
-from rookery.store import Store, fetch_by_slug, insert_row, require_slug_free
+from rookery.store import Store, create_slug_row, fetch_by_slug
 from rookery.transitions import require_transition
 from rookery.validation import (
     require_actor,
@@ -80,24 +80,24 @@ def create_enclosure(
     require_choice(habitat, HABITATS, field="habitat")
     require_positive_int(capacity_units, field="capacity_units")
     slug = slugify(name)
-    moment = stamp_now(now)
-    with store.transaction() as conn:
-        require_slug_free(conn, "enclosures", slug, label="enclosure")
-        insert_row(
-            conn,
-            "enclosures",
-            {
-                "slug": slug,
-                "name": name,
-                "habitat": habitat,
-                "capacity_units": capacity_units,
-                "status": "available",
-                "location": location.strip(),
-                "created_at": moment,
-                "updated_at": moment,
-            },
-        )
-        store.audit(actor, "create", "enclosure", slug, "", now)
+    values = {
+        "slug": slug,
+        "name": name,
+        "habitat": habitat,
+        "capacity_units": capacity_units,
+        "status": "available",
+        "location": location.strip(),
+    }
+    create_slug_row(
+        store,
+        "enclosures",
+        slug,
+        label="enclosure",
+        entity="enclosure",
+        actor=actor,
+        values=values,
+        now=now,
+    )
     return get_enclosure(store, slug)
 
 
