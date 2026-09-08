@@ -77,7 +77,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             columns=["slug", "name", "diet_class", "habitat", "size_class", "protected"],
             empty_text="no species yet",
         )
-        return 0
+        return 0 if rows else 1
     if args.species_command == "show":
         species = get_species(store, args.slug)
         emit(
