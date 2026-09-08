@@ -7,6 +7,7 @@ from datetime import date, datetime, timezone
 from helpers_seed import make_patient, make_species
 from rookery.foster_carers import FosterCarer, create_carer, record_home_check
 from rookery.patients import Patient, transition_patient
+from rookery.species import list_species
 from rookery.store import Store
 
 ADMITTED = datetime(2026, 12, 20, 9, 0, tzinfo=timezone.utc)
@@ -25,7 +26,8 @@ def make_checked_carer(store: Store, *, name: str = "Mina Hart", capacity: int =
 
 
 def make_in_care_patient(store: Store, *, code: str = "kite-001") -> Patient:
-    make_species(store)
+    if not list_species(store):
+        make_species(store)
     make_patient(store, code=code, admitted_at=ADMITTED)
     transition_patient(store, actor="ada", code=code, new_status="stabilising")
     return transition_patient(store, actor="ada", code=code, new_status="in-care")
