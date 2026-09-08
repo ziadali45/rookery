@@ -5,21 +5,54 @@ centre: the place injured, orphaned, and displaced wild animals are
 admitted, treated, housed, fed, medicated, assessed, and — when they are
 ready — released back where they belong.
 
-Today it tracks species profiles and their care requirements, the
-enclosures patients are housed in, and the patients themselves from
-admission through stabilising and care to release, transfer, or death —
-with explicit status transitions at every step. Housing is rule-checked
-on every assignment: capacity in size-class units, habitat match,
-predators never with prey or with a different predator species, solitary
-species housed alone, and quarantined patients only in quarantine
-enclosures. The wider centre workflow — feeding and medication rounds,
-shifts, release assessments, stock batches, and donations and care
-costs — is being built area by area on the same foundations. Every
-mutation is audited with a named actor.
+## What it tracks today
+
+- **Species profiles** — diet, habitat, size class, protected/solitary
+  flags, and the minimum release weight.
+- **Enclosures** — habitat, capacity in size-class units, and explicit
+  status transitions (available, maintenance, quarantine, closed), with
+  an occupancy report.
+- **Patients** — admission through stabilising and care to release,
+  transfer, or death, with explicit status transitions at every step.
+  Housing is rule-checked on every assignment: capacity, habitat match,
+  predators never with prey or with a different predator species,
+  solitary species housed alone, and quarantined patients only in
+  quarantine enclosures.
+- **People and qualifications** — staff and volunteers with roles and
+  status, and dated credentials (medication, anaesthesia, handling,
+  first-aid) that are only valid inside their issue/expiry window.
+- **Weight history** — append-only weighings per patient, current weight
+  derived from the latest weighing, change from admission and from the
+  previous weighing in grams and basis points, and a release-weight
+  check (`met` / `not-met` / `unknown`) against the species threshold.
+
+The wider centre workflow — feeding and medication rounds, shifts,
+release assessments, stock batches, and donations and care costs — is
+being built area by area on the same foundations. Every mutation is
+audited with a named actor, in the same transaction as the change.
 
 Rookery keeps one local SQLite database, speaks both human-readable text
 and JSON, and fails loudly on invalid input instead of silently
 correcting it.
+
+## Install
+
+Requires Python 3.10 or newer. From a checkout:
+
+```bash
+python -m pip install .
+rookery --db centre.db init
+```
+
+For development, install the dev extras and run the gate:
+
+```bash
+python -m pip install -e ".[dev]"
+python -m pytest
+ruff check src tests
+ruff format --check src tests
+mypy
+```
 
 ## Quick start
 
@@ -27,14 +60,17 @@ correcting it.
 python -m rookery --db centre.db init
 python -m rookery --db centre.db species add --actor ada --name "Red kite" \
     --scientific-name "Milvus milvus" --diet-class carnivore \
-    --habitat aviary --size-class large
-python -m rookery --db centre.db species list
+    --habitat aviary --size-class large --release-min-weight-g 1200
 python -m rookery --db centre.db enclosure add --actor ada \
     --name "North Aviary" --habitat aviary --capacity-units 8
-python -m rookery --db centre.db enclosure list
+python -m rookery --db centre.db people add --actor ada --name "Vera Vet" \
+    --email vera@example.org --role vet --joined-on 2026-01-05
 python -m rookery --db centre.db patient admit --actor ada --code kite-001 \
     --species red-kite --name "Kite patient" --enclosure north-aviary \
-    --weight-g 1100
+    --weight-g 1000 --admitted-at 2026-12-20T09:00:00+00:00
+python -m rookery --db centre.db patient weigh kite-001 --actor vera-vet \
+    --weight-g 1250 --recorded-at 2026-12-21T10:00:00+00:00
+python -m rookery --db centre.db patient weights kite-001
 python -m rookery --db centre.db patient transition kite-001 \
     --actor ada --to stabilising
 python -m rookery --db centre.db enclosure occupancy
@@ -43,6 +79,40 @@ python -m rookery --db centre.db patient list
 
 Every mutation requires `--actor`, the name recorded in the audit trail.
 Actor is attribution, not authentication; see `docs/SECURITY.md`.
+Add `--json` before the command for machine-readable output.
+
+## Concepts
+
+- **Slugs and codes** identify records (`red-kite`, `north-aviary`,
+  `kite-001`, `vera-vet`) and never change after creation.
+- **Capacity units** measure enclosure space: tiny 1, small 2, medium 4,
+  large 8, by species size class.
+- **State machines are explicit.** Patients, enclosures, and people move
+  only along declared transitions; terminal patient states close the
+  record.
+- **Timestamps carry offsets** and are stored in UTC. Dates are
+  `YYYY-MM-DD`. Money is USD cents as integers; fractional cents are
+  refused.
+- **Nothing is silently repaired.** Invalid input, missing references,
+  and rule conflicts fail with a typed error and a stable code.
+
+## Command reference
+
+Global options: `--db PATH` (default `rookery.db`), `--json`,
+`--version`.
+
+| Command | Purpose |
+|---|---|
+| `init` | Create or migrate the centre database |
+| `species add` / `list` / `show` / `archive` | Species profiles |
+| `enclosure add` / `list` / `show` / `status` / `occupancy` | Enclosures and occupancy |
+| `patient admit` / `list` / `show` / `transition` | Patient lifecycle |
+| `patient house` / `move` / `unhouse` / `quarantine` | Housing assignment |
+| `patient weigh` / `weights` | Record a weighing; weight history and summary |
+| `people add` / `list` / `show` / `status` | Staff and volunteers |
+| `people qualify` / `qualifications` | Dated qualifications and validity |
+
+Run any command with `--help` for its exact flags.
 
 ## Exit codes
 
@@ -50,11 +120,9 @@ Actor is attribution, not authentication; see `docs/SECURITY.md`.
 - `1` — a negative or partial answer (for example, a lookup that found nothing).
 - `2` — unusable input or environment.
 
-Money is always USD cents as integers. Amounts given on the command line
-are parsed exactly; fractional cents are refused.
-
 ## Documentation
 
+- `docs/GUIDE.md` — operator walkthrough with verified examples.
 - `docs/ARCHITECTURE.md` — layering, storage, and transaction rules.
 - `docs/SECURITY.md` — actor attribution, file permissions, and egress.
 - `CHANGELOG.md` — released changes.
