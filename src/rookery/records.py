@@ -103,7 +103,7 @@ def get_by_id(
     )
 
 
-_ORDER_RE = re.compile(r"^[\w.]+(, [\w.]+)*$")
+_ORDER_RE = re.compile(r"^[\w.]+( (ASC|DESC))?(, [\w.]+( (ASC|DESC))?)*$")
 _COLUMN_RE = re.compile(r"^[\w.]+$")
 
 
