@@ -24,4 +24,26 @@ DROP_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON drop_channels (status, kind, slug);
         """,
     ),
+    (
+        97,
+        """
+        CREATE TABLE drop_files (
+            id INTEGER PRIMARY KEY,
+            channel_id INTEGER NOT NULL REFERENCES drop_channels (id),
+            filename TEXT NOT NULL,
+            byte_size INTEGER NOT NULL CHECK (byte_size >= 0),
+            checksum TEXT NOT NULL,
+            received_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'received'
+                CHECK (status IN ('received', 'accepted', 'rejected', 'processed')),
+            rows_total INTEGER CHECK (rows_total IS NULL OR rows_total >= 0),
+            rows_accepted INTEGER CHECK (rows_accepted IS NULL OR rows_accepted >= 0),
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            UNIQUE (channel_id, checksum)
+        );
+        CREATE INDEX drop_files_channel_idx
+            ON drop_files (channel_id, status, received_on);
+        """,
+    ),
 )
