@@ -42,3 +42,24 @@ def test_project_add_list_show(db: str, capsys: pytest.CaptureFixture[str]) -> N
         == 0
     )
     assert json_out(capsys)["ethics_validity"] == "expired"
+
+
+def test_project_status_command(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert add_project_cli(db) == 0
+    capsys.readouterr()
+    assert (
+        run_cli(
+            db,
+            "research",
+            "project-status",
+            "kite-diet-study",
+            "--actor",
+            "ada",
+            "--to",
+            "active",
+            "--on",
+            "2026-02-01",
+        )
+        == 0
+    )
+    assert "active" in capsys.readouterr().out
