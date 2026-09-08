@@ -16,6 +16,7 @@ from rookery.cli_common import (
     emit_list,
     run_slug_show,
 )
+from rookery.cli_disease_reports import REPORT_VERBS, register_reports, run_report
 from rookery.conditions import (
     CATEGORIES,
     CONDITIONS,
@@ -23,19 +24,12 @@ from rookery.conditions import (
     create_condition,
     list_conditions,
 )
-from rookery.contact_tracing import trace_contacts
 from rookery.diagnoses import (
     DIAGNOSIS_STATUSES,
     OPEN_STATUSES,
     list_diagnoses,
     record_diagnosis,
     transition_diagnosis,
-)
-from rookery.disease_reports import (
-    cases_by_condition,
-    clearance_pending,
-    isolation_pressure,
-    notifiable_cases,
 )
 from rookery.isolations import (
     ISOLATION_STATUSES,
@@ -99,9 +93,6 @@ def register(commands: SubParsers) -> None:
     clearance.add_argument("--lab-result", type=int, default=None)
     tests = add_command(group, "clearance-tests", "list clearance tests")
     tests.add_argument("diagnosis_id", type=int)
-    contacts = add_command(group, "contacts", "trace cohabitation contacts")
-    contacts.add_argument("diagnosis_id", type=int)
-    contacts.add_argument("--window-days", type=int, default=14)
     check = add_slug_command(group, "outbreak-check", "check outbreak threshold")
     check.add_argument("--as-of", default=None)
     check.add_argument("--window-days", type=int, default=30)
@@ -114,16 +105,13 @@ def register(commands: SubParsers) -> None:
     close.add_argument("outbreak_id", type=int)
     add_required(close, "--on")
     close.add_argument("--note", default="")
-    add_command(group, "cases", "cases by condition")
-    pressure = add_command(group, "pressure", "isolation pressure")
-    pressure.add_argument("--as-of", default=None)
-    add_command(group, "notifiable", "open notifiable cases")
-    pending = add_command(group, "clearance-pending", "isolations awaiting clearance")
-    pending.add_argument("--as-of", default=None)
+    register_reports(group)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
     verb = args.disease_command
+    if verb in REPORT_VERBS:
+        return run_report(store, args)
     if verb == "condition-add":
         condition = create_condition(
             store,
@@ -234,13 +222,6 @@ def run(store: Store, args: argparse.Namespace) -> int:
             ["id", "tested_on", "result"],
             "no clearance tests",
         )
-    if verb == "contacts":
-        return emit_list(
-            trace_contacts(store, args.diagnosis_id, window_days=args.window_days),
-            args,
-            ["patient_code", "enclosure_slug", "overlap_days"],
-            "no contacts",
-        )
     if verb == "outbreak-check":
         as_of = parse_date(args.as_of, field="as-of") if args.as_of else date.today()
         check = check_outbreak(store, args.slug, as_of=as_of, window_days=args.window_days)
@@ -277,31 +258,4 @@ def run(store: Store, args: argparse.Namespace) -> int:
             closure_note=args.note,
         )
         return emit_record(outbreak, as_json=args.json, text=f"outbreak {outbreak.id} closed")
-    if verb == "cases":
-        return emit_list(
-            cases_by_condition(store),
-            args,
-            ["condition_slug", "suspected", "confirmed", "cleared"],
-            "no cases",
-        )
-    if verb == "notifiable":
-        return emit_list(
-            notifiable_cases(store),
-            args,
-            ["patient_code", "condition_slug", "diagnosed_on", "status"],
-            "no notifiable cases",
-        )
-    as_of = parse_date(args.as_of, field="as-of") if args.as_of else date.today()
-    if verb == "clearance-pending":
-        return emit_list(
-            clearance_pending(store, as_of=as_of),
-            args,
-            ["patient_code", "condition_slug", "ends_on", "negatives", "required"],
-            "no clearance pending",
-        )
-    pressure = isolation_pressure(store, as_of=as_of)
-    return emit_record(
-        pressure,
-        as_json=args.json,
-        text=f"active={pressure.active} overdue={pressure.overdue}",
-    )
+    raise AssertionError(f"unhandled disease verb: {verb}")
