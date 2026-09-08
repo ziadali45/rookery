@@ -196,6 +196,19 @@ def operational_findings(
             "SELECT COUNT(*) FROM shared_protocols WHERE status = 'current' AND review_due_on < ?",
             (today,),
         ),
+        (
+            "overdue_report_packs",
+            "report pack(s) past due and unpublished",
+            "SELECT COUNT(*) FROM report_packs"
+            " WHERE status NOT IN ('published', 'withdrawn') AND due_on < ?",
+            (today,),
+        ),
+        (
+            "unverified_report_figures",
+            "report figure(s) awaiting verification",
+            "SELECT COUNT(*) FROM report_figures WHERE verified_by = ''",
+            (),
+        ),
     ]
     return [
         count_finding(name, int(conn.execute(sql, params).fetchone()[0]), label)
