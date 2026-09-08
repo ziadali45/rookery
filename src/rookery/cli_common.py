@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from datetime import date, datetime
 from typing import TYPE_CHECKING, TypeAlias
 
+from rookery.render import Record, emit_records
 from rookery.validation import parse_date, parse_timestamp
 
 if TYPE_CHECKING:
@@ -75,3 +76,10 @@ def parse_optional_timestamp(text: str | None, *, field: str) -> datetime | None
 
 def parse_optional_date(text: str | None, *, field: str) -> date | None:
     return parse_date(text, field=field) if text else None
+
+
+def emit_list(
+    records: Sequence[Record], args: argparse.Namespace, columns: list[str], empty: str
+) -> int:
+    """List-command ending: rows, or exit 1 when the list is empty."""
+    return emit_records(records, as_json=args.json, columns=columns, empty_text=empty)
