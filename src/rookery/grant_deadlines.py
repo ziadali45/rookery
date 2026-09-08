@@ -98,3 +98,33 @@ def list_deadlines(store: Store, *, grant_slug: str | None = None) -> list[Grant
         " ORDER BY grant_deadlines.due_on, grant_deadlines.id",
         (grant_slug, grant_slug),
     )
+
+
+def submit_deadline(
+    store: Store,
+    *,
+    actor: str,
+    grant_slug: str,
+    label: str,
+    submitted_on: date,
+    now: datetime | None = None,
+) -> GrantDeadline:
+    actor = require_actor(actor)
+    with store.transaction() as conn:
+        row = conn.execute(
+            "SELECT grant_deadlines.id, grant_deadlines.submitted_on"
+            " FROM grant_deadlines JOIN grants ON grants.id = grant_deadlines.grant_id"
+            " WHERE grants.slug = ? AND grant_deadlines.label = ?",
+            (grant_slug, label),
+        ).fetchone()
+        if row is None:
+            raise NotFoundError(f"no such grant deadline: {grant_slug} {label}")
+        if row["submitted_on"] is not None:
+            raise ConflictError(f"deadline already submitted: {grant_slug} {label}")
+        conn.execute(
+            "UPDATE grant_deadlines SET submitted_on = ? WHERE id = ?",
+            (submitted_on.isoformat(), int(row["id"])),
+        )
+        store.audit(actor, "deadline-submit", "grant", grant_slug, label, now)
+        deadline_id = int(row["id"])
+    return _get(store, deadline_id)
