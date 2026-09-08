@@ -21,6 +21,7 @@ from pathlib import Path
 
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StorageError
 from rookery.migrations import MIGRATIONS
+from rookery.observability import log_mutation
 from rookery.validation import format_timestamp, require_actor
 
 __all__ = [
@@ -227,15 +228,10 @@ class Store:
     ) -> None:
         """Record one mutation. Must be called inside the write transaction."""
         moment = now if now is not None else datetime.now(timezone.utc)
+        cleaned = require_actor(actor)
         self.connection.execute(
             "INSERT INTO audit_log (actor, action, entity, entity_id, detail, created_at)"
             " VALUES (?, ?, ?, ?, ?, ?)",
-            (
-                require_actor(actor),
-                action,
-                entity,
-                entity_id,
-                detail,
-                format_timestamp(moment),
-            ),
+            (cleaned, action, entity, entity_id, detail, format_timestamp(moment)),
         )
+        log_mutation(actor=cleaned, action=action, entity=entity, entity_id=entity_id)

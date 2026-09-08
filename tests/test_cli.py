@@ -1,8 +1,10 @@
 import json
+from pathlib import Path
 
 import pytest
 
 from helpers import add_species_cli, run_cli, run_cli_json
+from rookery.cli import main
 
 
 def test_init_reports_schema(db: str, capsys: pytest.CaptureFixture[str]) -> None:
@@ -48,3 +50,45 @@ def test_empty_species_list_exits_one(db: str, capsys: pytest.CaptureFixture[str
     capsys.readouterr()
     assert run_cli(db, "species", "list") == 1
     assert "no species yet" in capsys.readouterr().out
+
+
+def test_environment_database_and_json_mutation_log(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("ROOKERY_DB", str(tmp_path / "env.db"))
+    monkeypatch.setenv("ROOKERY_LOG_LEVEL", "INFO")
+    monkeypatch.setenv("ROOKERY_LOG_FORMAT", "json")
+    assert main(["init"]) == 0
+    capsys.readouterr()
+    assert (
+        main(
+            [
+                "species",
+                "add",
+                "--actor",
+                "ada",
+                "--name",
+                "Red kite",
+                "--diet-class",
+                "carnivore",
+                "--habitat",
+                "aviary",
+                "--size-class",
+                "large",
+            ]
+        )
+        == 0
+    )
+    captured = capsys.readouterr()
+    assert "added species red-kite" in captured.out
+    payload = json.loads(captured.err.strip().splitlines()[-1])
+    assert payload["actor"] == "ada"
+    assert payload["entity"] == "species"
+
+
+def test_invalid_environment_log_level_exits_two(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("ROOKERY_LOG_LEVEL", "chatty")
+    assert main(["--json", "init"]) == 2
+    assert "invalid_input" in capsys.readouterr().err
