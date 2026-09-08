@@ -50,4 +50,21 @@ COMPLIANCE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON permit_species (species_id, permit_id, id);
         """,
     ),
+    (
+        53,
+        """
+        CREATE TABLE permit_renewals (
+            id INTEGER PRIMARY KEY,
+            permit_id INTEGER NOT NULL REFERENCES permits (id),
+            renewed_on TEXT NOT NULL,
+            previous_expires_on TEXT NOT NULL,
+            new_expires_on TEXT NOT NULL,
+            reference TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            CHECK (new_expires_on > previous_expires_on)
+        );
+        CREATE INDEX permit_renewals_permit_idx
+            ON permit_renewals (permit_id, renewed_on, id);
+        """,
+    ),
 )
