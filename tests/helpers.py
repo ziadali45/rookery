@@ -7,9 +7,12 @@ call these helpers and state only what differs from the defaults.
 
 from __future__ import annotations
 
+from datetime import date
+
 from rookery.cli import main
 from rookery.enclosures import Enclosure, create_enclosure
 from rookery.patients import Patient, admit_patient
+from rookery.people import Person, Qualification, add_person, grant_qualification
 from rookery.species import Species, create_species
 from rookery.store import Store
 
@@ -158,3 +161,34 @@ def make_patient(
 def seed_kite_and_aviary(store: Store) -> None:
     make_species(store)
     make_enclosure(store)
+
+
+def make_person(
+    store: Store,
+    *,
+    name: str = "Vera Vet",
+    email: str = "vera@example.org",
+    role: str = "vet",
+    joined_on: date = date(2026, 1, 5),
+    actor: str = "ada",
+) -> Person:
+    return add_person(store, actor=actor, name=name, email=email, role=role, joined_on=joined_on)
+
+
+def qualify_person(
+    store: Store,
+    *,
+    person_slug: str = "vera-vet",
+    kind: str = "medication",
+    issued_on: date = date(2026, 2, 1),
+    expires_on: date = date(2027, 2, 1),
+    actor: str = "ada",
+) -> Qualification:
+    return grant_qualification(
+        store,
+        actor=actor,
+        person_slug=person_slug,
+        kind=kind,
+        issued_on=issued_on,
+        expires_on=expires_on,
+    )
