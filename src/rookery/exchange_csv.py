@@ -145,6 +145,17 @@ CSV_EXPORTS: dict[str, tuple[tuple[str, ...], str]] = {
         " LEFT JOIN species s ON s.id = r.species_id"
         " ORDER BY r.referred_on, r.id",
     ),
+    "report-packs": (
+        ("slug", "name", "kind", "period_start", "period_end", "due_on", "status"),
+        "SELECT slug, name, kind, period_start, period_end, due_on, status"
+        " FROM report_packs ORDER BY due_on, slug",
+    ),
+    "report-figures": (
+        ("pack", "label", "value", "unit", "source", "verified_by"),
+        "SELECT p.slug AS pack, f.label, f.value, f.unit, f.source, f.verified_by"
+        " FROM report_figures f JOIN report_packs p ON p.id = f.pack_id"
+        " ORDER BY p.due_on, f.label",
+    ),
 }
 
 
