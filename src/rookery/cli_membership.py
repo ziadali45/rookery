@@ -10,6 +10,7 @@ from rookery.cli_common import (
     add_group,
     add_required,
     add_required_ints,
+    add_within_days,
     emit_list,
 )
 from rookery.members import join_member, list_periods
@@ -39,7 +40,7 @@ def register(commands: SubParsers) -> None:
     add_required(periods, "--member")
     status = add_command(group, "status", "member status report")
     add_required(status, "--as-of")
-    status.add_argument("--within-days", type=int, default=30)
+    add_within_days(status)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:

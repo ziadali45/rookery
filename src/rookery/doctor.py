@@ -3,6 +3,7 @@
 Doctor opens the file read-only and never migrates or repairs it:
 structural damage is reported, not silently fixed. Exit contract:
 0 healthy, 1 findings to act on, 2 unusable database/environment.
+Operational queues live in :mod:`rookery.doctor_operational`.
 """
 
 from __future__ import annotations
@@ -11,19 +12,15 @@ import os
 import sqlite3
 import stat
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
-from rookery.records import DictRecord
+from rookery.doctor_findings import Finding
+from rookery.doctor_operational import operational_findings
 from rookery.store import BUILD_SCHEMA_VERSION
-from rookery.validation import current_moment, format_timestamp, require_positive_int
+from rookery.validation import current_moment, require_positive_int
 
-
-@dataclass(frozen=True)
-class Finding(DictRecord):
-    check: str
-    status: str  # ok | warn | fail | unusable
-    detail: str
+__all__ = ["DoctorReport", "Finding", "inspect_database"]
 
 
 @dataclass(frozen=True)
@@ -125,111 +122,8 @@ def _structural_findings(
     else:
         findings.append(Finding("schema", "ok", f"schema {version}"))
     findings.extend(_orphan_findings(conn))
-    findings.extend(_operational_findings(conn, moment=moment, within_days=within_days))
+    findings.extend(operational_findings(conn, moment=moment, within_days=within_days))
     return findings
-
-
-def _count_finding(name: str, count: int, label: str) -> Finding:
-    if count:
-        return Finding(name, "warn", f"{count} {label}")
-    return Finding(name, "ok", f"no {label}")
-
-
-def _operational_findings(
-    conn: sqlite3.Connection, *, moment: datetime, within_days: int
-) -> list[Finding]:
-    today = moment.date()
-    horizon = (today + timedelta(days=within_days)).isoformat()
-    overdue = int(
-        conn.execute(
-            "SELECT COUNT(*) FROM care_tasks WHERE status = 'pending' AND due_at < ?",
-            (format_timestamp(moment),),
-        ).fetchone()[0]
-    )
-    expiring_qualifications = int(
-        conn.execute(
-            "SELECT COUNT(*) FROM qualifications q JOIN people p ON p.id = q.person_id"
-            " WHERE p.status = 'active' AND q.expires_on >= ? AND q.expires_on <= ?",
-            (today.isoformat(), horizon),
-        ).fetchone()[0]
-    )
-    expiring_stock = int(
-        conn.execute(
-            "SELECT COUNT(*) FROM stock_batches b WHERE b.expiry_on <= ?"
-            " AND (SELECT COALESCE(SUM(delta_milli), 0) FROM stock_movements m"
-            "      WHERE m.batch_id = b.id) > 0",
-            (horizon,),
-        ).fetchone()[0]
-    )
-    stale_intake = int(
-        conn.execute(
-            "SELECT COUNT(*) FROM intake_reports"
-            " WHERE status IN ('new', 'triaged', 'transporting')"
-            " AND found_at < ?",
-            (format_timestamp(moment - timedelta(days=7)),),
-        ).fetchone()[0]
-    )
-    overdue_foster = int(
-        conn.execute(
-            "SELECT COUNT(*) FROM foster_placements p WHERE p.status = 'active'"
-            " AND date(COALESCE((SELECT MAX(c.checked_on) FROM foster_checkins c"
-            "  WHERE c.placement_id = p.id), p.starts_on), '+14 days') < ?",
-            (today.isoformat(),),
-        ).fetchone()[0]
-    )
-    overdue_isolations = int(
-        conn.execute(
-            "SELECT COUNT(*) FROM isolations WHERE status = 'active' AND ends_on < ?",
-            (today.isoformat(),),
-        ).fetchone()[0]
-    )
-    active_outbreaks = int(
-        conn.execute("SELECT COUNT(*) FROM outbreaks WHERE status = 'active'").fetchone()[0]
-    )
-    unisolated = int(
-        conn.execute(
-            "SELECT COUNT(*) FROM diagnoses d WHERE d.status = 'confirmed'"
-            " AND NOT EXISTS (SELECT 1 FROM isolations i"
-            "  WHERE i.diagnosis_id = d.id AND i.status = 'active')"
-        ).fetchone()[0]
-    )
-    unconfirmed_visits = int(
-        conn.execute(
-            "SELECT COUNT(*) FROM school_visits WHERE status = 'booked'"
-            " AND visit_on BETWEEN ? AND date(?, '+7 days')",
-            (today.isoformat(), today.isoformat()),
-        ).fetchone()[0]
-    )
-    unlinked_fees = int(
-        conn.execute(
-            "SELECT COUNT(*) FROM school_visits WHERE status = 'completed'"
-            " AND fee_cents > 0 AND donation_id IS NULL"
-        ).fetchone()[0]
-    )
-    return [
-        _count_finding(
-            "unconfirmed_visits", unconfirmed_visits, "visit(s) booked within 7 days unconfirmed"
-        ),
-        _count_finding("unlinked_visit_fees", unlinked_fees, "completed visit fee(s) unlinked"),
-        _count_finding("overdue_isolations", overdue_isolations, "overdue isolation(s)"),
-        _count_finding("active_outbreaks", active_outbreaks, "active outbreak(s)"),
-        _count_finding(
-            "unisolated_confirmed", unisolated, "confirmed case(s) without active isolation"
-        ),
-        _count_finding("stale_intake", stale_intake, "intake report(s) open over 7 days"),
-        _count_finding("overdue_tasks", overdue, "overdue pending care task(s)"),
-        _count_finding(
-            "expiring_qualifications",
-            expiring_qualifications,
-            f"qualification(s) expiring within {within_days} days",
-        ),
-        _count_finding(
-            "expiring_stock",
-            expiring_stock,
-            f"stock batch(es) with balance expiring within {within_days} days",
-        ),
-        _count_finding("overdue_foster_checkins", overdue_foster, "overdue foster check-in(s)"),
-    ]
 
 
 def _orphan_findings(conn: sqlite3.Connection) -> list[Finding]:

@@ -19,7 +19,7 @@ from rookery.housing import validate_housing
 from rookery.housing_stays import close_stay, open_stay
 from rookery.patient_refs import TERMINAL_STATUSES
 from rookery.records import DictRecord, list_filtered, row_record
-from rookery.release_gate import require_release_clearance
+from rookery.release_gate import require_permit_clearance, require_release_clearance
 from rookery.species import get_species
 from rookery.store import Store, require_key_free
 from rookery.transitions import require_transition
@@ -242,7 +242,8 @@ def transition_patient(
     stamp = format_timestamp(moment)
     with store.transaction() as conn:
         row = conn.execute(
-            "SELECT patients.id, patients.status, enclosures.slug AS enclosure_slug"
+            "SELECT patients.id, patients.status, patients.species_id,"
+            " enclosures.slug AS enclosure_slug"
             " FROM patients"
             " LEFT JOIN enclosures ON enclosures.id = patients.enclosure_id"
             " WHERE patients.code = ?",
@@ -262,6 +263,12 @@ def transition_patient(
         if new_status == "released":
             assessment_id = require_release_clearance(
                 conn, patient_id=int(row["id"]), patient_code=code, on=moment.date()
+            )
+            require_permit_clearance(
+                conn,
+                patient_code=code,
+                species_id=int(row["species_id"]),
+                on=moment.date(),
             )
         terminal = new_status in TERMINAL_STATUSES
         closed_at = stamp if terminal else None

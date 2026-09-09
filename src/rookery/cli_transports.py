@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.cli_common import add_command, add_group, add_status_filter, parse_optional_timestamp
+from rookery.cli_common import (
+    add_command,
+    add_group,
+    add_status_filter,
+    add_to_status,
+    parse_optional_timestamp,
+)
 from rookery.render import emit_record, emit_records
 from rookery.store import Store
 from rookery.transports import (
@@ -35,7 +41,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     show.add_argument("code")
     move = add_command(transport, "move", "move a transport to a new status", actor=True)
     move.add_argument("code")
-    move.add_argument("--to", required=True, choices=TRANSPORT_STATUSES)
+    add_to_status(move, TRANSPORT_STATUSES)
     move.add_argument("--reason", default="")
     move.add_argument("--dropoff-at", default=None)
 

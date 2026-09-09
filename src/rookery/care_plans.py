@@ -13,7 +13,6 @@ from datetime import date, datetime
 
 from rookery.care_plan_queries import CARE_PLAN_STATUSES, CarePlan, get_care_plan
 from rookery.errors import (
-    InvalidInputError,
     NotFoundError,
     PermissionRuleError,
     StateTransitionError,
@@ -22,7 +21,7 @@ from rookery.medications import MedicationInstruction, validate_medications
 from rookery.patient_refs import TERMINAL_STATUSES, require_open_patient
 from rookery.store import Store, insert_row
 from rookery.transitions import require_transition
-from rookery.validation import require_actor, require_choice, stamp_now
+from rookery.validation import require_actor, require_choice, require_date_window, stamp_now
 
 PLAN_AUTHOR_ROLES = frozenset({"vet", "vet-nurse"})
 
@@ -47,8 +46,7 @@ def create_care_plan(
     now: datetime | None = None,
 ) -> CarePlan:
     actor = require_actor(actor)
-    if ends_on < starts_on:
-        raise InvalidInputError(f"ends_on {ends_on} is before starts_on {starts_on}")
+    require_date_window(starts_on, ends_on)
     validated = validate_medications(medications)
     stamp = stamp_now(now)
     with store.transaction() as conn:
