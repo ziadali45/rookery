@@ -211,6 +211,18 @@ def add_grant_cli(db: str, *extra: str) -> int:
     )
 
 
+def set_budget_cli(
+    db: str, *, year: int = 2026, category: str = "food", amount: str = "1200.00"
+) -> int:
+    return _call(db, "budget", "set", actor="ada", year=year, category=category, amount=amount)
+
+
+def add_cost_cli(
+    db: str, *, category: str = "food", amount: str = "100.00", on: str = "2026-12-01"
+) -> int:
+    return _call(db, "cost", "add", actor="ada", category=category, amount=amount, on=on)
+
+
 def receive_batch_cli(db: str, *extra: str) -> int:
     return _call(
         db,
