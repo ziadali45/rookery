@@ -447,7 +447,7 @@ answer.
 | `research sample-inventory` / `sample-ageing` / `export-anonymised` | Sample reports; anonymised export |
 | `research project-summary` / `publication-summary` | Research summaries |
 | `compliance calendar` / `summary` | Unified deadlines, `--overdue-only` supported |
-| `compliance obligation-add` / `obligation-list` / `obligation-close` | Compliance obligations |
+| `compliance obligation-add` / `obligation-list` / `obligation-close` / `obligation-overdue` | Compliance obligations |
 | `doctor` | Read-only health checks; exit 1 findings, 2 unusable |
 | `audit list` / `show` / `export` | Audit trail filters; JSON-lines export |
 | `backup PATH` / `restore PATH` | Online snapshot + SHA-256 sidecar; verified restore |

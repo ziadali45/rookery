@@ -25,6 +25,7 @@ from rookery.obligations import (
     close_obligation,
     create_obligation,
     list_obligations,
+    overdue_obligations,
 )
 from rookery.render import emit_record
 from rookery.store import Store
@@ -46,6 +47,8 @@ def register(commands: SubParsers) -> None:
     listing = add_command(group, "obligation-list", "list obligations")
     add_choice_filter(listing, "--status", OBLIGATION_STATUSES)
     listing.add_argument("--owner", default=None)
+    overdue = add_command(group, "obligation-overdue", "open obligations past due")
+    add_as_of(overdue)
     close = add_slug_command(group, "obligation-close", "close an obligation", actor=True)
     add_to_status(close, OBLIGATION_STATUSES)
     add_required(close, "--on")
@@ -83,6 +86,13 @@ def run(store: Store, args: argparse.Namespace) -> int:
             args,
             ["slug", "title", "owner", "due_on", "recurrence", "status"],
             "no obligations",
+        )
+    if verb == "obligation-overdue":
+        return emit_list(
+            overdue_obligations(store, as_of=parse_as_of(args)),
+            args,
+            ["slug", "title", "owner", "due_on", "recurrence"],
+            "no overdue obligations",
         )
     if verb == "obligation-close":
         obligation = close_obligation(
