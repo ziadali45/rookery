@@ -42,6 +42,30 @@ def capture_summary(store: Store) -> list[CaptureSummary]:
     )
 
 
+@dataclass(frozen=True)
+class ZoneCaptures(DictRecord):
+    zone_slug: str
+    traps: int
+    captures: int
+    individuals: int
+
+
+def captures_by_zone(store: Store) -> list[ZoneCaptures]:
+    return list_records(
+        store.connection,
+        ZoneCaptures,
+        "SELECT grounds_zones.slug AS zone_slug,"
+        " COUNT(DISTINCT camera_traps.id) AS traps,"
+        " COUNT(trap_captures.id) AS captures,"
+        " COALESCE(SUM(trap_captures.individual_count), 0) AS individuals"
+        " FROM grounds_zones"
+        " JOIN camera_traps ON camera_traps.zone_id = grounds_zones.id"
+        " LEFT JOIN trap_captures ON trap_captures.trap_id = camera_traps.id"
+        " GROUP BY grounds_zones.slug"
+        " ORDER BY individuals DESC, grounds_zones.slug",
+    )
+
+
 def low_battery_traps(store: Store, *, threshold_percent: int = 25) -> list[LowBatteryTrap]:
     require_range(threshold_percent, field="threshold_percent", low=0, high=100)
     return list_records(

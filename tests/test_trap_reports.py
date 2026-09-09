@@ -5,7 +5,7 @@ from helpers_seed import make_species
 from rookery.camera_traps import record_battery
 from rookery.store import Store
 from rookery.trap_captures import record_capture
-from rookery.trap_reports import capture_summary, low_battery_traps
+from rookery.trap_reports import capture_summary, captures_by_zone, low_battery_traps
 
 NOW = datetime(2026, 7, 1, 12, 0, tzinfo=UTC)
 
@@ -41,3 +41,7 @@ def test_capture_summary_and_low_battery(store: Store) -> None:
     low = low_battery_traps(store)
     assert [row.slug for row in low] == ["pond-cam-one"]
     assert low_battery_traps(store, threshold_percent=10) == []
+    by_zone = captures_by_zone(store)
+    assert [(row.zone_slug, row.traps, row.captures, row.individuals) for row in by_zone] == [
+        ("north-pond", 1, 3, 4)
+    ]
