@@ -71,4 +71,25 @@ RESEARCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON sample_custody_events (sample_id, occurred_on, id);
         """,
     ),
+    (
+        58,
+        """
+        CREATE TABLE publications (
+            id INTEGER PRIMARY KEY,
+            slug TEXT NOT NULL UNIQUE,
+            title TEXT NOT NULL,
+            project_id INTEGER REFERENCES research_projects (id),
+            authors TEXT NOT NULL,
+            venue TEXT NOT NULL DEFAULT '',
+            published_on TEXT,
+            doi TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'draft'
+                CHECK (status IN ('draft', 'submitted', 'accepted', 'published')),
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            CHECK ((status = 'published') = (published_on IS NOT NULL))
+        );
+        CREATE INDEX publications_status_idx
+            ON publications (status, published_on, id);
+        """,
+    ),
 )
