@@ -24,3 +24,8 @@ def test_water_tests_table_exists(store: Store) -> None:
 def test_tree_surveys_table_exists(store: Store) -> None:
     assert BUILD_SCHEMA_VERSION >= 78
     assert "tree_surveys" in TABLES
+
+
+def test_invasive_control_table_exists(store: Store) -> None:
+    assert BUILD_SCHEMA_VERSION >= 79
+    assert "invasive_control" in TABLES

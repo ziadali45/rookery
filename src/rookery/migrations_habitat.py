@@ -68,4 +68,29 @@ HABITAT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON tree_surveys (zone_id, surveyed_on, id);
         """,
     ),
+    (
+        79,
+        """
+        CREATE TABLE invasive_control (
+            id INTEGER PRIMARY KEY,
+            zone_id INTEGER NOT NULL REFERENCES grounds_zones (id),
+            species_name TEXT NOT NULL,
+            method TEXT NOT NULL CHECK (method IN
+                ('pulling', 'cutting', 'grazing', 'herbicide',
+                 'smothering', 'trapping')),
+            treated_on TEXT NOT NULL,
+            area_sqm INTEGER NOT NULL CHECK (area_sqm > 0),
+            follow_up_due_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open'
+                CHECK (status IN ('open', 'monitoring', 'cleared')),
+            cleared_on TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            CHECK (follow_up_due_on > treated_on),
+            CHECK ((status = 'cleared') = (cleared_on IS NOT NULL))
+        );
+        CREATE INDEX invasive_control_zone_idx
+            ON invasive_control (zone_id, status, follow_up_due_on);
+        """,
+    ),
 )
