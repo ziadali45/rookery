@@ -91,4 +91,29 @@ COMMUNITY_MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        37,
+        """
+        CREATE TABLE membership_tiers (
+            id INTEGER PRIMARY KEY, slug TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+            price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
+            duration_days INTEGER NOT NULL CHECK (duration_days > 0),
+            benefits TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+        );
+        CREATE TABLE members (
+            id INTEGER PRIMARY KEY, slug TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+            email TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+        );
+        CREATE TABLE membership_periods (
+            id INTEGER PRIMARY KEY,
+            member_id INTEGER NOT NULL REFERENCES members (id),
+            tier_id INTEGER NOT NULL REFERENCES membership_tiers (id),
+            starts_on TEXT NOT NULL, ends_on TEXT NOT NULL,
+            amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+            donation_receipt TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, CHECK (ends_on > starts_on)
+        );
+        """,
+    ),
 )
