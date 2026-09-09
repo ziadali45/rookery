@@ -70,4 +70,6 @@ TABLES = (
     "foster_checkins",
     "conditions",
     "diagnoses",
+    "isolations",
+    "clearance_tests",
 )

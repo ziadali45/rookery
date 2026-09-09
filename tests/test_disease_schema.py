@@ -15,3 +15,8 @@ def test_diagnoses_table_exists(store: Store) -> None:
     assert "diagnoses" in TABLES
     columns = {row["name"] for row in store.connection.execute("PRAGMA table_info(diagnoses)")}
     assert {"patient_id", "condition_id", "examination_id", "status"} <= columns
+
+
+def test_isolation_tables_exist(store: Store) -> None:
+    assert BUILD_SCHEMA_VERSION >= 44
+    assert {"isolations", "clearance_tests"} <= set(TABLES)
