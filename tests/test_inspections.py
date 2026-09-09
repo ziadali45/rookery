@@ -8,7 +8,13 @@ import pytest
 
 from helpers import make_enclosure, make_person
 from rookery.errors import InvalidInputError
-from rookery.inspections import ChecklistItem, Inspection, record_inspection
+from rookery.inspections import (
+    ChecklistItem,
+    Inspection,
+    inspection_items,
+    list_inspections,
+    record_inspection,
+)
 from rookery.store import Store
 
 NOW = datetime(2026, 12, 28, 9, 0, tzinfo=timezone.utc)
@@ -55,3 +61,12 @@ def test_empty_and_all_na_checklists_refused(store: Store) -> None:
         _inspect(store, (ChecklistItem("mesh", "na"),))
     with pytest.raises(InvalidInputError, match="duplicate"):
         _inspect(store, (ChecklistItem("mesh", "pass"), ChecklistItem("mesh", "pass")))
+
+
+def test_list_and_items(store: Store) -> None:
+    make_enclosure(store)
+    make_person(store, name="Ken Keeper", email="ken@example.org", role="keeper")
+    _inspect(store, (ChecklistItem("mesh", "pass"), ChecklistItem("locks", "pass")))
+    assert [row.code for row in list_inspections(store, result="pass")] == ["insp-001"]
+    assert list_inspections(store, result="fail") == []
+    assert [item.item for item in inspection_items(store, "insp-001")] == ["mesh", "locks"]

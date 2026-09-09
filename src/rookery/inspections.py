@@ -136,15 +136,42 @@ def record_inspection(
     return get_inspection(store, code)
 
 
+_SELECT = (
+    "SELECT inspections.*, enclosures.slug AS enclosure_slug,"
+    " people.slug AS inspector_slug FROM inspections"
+    " JOIN enclosures ON enclosures.id = inspections.enclosure_id"
+    " JOIN people ON people.id = inspections.inspector_id"
+)
+
+
 def get_inspection(store: Store, code: str) -> Inspection:
-    row = store.connection.execute(
-        "SELECT inspections.*, enclosures.slug AS enclosure_slug,"
-        " people.slug AS inspector_slug FROM inspections"
-        " JOIN enclosures ON enclosures.id = inspections.enclosure_id"
-        " JOIN people ON people.id = inspections.inspector_id"
-        " WHERE inspections.code = ?",
-        (code,),
-    ).fetchone()
+    row = store.connection.execute(_SELECT + " WHERE inspections.code = ?", (code,)).fetchone()
     if row is None:
         raise NotFoundError(f"no such inspection: {code}")
     return row_record(Inspection, row)
+
+
+def list_inspections(
+    store: Store, *, enclosure_slug: str | None = None, result: str | None = None
+) -> list[Inspection]:
+    if result is not None:
+        require_choice(result, ("pass", "fail"), field="result")
+    rows = store.connection.execute(
+        _SELECT + " WHERE (? IS NULL OR enclosures.slug = ?)"
+        " AND (? IS NULL OR inspections.result = ?)"
+        " ORDER BY inspections.inspected_on DESC, inspections.id DESC",
+        (enclosure_slug, enclosure_slug, result, result),
+    ).fetchall()
+    return [row_record(Inspection, row) for row in rows]
+
+
+def inspection_items(store: Store, code: str) -> list[InspectionItem]:
+    get_inspection(store, code)
+    rows = store.connection.execute(
+        "SELECT inspection_items.*, inspections.code AS inspection_code"
+        " FROM inspection_items"
+        " JOIN inspections ON inspections.id = inspection_items.inspection_id"
+        " WHERE inspections.code = ? ORDER BY inspection_items.id",
+        (code,),
+    ).fetchall()
+    return [row_record(InspectionItem, row) for row in rows]
