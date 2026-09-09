@@ -1,0 +1,16 @@
+from helpers_habitat import make_zone
+from rookery.grounds_zones import change_zone_status
+from rookery.store import Store
+from rookery.zone_reports import zone_area_by_kind
+
+
+def test_zone_area_by_kind(store: Store) -> None:
+    make_zone(store)
+    make_zone(store, name="West Wood", kind="woodland", area_sqm=18000)
+    make_zone(store, name="East Wood", kind="woodland", area_sqm=9000)
+    change_zone_status(store, actor="ada", slug="east-wood", new_status="resting")
+    rows = zone_area_by_kind(store)
+    assert [(row.kind, row.zones, row.active_zones, row.area_sqm) for row in rows] == [
+        ("woodland", 2, 1, 27000),
+        ("pond", 1, 1, 2400),
+    ]
