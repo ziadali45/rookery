@@ -66,6 +66,21 @@ def captures_by_zone(store: Store) -> list[ZoneCaptures]:
     )
 
 
+@dataclass(frozen=True)
+class TrapStatusCount(DictRecord):
+    status: str
+    traps: int
+
+
+def traps_by_status(store: Store) -> list[TrapStatusCount]:
+    return list_records(
+        store.connection,
+        TrapStatusCount,
+        "SELECT status, COUNT(*) AS traps FROM camera_traps"
+        " GROUP BY status ORDER BY traps DESC, status",
+    )
+
+
 def low_battery_traps(store: Store, *, threshold_percent: int = 25) -> list[LowBatteryTrap]:
     require_range(threshold_percent, field="threshold_percent", low=0, high=100)
     return list_records(
