@@ -13,6 +13,7 @@ from rookery.camera_traps import (
     record_battery,
 )
 from rookery.cli_common import (
+    SubParsers,
     add_command,
     add_group,
     add_notes,
@@ -32,7 +33,7 @@ from rookery.trap_reports import capture_summary, low_battery_traps
 from rookery.validation import parse_date, parse_timestamp
 
 
-def register(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+def register(subparsers: SubParsers) -> None:
     group = add_group(subparsers, "traps", "camera traps and captures")
     deploy = add_command(group, "deploy", "deploy a camera trap in a zone", actor=True)
     add_required(deploy, "--name", "--zone")

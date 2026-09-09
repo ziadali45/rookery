@@ -38,6 +38,7 @@ from rookery import (
     cli_membership,
     cli_nutrition,
     cli_operations,
+    cli_partnerships,
     cli_patients,
     cli_people,
     cli_permits,
@@ -98,6 +99,7 @@ _MODULES = (
     cli_safety,
     cli_habitat,
     cli_traps,
+    cli_partnerships,
 )
 _HANDLERS = {
     "enclosure": cli_enclosures.run,
@@ -144,6 +146,7 @@ _HANDLERS = {
     "safety": cli_safety.run,
     "habitat": cli_habitat.run,
     "traps": cli_traps.run,
+    "partners": cli_partnerships.run,
     "audit": cli_operations.run_audit,
     "export": cli_operations.run_export,
     "import": cli_operations.run_import,
