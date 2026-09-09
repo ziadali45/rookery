@@ -74,3 +74,45 @@ def donations_by_fund(
     store: Store, *, start: date | None = None, end: date | None = None
 ) -> list[DonationTotal]:
     return _donations_grouped(store, "fund", start, end)
+
+
+@dataclass(frozen=True)
+class CostTotal(DictRecord):
+    group_key: str
+    cost_count: int
+    total_cents: int
+
+
+_COST_GROUPS = {
+    "category": "costs.category",
+    "patient": "COALESCE(patients.code, 'general')",
+}
+
+
+def _costs_grouped(
+    store: Store, group: str, start: date | None, end: date | None
+) -> list[CostTotal]:
+    expression = _COST_GROUPS[group]
+    start_text, end_text = _require_period(start, end)
+    rows = store.connection.execute(
+        f"SELECT {expression} AS group_key, COUNT(*) AS cost_count,"
+        " SUM(costs.amount_cents) AS total_cents FROM costs"
+        " LEFT JOIN patients ON patients.id = costs.patient_id"
+        " WHERE (? IS NULL OR costs.incurred_on >= ?)"
+        " AND (? IS NULL OR costs.incurred_on <= ?)"
+        " GROUP BY group_key ORDER BY group_key",
+        (start_text, start_text, end_text, end_text),
+    ).fetchall()
+    return [row_record(CostTotal, row) for row in rows]
+
+
+def costs_by_category(
+    store: Store, *, start: date | None = None, end: date | None = None
+) -> list[CostTotal]:
+    return _costs_grouped(store, "category", start, end)
+
+
+def costs_by_patient(
+    store: Store, *, start: date | None = None, end: date | None = None
+) -> list[CostTotal]:
+    return _costs_grouped(store, "patient", start, end)
