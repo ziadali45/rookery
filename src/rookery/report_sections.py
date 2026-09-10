@@ -6,13 +6,13 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
 
-from rookery.errors import ConflictError, NotFoundError, StateTransitionError
+from rookery.errors import ConflictError, StateTransitionError
 from rookery.records import DictRecord, fetch_by_id, list_records
 from rookery.report_packs import PACKS, get_pack
 from rookery.store import Store, create_child_row
+from rookery.transitions import transition_id_status
 from rookery.validation import (
     require_actor,
-    require_choice,
     require_name,
     require_non_negative_int,
     require_positive_int,
@@ -118,7 +118,12 @@ def list_sections(store: Store, *, pack_slug: str | None = None) -> list[ReportS
     )
 
 
-_SECTION_FLOW = {"pending": "drafted", "drafted": "reviewed", "reviewed": "final"}
+_SECTION_FLOW: dict[str, frozenset[str]] = {
+    "pending": frozenset({"drafted"}),
+    "drafted": frozenset({"reviewed"}),
+    "reviewed": frozenset({"final"}),
+    "final": frozenset(),
+}
 
 
 def advance_section(
@@ -130,26 +135,26 @@ def advance_section(
     word_count: int,
     now: datetime | None = None,
 ) -> ReportSection:
-    actor = require_actor(actor)
-    require_choice(new_status, SECTION_STATUSES, field="status")
     require_non_negative_int(word_count, field="word_count")
-    with store.transaction() as conn:
-        row = conn.execute(
-            "SELECT status FROM report_sections WHERE id = ?", (section_id,)
-        ).fetchone()
-        if row is None:
-            raise NotFoundError(f"report section not found: {section_id}")
-        if _SECTION_FLOW.get(str(row["status"])) != new_status:
-            raise StateTransitionError(
-                f"section {section_id} cannot move {row['status']} -> {new_status}"
-            )
-        if new_status != "pending" and word_count == 0:
-            raise StateTransitionError("a drafted section must record its word count")
+    if word_count == 0:
+        raise StateTransitionError("a drafted section must record its word count")
+
+    def record_words(conn: sqlite3.Connection, _row: sqlite3.Row) -> None:
         conn.execute(
-            "UPDATE report_sections SET status = ?, word_count = ?, updated_at = ? WHERE id = ?",
-            (new_status, word_count, stamp_now(now), section_id),
+            "UPDATE report_sections SET word_count = ? WHERE id = ?", (word_count, section_id)
         )
-        store.audit(
-            actor, "report:section-advance", "report_section", str(section_id), new_status, now
-        )
+
+    transition_id_status(
+        store,
+        table="report_sections",
+        label="report section",
+        entity="report_section",
+        actor=actor,
+        row_id=section_id,
+        new_status=new_status,
+        statuses=SECTION_STATUSES,
+        allowed=_SECTION_FLOW,
+        guard=record_words,
+        now=now,
+    )
     return _get_section(store, section_id)
