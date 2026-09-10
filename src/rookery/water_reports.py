@@ -1,0 +1,59 @@
+"""Water alerts: latest verdict per wet zone, stale testing flagged."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+
+from rookery.records import DictRecord, list_records
+from rookery.store import Store
+
+STALE_AFTER_DAYS = 30
+
+
+@dataclass(frozen=True)
+class WaterAlert(DictRecord):
+    zone_slug: str
+    kind: str
+    last_tested_on: str | None
+    verdict: str
+    days_since: int | None
+    alert: str
+
+
+def water_alerts(store: Store, *, as_of: date) -> list[WaterAlert]:
+    """One row per pond/wetland zone: failing, stale, or clear.
+
+    A zone never tested is stale, not clear: absence of evidence is
+    reported as its own alert instead of a silent pass.
+    """
+    return list_records(
+        store.connection,
+        WaterAlert,
+        "SELECT grounds_zones.slug AS zone_slug, grounds_zones.kind,"
+        " latest.tested_on AS last_tested_on,"
+        " COALESCE(latest.verdict, 'untested') AS verdict,"
+        " CAST(julianday(?) - julianday(latest.tested_on) AS INTEGER) AS days_since,"
+        " CASE WHEN latest.id IS NULL THEN 'stale'"
+        " WHEN latest.verdict = 'fail' THEN 'failing'"
+        " WHEN julianday(?) - julianday(latest.tested_on) > ? THEN 'stale'"
+        " ELSE 'clear' END AS alert"
+        " FROM grounds_zones"
+        " LEFT JOIN ("
+        "  SELECT water_tests.*, CASE WHEN ph_milli BETWEEN 6500 AND 8500"
+        "   AND dissolved_oxygen_milli >= 5000 AND ammonia_milli <= 500"
+        "   THEN 'pass' ELSE 'fail' END AS verdict"
+        "  FROM water_tests"
+        "  WHERE water_tests.id = (SELECT latest.id FROM water_tests latest"
+        "   WHERE latest.zone_id = water_tests.zone_id"
+        "   ORDER BY latest.tested_on DESC, latest.id DESC LIMIT 1)"
+        " ) latest ON latest.zone_id = grounds_zones.id"
+        " WHERE grounds_zones.kind IN ('pond', 'wetland')"
+        " AND grounds_zones.status != 'closed'"
+        " ORDER BY alert DESC, grounds_zones.slug",
+        (as_of.isoformat(), as_of.isoformat(), STALE_AFTER_DAYS),
+    )
+
+
+def failing_water_zones(store: Store, *, as_of: date) -> list[WaterAlert]:
+    return [row for row in water_alerts(store, as_of=as_of) if row.alert != "clear"]
