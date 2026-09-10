@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from datetime import date
 
+from rookery.cli_common import add_actor, add_on_date
 from rookery.render import emit_record, emit_records
 from rookery.stock_batches import list_batches, receive_batch
 from rookery.stock_items import STOCK_KINDS, STOCK_UNITS, create_stock_item, list_stock_items
@@ -27,7 +28,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     item = stock_commands.add_parser("item", help="manage stock items")
     item_commands = item.add_subparsers(dest="item_command", required=True)
     item_add = item_commands.add_parser("add", help="add a stock item")
-    item_add.add_argument("--actor", required=True)
+    add_actor(item_add)
     item_add.add_argument("--name", required=True)
     item_add.add_argument("--kind", required=True, choices=STOCK_KINDS)
     item_add.add_argument("--unit", required=True, choices=STOCK_UNITS)
@@ -38,7 +39,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     batch = stock_commands.add_parser("batch", help="manage stock batches")
     batch_commands = batch.add_subparsers(dest="batch_command", required=True)
     receive = batch_commands.add_parser("receive", help="receive a dated lot")
-    receive.add_argument("--actor", required=True)
+    add_actor(receive)
     receive.add_argument("--item", required=True)
     receive.add_argument("--lot-code", required=True)
     receive.add_argument("--quantity-milli", required=True, type=int)
@@ -50,24 +51,24 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     batch_list.add_argument("--item", default=None)
 
     issue = stock_commands.add_parser("issue", help="issue stock FEFO, never partial")
-    issue.add_argument("--actor", required=True)
+    add_actor(issue)
     issue.add_argument("--item", required=True)
     issue.add_argument("--quantity-milli", required=True, type=int)
-    issue.add_argument("--on", required=True, help="issue date YYYY-MM-DD")
+    add_on_date(issue, help_text="issue date YYYY-MM-DD")
     issue.add_argument("--patient", default=None)
     issue.add_argument("--reason", default="")
     waste = stock_commands.add_parser("waste", help="dispose of batch stock with a reason")
     waste.add_argument("batch_id", type=int)
-    waste.add_argument("--actor", required=True)
+    add_actor(waste)
     waste.add_argument("--quantity-milli", required=True, type=int)
     waste.add_argument("--reason", required=True)
-    waste.add_argument("--on", required=True, help="waste date YYYY-MM-DD")
+    add_on_date(waste, help_text="waste date YYYY-MM-DD")
     adjust = stock_commands.add_parser("adjust", help="correct a batch balance by a signed delta")
     adjust.add_argument("batch_id", type=int)
-    adjust.add_argument("--actor", required=True)
+    add_actor(adjust)
     adjust.add_argument("--delta-milli", required=True, type=int)
     adjust.add_argument("--reason", required=True)
-    adjust.add_argument("--on", required=True, help="adjustment date YYYY-MM-DD")
+    add_on_date(adjust, help_text="adjustment date YYYY-MM-DD")
     movements = stock_commands.add_parser("movements", help="list append-only stock movements")
     movements.add_argument("--item", default=None)
     movements.add_argument("--batch-id", type=int, default=None)
