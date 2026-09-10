@@ -121,6 +121,18 @@ def record_lab_result(
     return get_lab_result(store, result_id)
 
 
+def list_abnormal_lab_results(store: Store, *, unreviewed_only: bool = True) -> list[LabResult]:
+    """Low/high results across open patients, oldest sample first."""
+    return list_records(
+        store.connection,
+        LabResult,
+        f"{_SELECT} WHERE flag IN ('low', 'high')"
+        " AND (? = 0 OR lab_results.reviewed_by_id IS NULL)"
+        " ORDER BY lab_results.sampled_at, lab_results.id",
+        (1 if unreviewed_only else 0,),
+    )
+
+
 def list_lab_results(store: Store, patient_code: str) -> list[LabResult]:
     require_patient_id(store, patient_code)
     return list_records(
