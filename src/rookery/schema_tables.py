@@ -68,4 +68,5 @@ TABLES = (
     "foster_carers",
     "foster_placements",
     "foster_checkins",
+    "conditions",
 )
