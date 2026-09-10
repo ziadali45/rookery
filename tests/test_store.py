@@ -26,6 +26,7 @@ from rookery.migrations_partnerships import PARTNERSHIP_MIGRATIONS
 from rookery.migrations_release_finance import RELEASE_FINANCE_MIGRATIONS
 from rookery.migrations_reporting import REPORTING_MIGRATIONS
 from rookery.migrations_research import RESEARCH_MIGRATIONS
+from rookery.migrations_retention import RETENTION_MIGRATIONS
 from rookery.migrations_safety import SAFETY_MIGRATIONS
 from rookery.store import (
     MIGRATIONS,
@@ -92,6 +93,7 @@ def test_migration_groups_partition_the_sequence() -> None:
         + HABITAT_MIGRATIONS
         + PARTNERSHIP_MIGRATIONS
         + REPORTING_MIGRATIONS
+        + RETENTION_MIGRATIONS
     )
     assert groups == MIGRATIONS
     assert [version for version, _sql in FOUNDATION_MIGRATIONS] == list(range(1, 7))

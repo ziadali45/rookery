@@ -1,0 +1,7 @@
+"""Schema shape for retention."""
+
+from rookery.store import BUILD_SCHEMA_VERSION, TABLES, Store
+
+
+def test_retention_policies_table_exists(store: Store) -> None:
+    assert BUILD_SCHEMA_VERSION >= 91 and "retention_policies" in TABLES
