@@ -118,6 +118,13 @@ _MILESTONE_SOURCE: Source = (
 )
 
 
+_OBLIGATION_SOURCE: Source = (
+    "SELECT 'obligation' AS kind, slug AS label, due_on"
+    " FROM compliance_obligations WHERE status = 'open'",
+    (),
+)
+
+
 def compliance_calendar(store: Store, *, as_of: date, within_days: int = 90) -> list[Deadline]:
     return _deadlines(
         store,
@@ -132,5 +139,6 @@ def compliance_calendar(store: Store, *, as_of: date, within_days: int = 90) -> 
             _WORK_ORDER_SOURCE,
             _INSPECTION_SOURCE,
             _MILESTONE_SOURCE,
+            _OBLIGATION_SOURCE,
         ],
     )
