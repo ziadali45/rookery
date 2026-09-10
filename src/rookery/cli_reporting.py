@@ -19,6 +19,7 @@ from rookery.cli_common import (
     emit_list,
     emit_one,
 )
+from rookery.report_figures import FIGURE_UNITS, list_figures, record_figure, verify_figure
 from rookery.report_packs import (
     PACK_KINDS,
     PACK_STATUSES,
@@ -54,6 +55,16 @@ def register(subparsers: SubParsers) -> None:
     advance.add_argument("section_id", type=int)
     add_to_status(advance, SECTION_STATUSES)
     add_required_ints(advance, "--word-count")
+    figure = add_command(group, "figure-add", "record a headline figure", actor=True)
+    add_required(figure, "--pack", "--label", "--source")
+    add_required_ints(figure, "--value")
+    figure.add_argument("--unit", required=True, choices=FIGURE_UNITS)
+    add_notes(figure)
+    figures = add_command(group, "figure-list", "list headline figures")
+    add_optional(figures, "--pack")
+    verify = add_command(group, "figure-verify", "verify a figure", actor=True)
+    verify.add_argument("figure_id", type=int)
+    add_required(verify, "--on")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -95,11 +106,35 @@ def run(store: Store, args: argparse.Namespace) -> int:
         sections = list_sections(store, pack_slug=args.pack)
         columns = ["id", "pack_slug", "position", "title", "owner", "status", "word_count"]
         return emit_list(sections, args, columns, "no report sections")
-    section = advance_section(
+    if verb == "section-advance":
+        section = advance_section(
+            store,
+            actor=args.actor,
+            section_id=args.section_id,
+            new_status=args.to,
+            word_count=args.word_count,
+        )
+        return emit_one(section, args, f"section {section.id} {section.status}")
+    if verb == "figure-add":
+        figure = record_figure(
+            store,
+            actor=args.actor,
+            pack_slug=args.pack,
+            label=args.label,
+            value=args.value,
+            unit=args.unit,
+            source=args.source,
+            notes=args.notes,
+        )
+        return emit_one(figure, args, f"figure {figure.id} {figure.label} {figure.value}")
+    if verb == "figure-list":
+        figures = list_figures(store, pack_slug=args.pack)
+        columns = ["id", "pack_slug", "label", "value", "unit", "source", "verified_by"]
+        return emit_list(figures, args, columns, "no report figures")
+    figure = verify_figure(
         store,
         actor=args.actor,
-        section_id=args.section_id,
-        new_status=args.to,
-        word_count=args.word_count,
+        figure_id=args.figure_id,
+        verified_on=parse_date(args.on, field="on"),
     )
-    return emit_one(section, args, f"section {section.id} {section.status}")
+    return emit_one(figure, args, f"figure {figure.id} verified by {figure.verified_by}")

@@ -83,3 +83,31 @@ def test_section_cli(db: str) -> None:
         )
         == 0
     )
+
+
+def test_figure_cli(db: str) -> None:
+    _add_pack(db)
+    assert (
+        run_cli(
+            db,
+            "reporting",
+            "figure-add",
+            "--actor",
+            "ada",
+            "--pack",
+            "annual-report-2026",
+            "--label",
+            "released",
+            "--value",
+            "128",
+            "--unit",
+            "count",
+            "--source",
+            "register",
+        )
+        == 0
+    )
+    assert run_cli(db, "reporting", "figure-list") == 0
+    assert (
+        run_cli(db, "reporting", "figure-verify", "1", "--actor", "bea", "--on", "2027-01-10") == 0
+    )
