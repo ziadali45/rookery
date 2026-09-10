@@ -139,3 +139,18 @@ def test_clearance_and_contacts_cli(db: str, capsys: pytest.CaptureFixture[str])
     assert run_cli_json(db, "disease", "clearance-tests", "1") == 0
     assert json_rows(capsys)[0]["result"] == "negative"
     assert run_cli(db, "disease", "contacts", "1") == 1
+
+
+def test_outbreak_and_report_cli(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    store = Store(Path(db))
+    disease_store(store)
+    make_diagnosis(store, status="confirmed")
+    store.close()
+    assert run_cli(db, "disease", "outbreak-check", "avian-influenza", "--as-of", "2026-12-28") == 0
+    assert "cases=1/3" in capsys.readouterr().out
+    assert run_cli(db, "disease", "outbreaks") == 1
+    capsys.readouterr()
+    assert run_cli_json(db, "disease", "cases") == 0
+    assert json_rows(capsys)[0]["confirmed"] == 1
+    assert run_cli(db, "disease", "pressure", "--as-of", "2026-12-28") == 0
+    assert "active=0" in capsys.readouterr().out
