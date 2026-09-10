@@ -17,14 +17,9 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
-from rookery.errors import (
-    ConflictError,
-    InvalidInputError,
-    NotFoundError,
-    PermissionRuleError,
-    StateTransitionError,
-)
+from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StateTransitionError
 from rookery.patients import require_patient_id
+from rookery.people import require_active_person
 from rookery.records import DictRecord
 from rookery.store import Store
 from rookery.validation import format_timestamp, require_actor, require_choice
@@ -230,13 +225,9 @@ def assess_release(
                 f"patient {patient_code} is {patient['status']};"
                 " only ready-for-release patients are assessed"
             )
-        assessor = conn.execute(
-            "SELECT id, role, status FROM people WHERE slug = ?", (assessor_slug,)
-        ).fetchone()
-        if assessor is None:
-            raise NotFoundError(f"no such person: {assessor_slug}")
-        if str(assessor["status"]) != "active" or str(assessor["role"]) != "vet":
-            raise PermissionRuleError(f"assessor {assessor_slug} must be an active vet")
+        assessor = require_active_person(
+            conn, assessor_slug, roles=frozenset({"vet"}), label="assessor"
+        )
         site_id: int | None = None
         site_habitat: str | None = None
         if site_slug is not None:

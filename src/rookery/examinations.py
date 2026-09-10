@@ -12,8 +12,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from rookery.errors import InvalidInputError, NotFoundError, PermissionRuleError
+from rookery.errors import InvalidInputError
 from rookery.patients import require_open_patient, require_patient_id
+from rookery.people import require_active_person
 from rookery.records import DictRecord, row_record
 from rookery.store import Store
 from rookery.validation import (
@@ -91,15 +92,9 @@ def record_examination(
             raise InvalidInputError(
                 f"examined_at {examined_stamp} is before admission {patient['admitted_at']}"
             )
-        examiner = conn.execute(
-            "SELECT id, role, status FROM people WHERE slug = ?", (examiner_slug,)
-        ).fetchone()
-        if examiner is None:
-            raise NotFoundError(f"no such person: {examiner_slug}")
-        if str(examiner["status"]) != "active" or str(examiner["role"]) not in EXAMINER_ROLES:
-            raise PermissionRuleError(
-                f"examiner {examiner_slug} must be an active vet or vet-nurse"
-            )
+        examiner = require_active_person(
+            conn, examiner_slug, roles=EXAMINER_ROLES, label="examiner"
+        )
         cursor = conn.execute(
             "INSERT INTO examinations"
             " (patient_id, examiner_id, examined_at, findings, diagnosis, prognosis,"
