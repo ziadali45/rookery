@@ -142,4 +142,5 @@ def change_grant_status(
         statuses=GRANT_STATUSES,
         allowed=_ALLOWED,
         now=now,
+        reader=get_grant,
     )
