@@ -34,6 +34,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "release_assessments",
         "release_criteria",
         "sightings",
+        "intake_reports",
     ),
     "stock": ("stock_batches", "stock_movements"),
     "finance": ("donors", "donations", "donation_reversals", "costs"),
