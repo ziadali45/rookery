@@ -5,8 +5,8 @@ from __future__ import annotations
 import argparse
 from datetime import date
 
-from rookery.cli_common import add_actor, add_on_date
-from rookery.render import emit_record, emit_records
+from rookery.cli_common import add_actor, add_on_date, emit_list
+from rookery.render import emit_record
 from rookery.stock_batches import list_batches, receive_batch
 from rookery.stock_items import STOCK_KINDS, STOCK_UNITS, create_stock_item, list_stock_items
 from rookery.stock_movements import (
@@ -100,11 +100,11 @@ def run(store: Store, args: argparse.Namespace) -> int:
             return emit_record(
                 item, as_json=args.json, text=f"added stock item {item.slug} ({item.name})"
             )
-        return emit_records(
+        return emit_list(
             list_stock_items(store, kind=args.kind),
-            as_json=args.json,
-            columns=["slug", "name", "kind", "unit", "reorder_threshold_milli"],
-            empty_text="no stock items yet",
+            args,
+            ["slug", "name", "kind", "unit", "reorder_threshold_milli"],
+            "no stock items yet",
         )
     if args.stock_command == "issue":
         result = issue_stock(
@@ -142,13 +142,14 @@ def run(store: Store, args: argparse.Namespace) -> int:
         text = f"{movement.kind} {movement.delta_milli} milli-units on lot {movement.lot_code}"
         return emit_record(movement, as_json=args.json, text=text)
     if args.stock_command == "movements":
-        return emit_records(
-            list_movements(
-                store, item_slug=args.item, batch_id=args.batch_id, kind=args.kind, limit=args.limit
-            ),
-            as_json=args.json,
-            columns=["id", "item_slug", "lot_code", "kind", "delta_milli", "occurred_on"],
-            empty_text="no stock movements yet",
+        rows = list_movements(
+            store, item_slug=args.item, batch_id=args.batch_id, kind=args.kind, limit=args.limit
+        )
+        return emit_list(
+            rows,
+            args,
+            ["id", "item_slug", "lot_code", "kind", "delta_milli", "occurred_on"],
+            "no stock movements yet",
         )
     if args.stock_command in ("balance", "low", "expiry", "value"):
         as_of = parse_date(args.as_of, field="as_of") if args.as_of else date.today()
@@ -161,31 +162,28 @@ def run(store: Store, args: argparse.Namespace) -> int:
             emit_record(value, as_json=args.json, text=text)
             return 0 if value.items else 1
         if args.stock_command == "expiry":
-            code = emit_records(
+            code = emit_list(
                 expiry_report(store, as_of=as_of, within_days=args.within_days),
-                as_json=args.json,
-                columns=["item_slug", "lot_code", "balance_milli", "expiry_on", "status"],
-                empty_text="nothing expired or expiring soon",
+                args,
+                ["item_slug", "lot_code", "balance_milli", "expiry_on", "status"],
+                "nothing expired or expiring soon",
             )
             return 1 - code  # findings are the negative answer
-        rows = (
+        balance_rows = (
             item_balances(store, as_of=as_of)
             if args.stock_command == "balance"
             else low_stock(store, as_of=as_of)
         )
-        code = emit_records(
-            rows,
-            as_json=args.json,
-            columns=[
-                "item_slug",
-                "unit",
-                "usable_milli",
-                "expired_milli",
-                "reorder_threshold_milli",
-            ],
-            empty_text="no stock items yet"
+        empty = (
+            "no stock items yet"
             if args.stock_command == "balance"
-            else "nothing below its reorder threshold",
+            else "nothing below its reorder threshold"
+        )
+        code = emit_list(
+            balance_rows,
+            args,
+            ["item_slug", "unit", "usable_milli", "expired_milli", "reorder_threshold_milli"],
+            empty,
         )
         return code if args.stock_command == "balance" else 1 - code
     if args.batch_command == "receive":
@@ -205,9 +203,9 @@ def run(store: Store, args: argparse.Namespace) -> int:
             as_json=args.json,
             text=f"received lot {batch.lot_code} of {batch.item_slug}: {batch.balance_milli}",
         )
-    return emit_records(
+    return emit_list(
         list_batches(store, item_slug=args.item),
-        as_json=args.json,
-        columns=["id", "item_slug", "lot_code", "balance_milli", "expiry_on"],
-        empty_text="no stock batches yet",
+        args,
+        ["id", "item_slug", "lot_code", "balance_milli", "expiry_on"],
+        "no stock batches yet",
     )
