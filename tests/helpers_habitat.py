@@ -6,6 +6,7 @@ from datetime import date
 
 from helpers_seed import make_person
 from rookery.grounds_zones import GroundsZone, create_zone
+from rookery.invasive_control import InvasiveCase, record_treatment
 from rookery.store import Store
 from rookery.tree_surveys import TreeSurvey, record_tree_survey
 from rookery.water_tests import WaterTest, record_water_test
@@ -62,3 +63,21 @@ def make_tree_survey(store: Store, **overrides: object) -> TreeSurvey:
     }
     values.update(overrides)
     return record_tree_survey(store, **values)  # type: ignore[arg-type]
+
+
+def make_invasive_case(store: Store, **overrides: object) -> InvasiveCase:
+    if not store.connection.execute(
+        "SELECT 1 FROM grounds_zones WHERE slug = 'north-pond'"
+    ).fetchone():
+        make_zone(store)
+    values: dict[str, object] = {
+        "actor": "ada",
+        "zone_slug": "north-pond",
+        "species_name": "Himalayan balsam",
+        "method": "pulling",
+        "treated_on": date(2026, 6, 1),
+        "area_sqm": 300,
+        "follow_up_due_on": date(2026, 7, 1),
+    }
+    values.update(overrides)
+    return record_treatment(store, **values)  # type: ignore[arg-type]
