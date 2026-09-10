@@ -11,11 +11,11 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import NamedTuple
 
-from rookery.errors import ConflictError, InvalidInputError, NotFoundError
+from rookery.errors import InvalidInputError, NotFoundError
 from rookery.maintenance import enclosure_id
 from rookery.people import ROLES, require_active_person
 from rookery.records import DictRecord, row_record
-from rookery.store import Store, insert_row
+from rookery.store import Store, insert_row, require_key_free
 from rookery.validation import (
     current_moment,
     require_actor,
@@ -98,9 +98,7 @@ def record_inspection(
         inspector = require_active_person(
             conn, inspector_slug, roles=frozenset(ROLES), label="inspector"
         )
-        clash = conn.execute("SELECT id FROM inspections WHERE code = ?", (code,)).fetchone()
-        if clash is not None:
-            raise ConflictError(f"inspection already exists: {code}")
+        require_key_free(conn, "inspections", "code", code, label="inspection")
         inspection_id = insert_row(
             conn,
             "inspections",

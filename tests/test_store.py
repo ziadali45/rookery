@@ -19,6 +19,7 @@ from rookery.store import (
     fetch_by_slug,
     insert_row,
     json_id_list,
+    require_key_free,
     require_slug_free,
     sort_column,
 )
@@ -170,6 +171,8 @@ def test_insert_row_binds_values_and_guards_identifiers() -> None:
             require_slug_free(conn, "donors", "grace", label="donor")
             with pytest.raises(ConflictError, match="donor already exists: ada"):
                 require_slug_free(conn, "donors", "ada", label="donor")
+            with pytest.raises(InvalidInputError, match="key-check"):
+                require_key_free(conn, "donors", "name; DROP", "x", label="donor")
             with pytest.raises(InvalidInputError):
                 insert_row(conn, "donors; DROP TABLE donors", {"slug": "x"})
             with pytest.raises(InvalidInputError):
