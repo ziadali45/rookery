@@ -11,9 +11,9 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
 
-from rookery.errors import NotFoundError
-from rookery.records import DictRecord, list_records, row_record
-from rookery.store import Store, create_slug_row, fetch_by_slug
+from rookery.records import DictRecord
+from rookery.slug_entities import SlugEntity
+from rookery.store import Store
 from rookery.validation import require_actor, require_name, slugify
 
 
@@ -27,6 +27,11 @@ class LabTestType(DictRecord):
     updated_at: str
 
 
+LAB_TEST_TYPES = SlugEntity(
+    table="lab_test_types", label="lab test type", entity="lab_test_type", record_type=LabTestType
+)
+
+
 def create_lab_test_type(
     store: Store, *, actor: str, name: str, unit: str, now: datetime | None = None
 ) -> LabTestType:
@@ -35,33 +40,16 @@ def create_lab_test_type(
     unit = require_name(unit, field="unit")
     slug = slugify(name)
     values = {"slug": slug, "name": name, "unit": unit}
-    create_slug_row(
-        store,
-        "lab_test_types",
-        slug,
-        label="lab test type",
-        entity="lab_test_type",
-        actor=actor,
-        values=values,
-        now=now,
-    )
-    return get_lab_test_type(store, slug)
+    return LAB_TEST_TYPES.create(store, actor=actor, slug=slug, values=values, now=now)
 
 
 def get_lab_test_type(store: Store, slug: str) -> LabTestType:
-    return row_record(
-        LabTestType, fetch_by_slug(store.connection, "lab_test_types", slug, label="lab test type")
-    )
+    return LAB_TEST_TYPES.get(store, slug)
 
 
 def require_lab_test_type_id(conn: sqlite3.Connection, slug: str) -> int:
-    row = conn.execute("SELECT id FROM lab_test_types WHERE slug = ?", (slug,)).fetchone()
-    if row is None:
-        raise NotFoundError(f"no such lab test type: {slug}")
-    return int(row["id"])
+    return LAB_TEST_TYPES.require_id(conn, slug)
 
 
 def list_lab_test_types(store: Store) -> list[LabTestType]:
-    return list_records(
-        store.connection, LabTestType, "SELECT * FROM lab_test_types ORDER BY name, id"
-    )
+    return LAB_TEST_TYPES.list(store)
