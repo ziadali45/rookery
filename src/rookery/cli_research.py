@@ -1,0 +1,84 @@
+"""CLI for research projects, samples, custody, and publications."""
+
+from __future__ import annotations
+
+import argparse
+
+from rookery.cli_common import (
+    SubParsers,
+    add_as_of,
+    add_choice_filter,
+    add_command,
+    add_group,
+    add_required,
+    add_slug_command,
+    emit_list,
+    parse_as_of,
+)
+from rookery.render import emit_record
+from rookery.research_projects import (
+    PROJECT_STATUSES,
+    create_project,
+    get_project,
+    list_projects,
+)
+from rookery.store import Store
+from rookery.validation import parse_date
+
+_COLUMNS = ["slug", "lead_slug", "status", "ethics_validity", "ethics_expires_on"]
+
+
+def register(commands: SubParsers) -> None:
+    group = add_group(commands, "research", "research projects and samples")
+    add = add_command(group, "project-add", "register a research project", actor=True)
+    add_required(
+        add,
+        "--name",
+        "--lead",
+        "--ethics-body",
+        "--ethics-approved-on",
+        "--ethics-expires-on",
+        "--starts-on",
+    )
+    add.add_argument("--ethics-ref", default="")
+    add.add_argument("--ends-on", default=None)
+    listing = add_command(group, "project-list", "list research projects")
+    add_choice_filter(listing, "--status", PROJECT_STATUSES)
+    add_as_of(listing)
+    show = add_slug_command(group, "project-show", "show one project")
+    add_as_of(show)
+
+
+def run(store: Store, args: argparse.Namespace) -> int:
+    verb = args.research_command
+    if verb == "project-add":
+        project = create_project(
+            store,
+            actor=args.actor,
+            name=args.name,
+            lead_slug=args.lead,
+            ethics_body=args.ethics_body,
+            ethics_ref=args.ethics_ref,
+            ethics_approved_on=parse_date(args.ethics_approved_on, field="ethics-approved-on"),
+            ethics_expires_on=parse_date(args.ethics_expires_on, field="ethics-expires-on"),
+            starts_on=parse_date(args.starts_on, field="starts-on"),
+            ends_on=parse_date(args.ends_on, field="ends-on") if args.ends_on else None,
+        )
+        return emit_record(
+            project,
+            as_json=args.json,
+            text=f"{project.slug} ethics until {project.ethics_expires_on}",
+        )
+    if verb == "project-list":
+        return emit_list(
+            list_projects(store, status=args.status, as_of=parse_as_of(args)),
+            args,
+            _COLUMNS,
+            "no research projects",
+        )
+    project = get_project(store, args.slug, as_of=parse_as_of(args))
+    return emit_record(
+        project,
+        as_json=args.json,
+        text=f"{project.slug} {project.status} ethics {project.ethics_validity}",
+    )
