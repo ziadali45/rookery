@@ -24,6 +24,7 @@ from rookery.cli_common import (
     add_status_filter,
     add_to_status,
     add_within_days,
+    emit_one,
     parse_as_of,
     parse_optional_date,
     parse_optional_timestamp,
@@ -139,3 +140,11 @@ def test_bulk_flag_helpers() -> None:
     )
     with pytest.raises(SystemExit):
         parser.parse_args(["--patient", "kite-001", "--minutes", "30"])
+
+
+def test_emit_one_uses_the_args_json_flag(store: Store, capsys: pytest.CaptureFixture[str]) -> None:
+    tier = create_tier(store, actor="ada", name="Friend", price_cents=1200, duration_days=365)
+    assert emit_one(tier, argparse.Namespace(json=False), "friend tier") == 0
+    assert capsys.readouterr().out == "friend tier\n"
+    assert emit_one(tier, argparse.Namespace(json=True), "friend tier") == 0
+    assert '"slug": "friend"' in capsys.readouterr().out
