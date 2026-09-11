@@ -5,7 +5,13 @@ from __future__ import annotations
 import argparse
 
 from rookery.cli_common import SubParsers, add_command, add_group, add_required, emit_list
-from rookery.grants import GRANT_STATUSES, create_grant, get_grant, list_grants
+from rookery.grants import (
+    GRANT_STATUSES,
+    change_grant_status,
+    create_grant,
+    get_grant,
+    list_grants,
+)
 from rookery.money import format_cents, parse_cents
 from rookery.render import emit_record
 from rookery.store import Store
@@ -25,6 +31,9 @@ def register(commands: SubParsers) -> None:
     listing.add_argument("--funder", default=None)
     show = add_command(group, "show", "show one grant")
     show.add_argument("slug")
+    status = add_command(group, "status", "move a grant along its lifecycle", actor=True)
+    status.add_argument("slug")
+    status.add_argument("--to", required=True, choices=GRANT_STATUSES)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -43,6 +52,9 @@ def run(store: Store, args: argparse.Namespace) -> int:
         )
         text = f"grant {grant.slug} {grant.status} {format_cents(grant.amount_cents)}"
         return emit_record(grant, as_json=args.json, text=text)
+    if verb == "status":
+        grant = change_grant_status(store, actor=args.actor, slug=args.slug, new_status=args.to)
+        return emit_record(grant, as_json=args.json, text=f"grant {grant.slug} {grant.status}")
     if verb == "show":
         grant = get_grant(store, args.slug)
         text = f"grant {grant.slug} {grant.status} remaining {format_cents(grant.remaining_cents)}"
