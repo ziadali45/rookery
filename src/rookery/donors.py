@@ -54,7 +54,7 @@ def create_donor(
                 "updated_at": stamp,
             },
         )
-        store.audit(actor=actor, action="create", entity="donor", entity_id=slug, now=now)
+        store.audit(actor, "create", "donor", slug, "", now)
     return get_donor(store, slug)
 
 
