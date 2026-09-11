@@ -31,7 +31,7 @@ from rookery.medications import (
     dose_milli_mg,
     validate_medications,
 )
-from rookery.patients import TERMINAL_STATUSES, require_patient_id
+from rookery.patients import TERMINAL_STATUSES, require_open_patient, require_patient_id
 from rookery.store import Store, json_id_list
 from rookery.validation import format_timestamp, require_actor, require_choice
 from rookery.weights import weight_summary
@@ -152,15 +152,7 @@ def create_care_plan(
     validated = validate_medications(medications)
     stamp = format_timestamp(now if now is not None else datetime.now(timezone.utc))
     with store.transaction() as conn:
-        patient = conn.execute(
-            "SELECT id, status FROM patients WHERE code = ?", (patient_code,)
-        ).fetchone()
-        if patient is None:
-            raise NotFoundError(f"no such patient: {patient_code}")
-        if str(patient["status"]) in TERMINAL_STATUSES:
-            raise StateTransitionError(
-                f"patient {patient_code} is {patient['status']}; the record is closed"
-            )
+        patient = require_open_patient(conn, patient_code)
         author = conn.execute(
             "SELECT id, role, status FROM people WHERE slug = ?", (created_by_slug,)
         ).fetchone()
