@@ -9,7 +9,7 @@ import pytest
 from helpers import make_person, qualify_person
 from rookery.errors import ConflictError, InvalidInputError, PermissionRuleError
 from rookery.store import Store
-from rookery.training import create_course, list_courses, schedule_session
+from rookery.training import create_course, enrol, list_courses, schedule_session
 
 START = datetime(2026, 12, 29, 9, 0, tzinfo=timezone.utc)
 END = datetime(2026, 12, 29, 12, 0, tzinfo=timezone.utc)
@@ -91,3 +91,31 @@ def test_session_needs_qualified_trainer(store: Store) -> None:
             ends_at=END,
             capacity=8,
         )
+
+
+def _session(store: Store, capacity: int = 1) -> None:
+    _course(store)
+    make_person(store)
+    qualify_person(store)
+    schedule_session(
+        store,
+        actor="ada",
+        code="med-2026-12",
+        course_slug="medication-handling",
+        trainer_slug="vera-vet",
+        starts_at=START,
+        ends_at=END,
+        capacity=capacity,
+    )
+    make_person(store, name="Ken Keeper", email="ken@example.org", role="keeper")
+    make_person(store, name="Vol Unteer", email="vol@example.org", role="volunteer")
+
+
+def test_enrolment_waitlists_when_full(store: Store) -> None:
+    _session(store, capacity=1)
+    first = enrol(store, actor="ada", session_code="med-2026-12", person_slug="ken-keeper")
+    second = enrol(store, actor="ada", session_code="med-2026-12", person_slug="vol-unteer")
+    assert first.status == "enrolled"
+    assert second.status == "waitlisted"
+    with pytest.raises(ConflictError, match="already enrolled"):
+        enrol(store, actor="ada", session_code="med-2026-12", person_slug="ken-keeper")

@@ -184,3 +184,92 @@ def get_session(store: Store, code: str) -> CourseSession:
     if row is None:
         raise NotFoundError(f"no such session: {code}")
     return row_record(CourseSession, row)
+
+
+@dataclass(frozen=True)
+class Enrolment(DictRecord):
+    id: int
+    session_code: str
+    person_slug: str
+    status: str
+    enrolled_at: str
+    updated_at: str
+
+
+_ENROLMENT_SELECT = (
+    "SELECT enrolments.*, course_sessions.code AS session_code,"
+    " people.slug AS person_slug FROM enrolments"
+    " JOIN course_sessions ON course_sessions.id = enrolments.session_id"
+    " JOIN people ON people.id = enrolments.person_id"
+)
+
+
+def enrol(
+    store: Store,
+    *,
+    actor: str,
+    session_code: str,
+    person_slug: str,
+    now: datetime | None = None,
+) -> Enrolment:
+    """Enrol an active person, waitlisting explicitly when full."""
+    actor = require_actor(actor)
+    moment = stamp_now(now)
+    with store.transaction() as conn:
+        session = conn.execute(
+            "SELECT id, capacity, status FROM course_sessions WHERE code = ?",
+            (session_code,),
+        ).fetchone()
+        if session is None:
+            raise NotFoundError(f"no such session: {session_code}")
+        if str(session["status"]) != "scheduled":
+            raise ConflictError(f"session {session_code} is {session['status']}")
+        person = require_active_person(conn, person_slug, roles=frozenset(ROLES), label="learner")
+        existing = conn.execute(
+            "SELECT status FROM enrolments WHERE session_id = ? AND person_id = ?",
+            (int(session["id"]), int(person["id"])),
+        ).fetchone()
+        if existing is not None and str(existing["status"]) != "cancelled":
+            raise ConflictError(f"{person_slug} is already {existing['status']} in {session_code}")
+        taken = conn.execute(
+            "SELECT COUNT(*) AS total FROM enrolments WHERE session_id = ? AND status = 'enrolled'",
+            (int(session["id"]),),
+        ).fetchone()
+        status = "enrolled" if int(taken["total"]) < int(session["capacity"]) else "waitlisted"
+        if existing is not None:
+            conn.execute(
+                "UPDATE enrolments SET status = ?, enrolled_at = ?, updated_at = ?"
+                " WHERE session_id = ? AND person_id = ?",
+                (status, moment, moment, int(session["id"]), int(person["id"])),
+            )
+        else:
+            insert_row(
+                conn,
+                "enrolments",
+                {
+                    "session_id": int(session["id"]),
+                    "person_id": int(person["id"]),
+                    "status": status,
+                    "enrolled_at": moment,
+                    "updated_at": moment,
+                },
+            )
+        store.audit(
+            actor=actor,
+            action=f"enrol:{status}",
+            entity="course-session",
+            entity_id=session_code,
+            detail=f"person={person_slug}",
+            now=now,
+        )
+    return get_enrolment(store, session_code, person_slug)
+
+
+def get_enrolment(store: Store, session_code: str, person_slug: str) -> Enrolment:
+    row = store.connection.execute(
+        _ENROLMENT_SELECT + " WHERE course_sessions.code = ? AND people.slug = ?",
+        (session_code, person_slug),
+    ).fetchone()
+    if row is None:
+        raise NotFoundError(f"no enrolment for {person_slug} in {session_code}")
+    return row_record(Enrolment, row)
