@@ -697,6 +697,42 @@ python -m rookery --db centre.db partners summary --as-of 2026-06-21
 Expired MOUs, stale referrals, and overdue protocol reviews also
 surface in `compliance calendar` and `doctor`.
 
+## Reporting, retention, file drops, and accessibility
+
+A reporting pack cannot publish until every section is final and
+every figure verified. Retention runs and disposals refuse while a
+legal hold is active. Dropped files are checked for format, size,
+and duplicate checksum at receipt. Access profiles record the
+format a person needs; large print means at least 16pt.
+
+```bash
+python -m rookery --db centre.db reporting pack-add --actor ada \
+    --name "Annual Report 2026" --kind annual \
+    --period-start 2026-01-01 --period-end 2026-12-31 --due-on 2027-03-31
+python -m rookery --db centre.db reporting section-add --actor ada \
+    --pack annual-report-2026 --title Outcomes --owner bea --position 1
+python -m rookery --db centre.db reporting figure-add --actor ada \
+    --pack annual-report-2026 --label released --value 128 \
+    --unit count --source register
+python -m rookery --db centre.db reporting readiness
+python -m rookery --db centre.db retention policy-add --actor ada \
+    --name "Clinical archive" --record-class clinical \
+    --action archive --retain-days 2555
+python -m rookery --db centre.db retention summary
+python -m rookery --db centre.db drops channel-add --actor ada \
+    --name "Lab inbox" --kind lab-results --format csv --max-bytes 1048576
+python -m rookery --db centre.db drops receive --actor ada \
+    --channel lab-inbox --filename results.csv --byte-size 90 \
+    --checksum a1 --on 2027-01-05
+python -m rookery --db centre.db drops summary
+python -m rookery --db centre.db access profile-add --actor ada \
+    --name "Sam Rivers" --format large-print --contact post --font-points 18
+python -m rookery --db centre.db access request-add --actor ada \
+    --profile sam-rivers --document "Annual report" \
+    --on 2027-03-01 --due-on 2027-03-15
+python -m rookery --db centre.db access summary --as-of 2027-03-01
+```
+
 ## Reading the output
 
 Text output is for people; add `--json` before the command for scripts.

@@ -5,6 +5,34 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-28
+
+### Added
+
+- Reporting packs: annual, quarterly, funder, regulator, and
+  internal packs with owned sections, sourced and verified headline
+  figures, recorded approval decisions, a publication gate that
+  refuses until every section is final and every figure verified,
+  distribution records, readiness, overdue, timeline, and grouped
+  counts. Packs join the compliance calendar, `doctor`, exchange
+  groups, and CSV exports.
+- Data retention: per-record-class archive, review, and dispose
+  policies; legal holds that block archival runs and disposals;
+  planned archival runs with age-gated items and checksummed
+  outcomes; witnessed disposal with certificate references; grouped
+  counts. Holds and stale runs surface in `doctor`; policies and
+  disposals export as CSV.
+- Integration file drops: channels with format and size limits,
+  receipt checks for extension, size, and duplicate checksum,
+  file status flow, row-level errors with resolution, channel
+  health, and grouped counts. Awaiting files and unresolved errors
+  surface in `doctor`.
+- Accessibility: communication profiles in standard, large-print
+  (16pt minimum), plain-language, audio, and braille formats;
+  document requests with fulfilment tracking, overdue queue,
+  summary, and grouped counts. Overdue requests surface in
+  `doctor`; requests export as CSV.
+
 ## [0.20.1] - 2026-12-28
 
 ### Fixed

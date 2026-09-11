@@ -196,6 +196,51 @@ def operational_findings(
             "SELECT COUNT(*) FROM shared_protocols WHERE status = 'current' AND review_due_on < ?",
             (today,),
         ),
+        (
+            "overdue_report_packs",
+            "report pack(s) past due and unpublished",
+            "SELECT COUNT(*) FROM report_packs"
+            " WHERE status NOT IN ('published', 'withdrawn') AND due_on < ?",
+            (today,),
+        ),
+        (
+            "unverified_report_figures",
+            "report figure(s) awaiting verification",
+            "SELECT COUNT(*) FROM report_figures WHERE verified_by = ''",
+            (),
+        ),
+        (
+            "active_retention_holds",
+            "legal hold(s) blocking retention action",
+            "SELECT COUNT(*) FROM retention_holds WHERE released_on IS NULL",
+            (),
+        ),
+        (
+            "stale_archival_runs",
+            "archival run(s) planned over 30 days ago",
+            "SELECT COUNT(*) FROM archival_runs WHERE status = 'planned'"
+            " AND julianday(?) - julianday(run_on) > 30",
+            (today,),
+        ),
+        (
+            "awaiting_drop_files",
+            "dropped file(s) awaiting a decision",
+            "SELECT COUNT(*) FROM drop_files WHERE status = 'received'",
+            (),
+        ),
+        (
+            "unresolved_drop_errors",
+            "drop file error(s) unresolved",
+            "SELECT COUNT(*) FROM drop_file_errors WHERE resolved = 0",
+            (),
+        ),
+        (
+            "overdue_access_requests",
+            "access request(s) past due",
+            "SELECT COUNT(*) FROM access_requests"
+            " WHERE status IN ('open', 'in-progress') AND due_on < ?",
+            (today,),
+        ),
     ]
     return [
         count_finding(name, int(conn.execute(sql, params).fetchone()[0]), label)

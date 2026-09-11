@@ -139,6 +139,22 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "partner_referrals",
         "shared_protocols",
     ),
+    "reporting": (
+        "report_packs",
+        "report_sections",
+        "report_figures",
+        "report_approvals",
+        "report_distributions",
+    ),
+    "retention": (
+        "retention_policies",
+        "retention_holds",
+        "archival_runs",
+        "archival_items",
+        "disposal_records",
+    ),
+    "drops": ("drop_channels", "drop_files", "drop_file_errors"),
+    "access": ("access_profiles", "access_requests"),
     "audit": ("audit_log",),
 }
 

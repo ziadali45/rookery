@@ -89,3 +89,17 @@ derived from its date window and termination; referral decision
 dates are stamped by the status transition; agreeing a shared
 protocol supersedes the previous current version of the same title
 inside the same transaction, so exactly one version is live.
+
+Reporting, retention, file drops, and accessibility keep the same
+discipline. A pack's readiness is derived from its sections and
+figures on every read, and publication re-checks the gate inside
+the transaction rather than trusting a stored flag; figures freeze
+once the pack is approved. Retention holds are checked inside the
+transaction that plans a run or records a disposal, and an archival
+item's age gate compares its recorded date with the policy's
+retention window at insert time. A dropped file is validated
+against its channel's format and size limit and deduplicated by
+checksum before it is stored. Access profiles enforce the
+large-print minimum font size in the domain and in the schema, and
+a request's fulfilled date exists exactly when its status says so,
+enforced by a check constraint.

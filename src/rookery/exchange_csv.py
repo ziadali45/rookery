@@ -145,6 +145,42 @@ CSV_EXPORTS: dict[str, tuple[tuple[str, ...], str]] = {
         " LEFT JOIN species s ON s.id = r.species_id"
         " ORDER BY r.referred_on, r.id",
     ),
+    "report-packs": (
+        ("slug", "name", "kind", "period_start", "period_end", "due_on", "status"),
+        "SELECT slug, name, kind, period_start, period_end, due_on, status"
+        " FROM report_packs ORDER BY due_on, slug",
+    ),
+    "report-figures": (
+        ("pack", "label", "value", "unit", "source", "verified_by"),
+        "SELECT p.slug AS pack, f.label, f.value, f.unit, f.source, f.verified_by"
+        " FROM report_figures f JOIN report_packs p ON p.id = f.pack_id"
+        " ORDER BY p.due_on, f.label",
+    ),
+    "retention-policies": (
+        ("slug", "name", "record_class", "retain_days", "action", "status"),
+        "SELECT slug, name, record_class, retain_days, action, status"
+        " FROM retention_policies ORDER BY record_class, slug",
+    ),
+    "disposals": (
+        ("policy", "method", "disposed_on", "items_count", "certificate_ref"),
+        "SELECT p.slug AS policy, d.method, d.disposed_on, d.items_count,"
+        " d.certificate_ref FROM disposal_records d"
+        " JOIN retention_policies p ON p.id = d.policy_id"
+        " ORDER BY d.disposed_on, d.id",
+    ),
+    "drop-files": (
+        ("channel", "filename", "byte_size", "status", "received_on"),
+        "SELECT c.slug AS channel, f.filename, f.byte_size, f.status, f.received_on"
+        " FROM drop_files f JOIN drop_channels c ON c.id = f.channel_id"
+        " ORDER BY f.received_on, f.id",
+    ),
+    "access-requests": (
+        ("profile", "format", "document", "due_on", "status"),
+        "SELECT p.slug AS profile, p.preferred_format AS format, r.document,"
+        " r.due_on, r.status FROM access_requests r"
+        " JOIN access_profiles p ON p.id = r.profile_id"
+        " ORDER BY r.due_on, r.id",
+    ),
 }
 
 
