@@ -104,3 +104,50 @@ def record_cleaning(
     if row is None:  # pragma: no cover - just inserted in this transaction
         raise NotFoundError(f"no such cleaning record: {record_id}")
     return row_record(CleaningRecord, row)
+
+
+def list_cleaning(
+    store: Store, *, enclosure_slug: str | None = None, kind: str | None = None
+) -> list[CleaningRecord]:
+    if kind is not None:
+        require_choice(kind, CLEANING_KINDS, field="kind")
+    rows = store.connection.execute(
+        _SELECT + " WHERE (? IS NULL OR enclosures.slug = ?)"
+        " AND (? IS NULL OR cleaning_records.kind = ?)"
+        " ORDER BY cleaning_records.cleaned_on DESC, cleaning_records.id DESC",
+        (enclosure_slug, enclosure_slug, kind, kind),
+    ).fetchall()
+    return [row_record(CleaningRecord, row) for row in rows]
+
+
+@dataclass(frozen=True)
+class CleaningDue(DictRecord):
+    enclosure_slug: str
+    status: str
+    last_cleaned_on: str | None
+    days_since: int | None
+
+
+def cleaning_due(store: Store, *, on: date, interval_days: int) -> list[CleaningDue]:
+    """Enclosures not cleaned within ``interval_days`` of ``on``.
+
+    Never-cleaned enclosures are due with unknown age: absence of a
+    record is not evidence of a clean space.
+    """
+    if interval_days <= 0:
+        raise InvalidInputError(f"interval_days must be positive: {interval_days}")
+    rows = store.connection.execute(
+        "SELECT enclosures.slug AS enclosure_slug, enclosures.status AS status,"
+        " MAX(cleaning_records.cleaned_on) AS last_cleaned_on,"
+        " CASE WHEN MAX(cleaning_records.cleaned_on) IS NULL THEN NULL"
+        " ELSE CAST(julianday(?) - julianday(MAX(cleaning_records.cleaned_on))"
+        " AS INTEGER) END AS days_since"
+        " FROM enclosures"
+        " LEFT JOIN cleaning_records ON cleaning_records.enclosure_id = enclosures.id"
+        " WHERE enclosures.status != 'closed'"
+        " GROUP BY enclosures.slug, enclosures.status"
+        " HAVING last_cleaned_on IS NULL OR days_since > ?"
+        " ORDER BY days_since DESC, enclosures.slug",
+        (on.isoformat(), interval_days),
+    ).fetchall()
+    return [row_record(CleaningDue, row) for row in rows]
