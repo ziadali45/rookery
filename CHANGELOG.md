@@ -5,6 +5,14 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-28
+
+### Added
+
+- `--readonly` global flag: opens the database read-only for
+  reporting; writes are refused with a typed storage error and a
+  missing database is not created.
+
 ## [0.19.0] - 2026-12-28
 
 ### Added
