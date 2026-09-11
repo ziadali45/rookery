@@ -77,6 +77,8 @@ def test_export_csv(store: Store) -> None:
     assert lines[1].startswith("kite-001,Kite patient,red-kite,admitted,")
     assert export_csv(store, kind="donations").splitlines()[0].startswith("receipt_code,")
     assert export_csv(store, kind="costs").splitlines()[0].startswith("incurred_on,")
+    assert export_csv(store, kind="intake").splitlines()[0].startswith("code,found_at,")
+    assert export_csv(store, kind="transports").splitlines()[0].startswith("code,intake,")
     with pytest.raises(InvalidInputError, match="csv kind"):
         export_csv(store, kind="species")
 

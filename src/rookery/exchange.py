@@ -175,6 +175,32 @@ CSV_EXPORTS: dict[str, tuple[tuple[str, ...], str]] = {
         " COALESCE(p.code, '') AS patient, c.supplier, c.description FROM costs c"
         " LEFT JOIN patients p ON p.id = c.patient_id ORDER BY c.incurred_on, c.id",
     ),
+    "intake": (
+        (
+            "code",
+            "found_at",
+            "found_location",
+            "condition",
+            "priority_score",
+            "status",
+            "outcome",
+            "patient",
+        ),
+        "SELECT r.code, r.found_at, r.found_location, r.condition,"
+        " r.priority_score, r.status, COALESCE(r.outcome, '') AS outcome,"
+        " COALESCE(p.code, '') AS patient FROM intake_reports r"
+        " LEFT JOIN patients p ON p.id = r.patient_id"
+        " ORDER BY r.found_at, r.id",
+    ),
+    "transports": (
+        ("code", "intake", "driver", "vehicle", "pickup_at", "dropoff_at", "status"),
+        "SELECT t.code, r.code AS intake, pe.slug AS driver, t.vehicle,"
+        " t.pickup_at, COALESCE(t.dropoff_at, '') AS dropoff_at, t.status"
+        " FROM transports t"
+        " JOIN intake_reports r ON r.id = t.intake_report_id"
+        " JOIN people pe ON pe.id = t.person_id"
+        " ORDER BY t.pickup_at, t.id",
+    ),
 }
 
 
