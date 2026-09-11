@@ -144,4 +144,19 @@ FACILITY_MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        28,
+        """
+        CREATE TABLE volunteer_hours (
+            id INTEGER PRIMARY KEY,
+            person_id INTEGER NOT NULL REFERENCES people (id),
+            worked_on TEXT NOT NULL,
+            minutes INTEGER NOT NULL CHECK (minutes > 0 AND minutes <= 960),
+            activity TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX volunteer_hours_person_idx
+            ON volunteer_hours (person_id, worked_on, id);
+        """,
+    ),
 )
