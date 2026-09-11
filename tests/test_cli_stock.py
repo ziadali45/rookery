@@ -109,3 +109,22 @@ def test_stock_issue_insufficient_exits_one(db: str, capsys: pytest.CaptureFixtu
     ]
     assert run_cli(db, *too_much) == 1
     assert "insufficient unexpired stock" in capsys.readouterr().err
+
+
+def test_stock_reports_cli(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert run_cli(db, "stock", "balance", "--as-of", "2026-12-10") == 1
+    assert run_cli(db, "stock", "expiry", "--as-of", "2026-12-10") == 0
+    assert run_cli(db, "stock", "low", "--as-of", "2026-12-10") == 0
+    assert run_cli(db, "stock", "value", "--as-of", "2026-12-10") == 1
+    capsys.readouterr()
+    assert add_stock_item_cli(db, "--reorder-threshold-milli", "20000") == 0
+    assert receive_batch_cli(db) == 0
+    capsys.readouterr()
+    assert run_cli_json(db, "stock", "balance", "--as-of", "2026-12-10") == 0
+    assert json.loads(capsys.readouterr().out)["rows"][0]["usable_milli"] == 10_000
+    assert run_cli(db, "stock", "low", "--as-of", "2026-12-10") == 1
+    assert "meloxicam" in capsys.readouterr().out
+    assert run_cli(db, "stock", "expiry", "--as-of", "2027-05-20") == 1
+    assert "lot-a" in capsys.readouterr().out
+    assert run_cli(db, "stock", "value", "--as-of", "2026-12-10") == 0
+    assert "usable 2500 cents" in capsys.readouterr().out
