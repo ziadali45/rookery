@@ -106,6 +106,14 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX patients_enclosure_idx ON patients (enclosure_id, status);
         """,
     ),
+    (
+        5,
+        """
+        ALTER TABLE patients ADD COLUMN quarantined INTEGER NOT NULL DEFAULT 0
+            CHECK (quarantined IN (0, 1));
+        CREATE INDEX patients_quarantine_idx ON patients (quarantined, status);
+        """,
+    ),
 )
 
 _SORTABLE_COLUMNS = frozenset({"id", "created_at", "name", "slug"})
