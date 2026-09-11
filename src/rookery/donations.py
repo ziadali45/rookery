@@ -15,7 +15,13 @@ from rookery.errors import ConflictError, InvalidInputError, NotFoundError
 from rookery.money import require_positive
 from rookery.records import DictRecord, row_record
 from rookery.store import Store
-from rookery.validation import format_timestamp, require_actor, require_choice, require_slug
+from rookery.validation import (
+    format_timestamp,
+    require_actor,
+    require_choice,
+    require_name,
+    require_slug,
+)
 
 DONATION_METHODS = ("cash", "card", "transfer", "cheque", "other")
 REVERSAL_KINDS = ("void", "refund")
@@ -128,6 +134,64 @@ def record_donation(
             entity="donation",
             entity_id=receipt_code,
             detail=f"{amount_cents} cents via {method} fund={fund or 'general'}",
+            now=now,
+        )
+    return get_donation(store, receipt_code)
+
+
+def reverse_donation(
+    store: Store,
+    *,
+    actor: str,
+    receipt_code: str,
+    kind: str,
+    amount_cents: int,
+    reason: str,
+    reversed_on: date,
+    now: datetime | None = None,
+) -> Donation:
+    """Append a void/refund reversal; the original row is never touched."""
+    actor = require_actor(actor)
+    require_choice(kind, REVERSAL_KINDS, field="kind")
+    require_positive(amount_cents, field="amount_cents")
+    reason = require_name(reason, field="reason")
+    moment = now if now is not None else datetime.now(timezone.utc)
+    if reversed_on > moment.date():
+        raise InvalidInputError(f"reversed_on is in the future: {reversed_on}")
+    stamp = format_timestamp(moment)
+    with store.transaction() as conn:
+        row = conn.execute(
+            "SELECT donations.id, donations.amount_cents, donations.donated_on,"
+            " COALESCE(SUM(donation_reversals.amount_cents), 0) AS reversed"
+            " FROM donations"
+            " LEFT JOIN donation_reversals ON donation_reversals.donation_id = donations.id"
+            " WHERE donations.receipt_code = ? GROUP BY donations.id",
+            (receipt_code,),
+        ).fetchone()
+        if row is None:
+            raise NotFoundError(f"no such donation: {receipt_code}")
+        if reversed_on < date.fromisoformat(str(row["donated_on"])):
+            raise InvalidInputError(
+                f"reversed_on {reversed_on} is before the donation {row['donated_on']}"
+            )
+        remaining = int(row["amount_cents"]) - int(row["reversed"])
+        if amount_cents > remaining:
+            raise ConflictError(
+                f"reversal {amount_cents} exceeds remaining {remaining} cents"
+                f" on donation {receipt_code}"
+            )
+        conn.execute(
+            "INSERT INTO donation_reversals"
+            " (donation_id, kind, amount_cents, reason, actor, reversed_on, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (int(row["id"]), kind, amount_cents, reason, actor, reversed_on.isoformat(), stamp),
+        )
+        store.audit(
+            actor=actor,
+            action=f"donation-{kind}",
+            entity="donation",
+            entity_id=receipt_code,
+            detail=f"{amount_cents} cents: {reason}",
             now=now,
         )
     return get_donation(store, receipt_code)
