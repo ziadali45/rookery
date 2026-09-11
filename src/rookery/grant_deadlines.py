@@ -128,3 +128,28 @@ def submit_deadline(
         store.audit(actor, "deadline-submit", "grant", grant_slug, label, now)
         deadline_id = int(row["id"])
     return _get(store, deadline_id)
+
+
+@dataclass(frozen=True)
+class OverdueDeadline(DictRecord):
+    grant_slug: str
+    label: str
+    due_on: str
+    days_overdue: int
+
+
+def overdue_deadlines(store: Store, *, as_of: date) -> list[OverdueDeadline]:
+    return list_records(
+        store.connection,
+        OverdueDeadline,
+        "SELECT grants.slug AS grant_slug, grant_deadlines.label,"
+        " grant_deadlines.due_on,"
+        " CAST(julianday(?) - julianday(grant_deadlines.due_on) AS INTEGER)"
+        " AS days_overdue FROM grant_deadlines"
+        " JOIN grants ON grants.id = grant_deadlines.grant_id"
+        " WHERE grant_deadlines.submitted_on IS NULL"
+        " AND grant_deadlines.due_on < ?"
+        " AND grants.status IN ('applied', 'awarded')"
+        " ORDER BY grant_deadlines.due_on, grant_deadlines.id",
+        (as_of.isoformat(), as_of.isoformat()),
+    )
