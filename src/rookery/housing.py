@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import ConflictError, NotFoundError, StateTransitionError
+from rookery.housing_stays import close_stay, open_stay
 from rookery.records import DictRecord
 from rookery.species import PREDATOR_DIETS, SIZE_CLASS_UNITS
 from rookery.store import Store
@@ -119,7 +120,7 @@ def validate_housing(
 
 def _patient_row(conn: sqlite3.Connection, code: str) -> sqlite3.Row:
     row: sqlite3.Row | None = conn.execute(
-        "SELECT patients.code, patients.status, patients.quarantined,"
+        "SELECT patients.id, patients.code, patients.status, patients.quarantined,"
         " patients.enclosure_id, species.slug AS species_slug,"
         " species.diet_class, species.habitat, species.size_class, species.solitary,"
         " enclosures.slug AS enclosure_slug"
@@ -183,6 +184,8 @@ def _assign(
             "UPDATE patients SET enclosure_id = ?, updated_at = ? WHERE code = ?",
             (enclosure_id, stamp, code),
         )
+        close_stay(conn, patient_id=int(row["id"]), stamp=stamp)
+        open_stay(conn, patient_id=int(row["id"]), enclosure_id=enclosure_id, stamp=stamp)
         detail = enclosure_slug if current_slug is None else f"{current_slug} -> {enclosure_slug}"
         store.audit(actor, action, "patient", code, detail, now)
         return _state(row, enclosure_slug)
@@ -229,6 +232,7 @@ def unhouse_patient(
             "UPDATE patients SET enclosure_id = NULL, updated_at = ? WHERE code = ?",
             (stamp, code),
         )
+        close_stay(conn, patient_id=int(row["id"]), stamp=stamp)
         store.audit(actor, "unhouse", "patient", code, str(row["enclosure_slug"]), now)
         return _state(row, None)
 
