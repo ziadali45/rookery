@@ -22,6 +22,7 @@ from rookery.errors import InvalidInputError
 from rookery.records import list_records, row_record
 from rookery.schema_tables import TABLES
 from rookery.store import Store, create_slug_row, fetch_by_slug
+from rookery.transitions import transition_slug_status
 from rookery.validation import require_actor, require_name, slugify
 
 T = TypeVar("T")
@@ -108,12 +109,16 @@ class SlugEntity(Generic[T]):
         detail: str = "",
         now: datetime | None = None,
         check: Callable[[sqlite3.Connection], Mapping[str, object]] | None = None,
+        reader: Callable[[Store, str], T] | None = None,
     ) -> T:
-        """Insert and read back; validation stays with the caller."""
+        """Insert and read back; validation stays with the caller.
+
+        ``reader`` is for records whose read shape joins other tables.
+        """
         self.create_row(
             store, actor=actor, slug=slug, values=values, detail=detail, now=now, check=check
         )
-        return self.get(store, slug)
+        return reader(store, slug) if reader is not None else self.get(store, slug)
 
     def create_named(
         self,
@@ -125,6 +130,7 @@ class SlugEntity(Generic[T]):
         detail: str = "",
         now: datetime | None = None,
         check: Callable[[sqlite3.Connection], Mapping[str, object]] | None = None,
+        reader: Callable[[Store, str], T] | None = None,
     ) -> T:
         """Create from a display name: actor, name, and slug handled once.
 
@@ -141,7 +147,40 @@ class SlugEntity(Generic[T]):
             detail=detail,
             now=now,
             check=check,
+            reader=reader,
         )
+
+    def transition(
+        self,
+        store: Store,
+        *,
+        actor: str,
+        slug: str,
+        new_status: str,
+        statuses: tuple[str, ...],
+        allowed: Mapping[str, frozenset[str]],
+        guard: Callable[[sqlite3.Connection, sqlite3.Row], None] | None = None,
+        reader: Callable[[Store, str], T] | None = None,
+        now: datetime | None = None,
+    ) -> T:
+        """Move along the domain's transition table, then read back.
+
+        ``reader`` is for records whose read shape joins other tables.
+        """
+        transition_slug_status(
+            store,
+            table=self.table,
+            label=self.label,
+            entity=self.entity,
+            actor=require_actor(actor),
+            slug=slug,
+            new_status=new_status,
+            statuses=statuses,
+            allowed=allowed,
+            guard=guard,
+            now=now,
+        )
+        return reader(store, slug) if reader is not None else self.get(store, slug)
 
     def list(self, store: Store) -> list[T]:
         # Table and order clause are allowlisted at declaration time.

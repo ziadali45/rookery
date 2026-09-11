@@ -15,7 +15,6 @@ from rookery.money import require_positive
 from rookery.records import DictRecord, fetch_record, list_filtered
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store
-from rookery.transitions import transition_slug_status
 from rookery.validation import (
     require_actor,
     require_choice,
@@ -135,11 +134,8 @@ _ALLOWED: dict[str, frozenset[str]] = {
 def change_grant_status(
     store: Store, *, actor: str, slug: str, new_status: str, now: datetime | None = None
 ) -> Grant:
-    transition_slug_status(
+    return GRANTS.transition(
         store,
-        table="grants",
-        label="grant",
-        entity="grant",
         actor=actor,
         slug=slug,
         new_status=new_status,
@@ -147,4 +143,3 @@ def change_grant_status(
         allowed=_ALLOWED,
         now=now,
     )
-    return get_grant(store, slug)

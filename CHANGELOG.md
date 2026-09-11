@@ -5,6 +5,26 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-28
+
+### Added
+
+- Habitat and grounds: grounds zones with area by kind/status,
+  water quality tests in milli-units with derived pass/fail and
+  failing/stale alerts, tree surveys with a latest-survey due
+  queue, invasive species control cases with follow-up tracking,
+  and camera traps with deployments, battery tracking, captures
+  carrying identification confidence, and capture reports. Zone
+  timelines and a habitat summary join the compliance calendar,
+  `doctor`, exchange groups, and CSV exports.
+- Partnerships: partner organisations, memoranda of understanding
+  with derived validity, renewal, termination, and an expiry
+  queue; referrals in and out with decision dates stamped by
+  transitions, flow, stale, and acceptance reports; shared
+  protocols versioned by supersession with a review queue.
+  Partner timelines and summary join the compliance calendar,
+  `doctor`, exchange groups, and CSV exports.
+
 ## [0.19.1] - 2026-12-28
 
 ### Added

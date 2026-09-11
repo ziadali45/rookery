@@ -6,10 +6,16 @@ import argparse
 
 from rookery.cli_common import (
     SubParsers,
+    add_choice_filter,
     add_command,
     add_group,
+    add_notes,
+    add_optional,
+    add_required,
     add_slug_command,
     add_status_filter,
+    emit_list,
+    emit_one,
 )
 from rookery.errors import InvalidInputError
 from rookery.release_assessments import (
@@ -24,7 +30,6 @@ from rookery.release_sites import (
     list_release_sites,
     retire_release_site,
 )
-from rookery.render import emit_record, emit_records
 from rookery.sightings import SIGHTING_CONDITIONS, list_sightings, record_sighting
 from rookery.species import HABITATS
 from rookery.store import Store
@@ -33,24 +38,22 @@ from rookery.validation import parse_date, parse_timestamp
 
 def register(commands: SubParsers) -> None:
     release_commands = add_group(commands, "release", "release assessments, sites, and sightings")
-
     site_commands = add_group(release_commands, "site", "manage release sites")
     site_add = add_command(site_commands, "add", "add a release site", actor=True)
-    site_add.add_argument("--name", required=True)
+    add_required(site_add, "--name")
     site_add.add_argument("--habitat", required=True, choices=HABITATS)
     site_add.add_argument("--latitude-microdeg", type=int, default=None)
     site_add.add_argument("--longitude-microdeg", type=int, default=None)
     site_add.add_argument("--suitability-notes", default="")
     site_list = add_command(site_commands, "list", "list release sites")
-    site_list.add_argument("--habitat", choices=HABITATS, default=None)
+    add_choice_filter(site_list, "--habitat", HABITATS)
     add_status_filter(site_list, SITE_STATUSES)
     add_slug_command(site_commands, "retire", "retire a release site", actor=True)
 
     assess = add_command(
         release_commands, "assess", "assess a ready patient for release", actor=True
     )
-    assess.add_argument("--patient", required=True)
-    assess.add_argument("--assessor", required=True)
+    add_required(assess, "--patient", "--assessor")
     assess.add_argument("--assessed-on", required=True, help="YYYY-MM-DD")
     assess.add_argument(
         "--criterion",
@@ -58,25 +61,24 @@ def register(commands: SubParsers) -> None:
         required=True,
         help="name=result[:evidence], e.g. mobility=pass:strong flight",
     )
-    assess.add_argument("--site", default=None)
-    assess.add_argument("--notes", default="")
+    add_optional(assess, "--site")
+    add_notes(assess)
     sign = add_command(release_commands, "sign", "second-vet sign-off of an assessment", actor=True)
     sign.add_argument("assessment_id", type=int)
-    sign.add_argument("--signer", required=True)
+    add_required(sign, "--signer")
     listing = add_command(release_commands, "list", "list assessments for a patient")
     listing.add_argument("patient")
 
     sighting_commands = add_group(release_commands, "sighting", "post-release sightings")
     sighting_add = add_command(sighting_commands, "add", "record a sighting", actor=True)
-    sighting_add.add_argument("--patient", required=True)
+    add_required(sighting_add, "--patient", "--observer")
     sighting_add.add_argument("--seen-at", required=True, help="ISO timestamp with offset")
-    sighting_add.add_argument("--observer", required=True)
     sighting_add.add_argument("--condition", required=True, choices=SIGHTING_CONDITIONS)
-    sighting_add.add_argument("--site", default=None)
-    sighting_add.add_argument("--notes", default="")
+    add_optional(sighting_add, "--site")
+    add_notes(sighting_add)
     sighting_list = add_command(sighting_commands, "list", "list sightings for a patient")
     sighting_list.add_argument("patient")
-    sighting_list.add_argument("--condition", choices=SIGHTING_CONDITIONS, default=None)
+    add_choice_filter(sighting_list, "--condition", SIGHTING_CONDITIONS)
 
 
 def _parse_criterion(text: str) -> CriterionInput:
@@ -103,21 +105,19 @@ def run(store: Store, args: argparse.Namespace) -> int:
             f"assessment {assessment.id} for {assessment.patient_code}:"
             f" {assessment.overall}, valid to {assessment.expires_on}"
         )
-        code = emit_record(assessment, as_json=args.json, text=text)
+        code = emit_one(assessment, args, text)
         return code if assessment.overall == "passed" else 1
     if args.release_command == "sign":
         signed = sign_off_assessment(
             store, actor=args.actor, assessment_id=args.assessment_id, signer_slug=args.signer
         )
-        text = f"assessment {signed.id} signed off by {signed.signed_by_slug}"
-        return emit_record(signed, as_json=args.json, text=text)
-    if args.release_command == "list":
-        return emit_records(
-            list_release_assessments(store, args.patient),
-            as_json=args.json,
-            columns=["id", "assessed_on", "expires_on", "overall", "signed_by_slug"],
-            empty_text="no release assessments yet",
+        return emit_one(
+            signed, args, f"assessment {signed.id} signed off by {signed.signed_by_slug}"
         )
+    if args.release_command == "list":
+        rows = list_release_assessments(store, args.patient)
+        columns = ["id", "assessed_on", "expires_on", "overall", "signed_by_slug"]
+        return emit_list(rows, args, columns, "no release assessments yet")
     if args.release_command == "sighting":
         if args.sighting_command == "add":
             sighting = record_sighting(
@@ -131,13 +131,10 @@ def run(store: Store, args: argparse.Namespace) -> int:
                 notes=args.notes,
             )
             text = f"sighting {sighting.id}: {sighting.patient_code} {sighting.condition}"
-            return emit_record(sighting, as_json=args.json, text=text)
-        return emit_records(
-            list_sightings(store, args.patient, condition=args.condition),
-            as_json=args.json,
-            columns=["id", "seen_at", "observer", "condition", "site_slug"],
-            empty_text="no sightings yet",
-        )
+            return emit_one(sighting, args, text)
+        sightings = list_sightings(store, args.patient, condition=args.condition)
+        columns = ["id", "seen_at", "observer", "condition", "site_slug"]
+        return emit_list(sightings, args, columns, "no sightings yet")
     if args.site_command == "add":
         site = create_release_site(
             store,
@@ -148,15 +145,9 @@ def run(store: Store, args: argparse.Namespace) -> int:
             longitude_microdeg=args.longitude_microdeg,
             suitability_notes=args.suitability_notes,
         )
-        return emit_record(
-            site, as_json=args.json, text=f"added release site {site.slug} ({site.habitat})"
-        )
+        return emit_one(site, args, f"added release site {site.slug} ({site.habitat})")
     if args.site_command == "retire":
         site = retire_release_site(store, actor=args.actor, slug=args.slug)
-        return emit_record(site, as_json=args.json, text=f"retired release site {site.slug}")
-    return emit_records(
-        list_release_sites(store, habitat=args.habitat, status=args.status),
-        as_json=args.json,
-        columns=["slug", "name", "habitat", "status"],
-        empty_text="no release sites yet",
-    )
+        return emit_one(site, args, f"retired release site {site.slug}")
+    sites = list_release_sites(store, habitat=args.habitat, status=args.status)
+    return emit_list(sites, args, ["slug", "name", "habitat", "status"], "no release sites yet")

@@ -114,6 +114,37 @@ CSV_EXPORTS: dict[str, tuple[tuple[str, ...], str]] = {
         "SELECT code, kind, held_on, participants, duration_minutes, outcome"
         " FROM safety_drills ORDER BY held_on, id",
     ),
+    "zones": (
+        ("slug", "name", "kind", "area_sqm", "status"),
+        "SELECT slug, name, kind, area_sqm, status FROM grounds_zones ORDER BY kind, slug",
+    ),
+    "water-tests": (
+        ("zone", "tested_on", "ph_milli", "dissolved_oxygen_milli", "ammonia_milli"),
+        "SELECT z.slug AS zone, w.tested_on, w.ph_milli,"
+        " w.dissolved_oxygen_milli, w.ammonia_milli FROM water_tests w"
+        " JOIN grounds_zones z ON z.id = w.zone_id"
+        " ORDER BY w.tested_on, w.id",
+    ),
+    "captures": (
+        ("trap", "captured_at", "species", "individual_count", "confidence"),
+        "SELECT t.slug AS trap, c.captured_at, COALESCE(s.slug, '') AS species,"
+        " c.individual_count, c.confidence FROM trap_captures c"
+        " JOIN camera_traps t ON t.id = c.trap_id"
+        " LEFT JOIN species s ON s.id = c.species_id"
+        " ORDER BY c.captured_at, c.id",
+    ),
+    "partners": (
+        ("slug", "name", "kind", "status", "contact_email"),
+        "SELECT slug, name, kind, status, contact_email FROM partner_orgs ORDER BY kind, slug",
+    ),
+    "referrals": (
+        ("partner", "direction", "species", "status", "referred_on", "reason"),
+        "SELECT p.slug AS partner, r.direction, COALESCE(s.slug, '') AS species,"
+        " r.status, r.referred_on, r.reason FROM partner_referrals r"
+        " JOIN partner_orgs p ON p.id = r.partner_id"
+        " LEFT JOIN species s ON s.id = r.species_id"
+        " ORDER BY r.referred_on, r.id",
+    ),
 }
 
 

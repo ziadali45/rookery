@@ -180,6 +180,29 @@ ready — released back where they belong.
   actions and review history, COSHH substances link to stock items,
   and safety drills derive per-kind currency. Fleet and safety
   deadlines join the compliance calendar and `doctor` warnings.
+- **Habitat and grounds** — grounds zones (woodland, wetland, meadow,
+  pond, orchard, aviary grounds) with area in square metres; water
+  quality tests in exact milli-units with a derived pass/fail verdict
+  (pH 6.5–8.5, dissolved oxygen at least 5 mg/L, ammonia at most
+  0.5 mg/L) and failing/stale alerts where an untested wet zone is
+  never a silent clear; tree surveys with a latest-survey due queue;
+  invasive species control cases with follow-up dates and open area
+  by zone; camera traps deployed per zone with battery tracking,
+  captures carrying an explicit identification confidence, and
+  low-battery and capture-summary reports. Zone timelines union
+  water, tree, invasive, and capture events, and habitat deadlines
+  join the compliance calendar and `doctor` warnings.
+- **Partnerships** — partner organisations (rescue centres, vets,
+  universities, councils, charities, landowners, suppliers) with
+  pause/end states; memoranda of understanding whose validity is
+  derived from their dates, with renewal, early termination, and an
+  expiry queue; referrals in and out naming a patient or species,
+  moving pending → accepted/declined → completed with decision dates
+  stamped by the transition, plus flow and stale-pending reports;
+  shared protocols versioned so agreeing a new version supersedes
+  the previous current one, with a review queue. Partner timelines
+  union MOUs, referrals, and protocols; MOU and protocol deadlines
+  join the compliance calendar and `doctor` warnings.
 - **Operations** — structured text/JSON logging on stderr, a `doctor`
   health check (integrity, foreign keys, permissions, schema,
   overdue tasks, expiring qualifications and stock), audit-trail
@@ -494,6 +517,20 @@ answer.
 | `volunteer log` / `recognition` | Volunteer minutes and recognition thresholds |
 | `incident report` / `list` / `show` / `close` | Incident reports and gated closure |
 | `incident action` / `actions` / `finish-action` / `rates` | Follow-up actions; rate report |
+| `habitat zone-add` / `zone-list` / `zone-show` / `zone-status` | Grounds zones |
+| `habitat water-record` / `water-list` / `water-alerts` | Water tests; failing/stale alerts |
+| `habitat tree-record` / `tree-list` / `tree-due` | Tree surveys and due queue |
+| `habitat invasive-record` / `invasive-list` / `invasive-status` | Invasive control cases |
+| `habitat invasive-overdue` / `invasive-load` | Follow-up queue; open area by zone |
+| `habitat timeline` / `summary` / `zone-area` / `water-counts` / `zone-load` / `tree-conditions` | Habitat reports |
+| `traps deploy` / `list` / `show` / `status` / `battery` / `low-battery` | Camera traps |
+| `traps capture-record` / `capture-list` / `capture-summary` / `captures-by-zone` | Captures |
+| `partners add` / `list` / `show` / `status` | Partner organisations |
+| `partners mou-add` / `mou-list` / `mou-renew` / `mou-terminate` / `mou-expiring` | MOUs and expiry queue |
+| `partners referral-add` / `referral-list` / `referral-status` | Referrals in and out |
+| `partners referral-flow` / `referral-stale` / `referral-acceptance` | Referral reports |
+| `partners protocol-add` / `protocol-list` / `protocol-withdraw` / `protocol-review` | Shared protocols |
+| `partners timeline` / `summary` / `by-kind` / `load` | Partner history; counts; workload |
 
 Run any command with `--help` for its exact flags.
 

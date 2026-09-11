@@ -20,7 +20,6 @@ from rookery.records import DictRecord
 from rookery.slug_entities import SlugEntity
 from rookery.species import HABITATS, SIZE_CLASS_UNITS, Species
 from rookery.store import Store
-from rookery.transitions import transition_slug_status
 from rookery.validation import require_choice, require_optional_choice, require_positive_int
 
 ENCLOSURE_STATUSES = ("available", "maintenance", "quarantine", "closed")
@@ -135,11 +134,8 @@ def change_enclosure_status(
                     "finish them before it becomes available"
                 )
 
-    transition_slug_status(
+    return ENCLOSURES.transition(
         store,
-        table="enclosures",
-        label="enclosure",
-        entity="enclosure",
         actor=actor,
         slug=slug,
         new_status=new_status,
@@ -148,4 +144,3 @@ def change_enclosure_status(
         guard=guard,
         now=now,
     )
-    return get_enclosure(store, slug)

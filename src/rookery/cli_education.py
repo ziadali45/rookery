@@ -12,9 +12,11 @@ from rookery.cli_common import (
     add_optional_on,
     add_required,
     add_required_ints,
+    add_status_filter,
     add_to_status,
     add_within_days,
     emit_list,
+    emit_one,
     parse_as_of,
     parse_optional_date,
 )
@@ -27,7 +29,6 @@ from rookery.education_reports import (
     upcoming_visits,
     visits_by_month,
 )
-from rookery.render import emit_record
 from rookery.school_visits import (
     VISIT_STATUSES,
     book_visit,
@@ -47,7 +48,7 @@ def register(commands: SubParsers) -> None:
     add_required_ints(book, "--children", "--adults")
     book.add_argument("--fee-cents", type=int, default=0)
     visits = add_command(group, "visits", "list school visits")
-    visits.add_argument("--status", choices=VISIT_STATUSES, default=None)
+    add_status_filter(visits, VISIT_STATUSES)
     status = add_command(group, "visit-status", "confirm/complete/cancel", actor=True)
     status.add_argument("visit_id", type=int)
     add_to_status(status, VISIT_STATUSES)
@@ -62,7 +63,7 @@ def register(commands: SubParsers) -> None:
     add_required_ints(talk, "--audience")
     talk.add_argument("--fee-cents", type=int, default=0)
     talks = add_command(group, "talks", "list talks")
-    talks.add_argument("--status", choices=TALK_STATUSES, default=None)
+    add_status_filter(talks, TALK_STATUSES)
     talk_status = add_command(group, "talk-status", "deliver/cancel a talk", actor=True)
     talk_status.add_argument("talk_id", type=int)
     add_to_status(talk_status, TALK_STATUSES)
@@ -98,7 +99,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             guide_slug=args.guide,
             fee_cents=args.fee_cents,
         )
-        return emit_record(visit, as_json=args.json, text=f"visit {visit.id} {visit.school_name}")
+        return emit_one(visit, args, f"visit {visit.id} {visit.school_name}")
     if args.education_command == "visit-status":
         visit = transition_visit(
             store,
@@ -108,12 +109,12 @@ def run(store: Store, args: argparse.Namespace) -> int:
             reason=args.reason,
             on=parse_optional_date(args.on, field="on"),
         )
-        return emit_record(visit, as_json=args.json, text=f"visit {visit.id} {visit.status}")
+        return emit_one(visit, args, f"visit {visit.id} {visit.status}")
     if args.education_command == "visit-fee":
         visit = link_visit_fee(
             store, actor=args.actor, visit_id=args.visit_id, receipt_code=args.receipt
         )
-        return emit_record(visit, as_json=args.json, text=f"visit {visit.id} fee linked")
+        return emit_one(visit, args, f"visit {visit.id} fee linked")
     if args.education_command == "talk-schedule":
         talk = schedule_talk(
             store,
@@ -125,7 +126,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             audience=args.audience,
             fee_cents=args.fee_cents,
         )
-        return emit_record(talk, as_json=args.json, text=f"talk {talk.id} {talk.title}")
+        return emit_one(talk, args, f"talk {talk.id} {talk.title}")
     if args.education_command == "talks":
         return emit_list(
             list_talks(store, status=args.status),
@@ -142,7 +143,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             reason=args.reason,
             on=parse_optional_date(args.on, field="on"),
         )
-        return emit_record(talk, as_json=args.json, text=f"talk {talk.id} {talk.status}")
+        return emit_one(talk, args, f"talk {talk.id} {talk.status}")
     verb = args.education_command
     if verb == "feedback":
         row = record_feedback(
@@ -154,7 +155,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             recorded_on=parse_date(args.on, field="on"),
             comment=args.comment,
         )
-        return emit_record(row, as_json=args.json, text=f"feedback {row.id} score={row.score}")
+        return emit_one(row, args, f"feedback {row.id} score={row.score}")
     if verb == "feedback-list":
         return emit_list(
             list_feedback(store), args, ["id", "visit_id", "talk_id", "score"], "no feedback"
@@ -167,14 +168,11 @@ def run(store: Store, args: argparse.Namespace) -> int:
         )
     if verb == "income":
         income = education_income(store)
-        return emit_record(income, as_json=args.json, text=f"total_cents={income.total_cents}")
+        return emit_one(income, args, f"total_cents={income.total_cents}")
     if verb == "feedback-summary":
         summary = feedback_summary(store)
-        return emit_record(
-            summary,
-            as_json=args.json,
-            text=f"responses={summary.responses} avg_bp={summary.average_basis_points}",
-        )
+        text = f"responses={summary.responses} avg_bp={summary.average_basis_points}"
+        return emit_one(summary, args, text)
     if verb == "upcoming":
         as_of = parse_as_of(args)
         return emit_list(

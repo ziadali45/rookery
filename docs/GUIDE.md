@@ -634,6 +634,69 @@ python -m rookery --db centre.db safety drill-add --actor ada \
 python -m rookery --db centre.db safety drill-currency --as-of 2026-06-01
 ```
 
+## Habitat and grounds
+
+Zones are the land the centre manages. Water tests are recorded in
+milli-units (pH 7200 means 7.2) and the verdict is derived: pH
+6.5–8.5, dissolved oxygen at least 5 mg/L, ammonia at most
+0.5 mg/L. A pond or wetland with no recent test reports as stale,
+never as clear.
+
+```bash
+python -m rookery --db centre.db habitat zone-add --actor ada \
+    --name "North Pond" --kind pond --area-sqm 2400
+python -m rookery --db centre.db habitat water-record --actor ada \
+    --zone north-pond --by vera-vet --on 2026-06-01 \
+    --ph-milli 7200 --oxygen-milli 8100 --ammonia-milli 120 \
+    --temperature-milli-c 14500
+python -m rookery --db centre.db habitat water-alerts --as-of 2026-06-15
+python -m rookery --db centre.db habitat invasive-record --actor ada \
+    --zone north-pond --species "Himalayan balsam" --method pulling \
+    --on 2026-06-01 --follow-up-on 2026-07-01 --area-sqm 300
+python -m rookery --db centre.db traps deploy --actor ada \
+    --name "Pond Cam One" --zone north-pond --on 2026-06-01 \
+    --battery-percent 90
+python -m rookery --db centre.db traps capture-record --actor ada \
+    --trap pond-cam-one --captured-at 2026-06-20T03:15:00+00:00 \
+    --species red-kite --count 2 --confidence probable
+python -m rookery --db centre.db habitat timeline north-pond
+python -m rookery --db centre.db habitat summary --as-of 2026-06-21
+```
+
+Tree surveys, invasive follow-ups, and low trap batteries also
+surface in `compliance calendar` and `doctor`.
+
+## Partnerships
+
+Partner organisations carry the agreements around them. An MOU's
+validity is derived from its dates; referrals move pending →
+accepted/declined → completed; agreeing a new protocol version
+supersedes the previous current one.
+
+```bash
+python -m rookery --db centre.db partners add --actor ada \
+    --name "Riverside Rescue" --kind rescue-centre \
+    --contact-email sam@riverside.example.org
+python -m rookery --db centre.db partners mou-add --actor ada \
+    --partner riverside-rescue --title "Overflow housing agreement" \
+    --starts-on 2026-01-01 --ends-on 2026-12-31
+python -m rookery --db centre.db partners referral-add --actor ada \
+    --partner riverside-rescue --direction out \
+    --reason "Specialist flight assessment" --on 2026-06-01 \
+    --species red-kite
+python -m rookery --db centre.db partners referral-status 1 \
+    --actor ada --to accepted --on 2026-06-03
+python -m rookery --db centre.db partners protocol-add --actor ada \
+    --partner riverside-rescue --title "Transfer handling protocol" \
+    --agreed-on 2026-01-15 --review-due-on 2027-01-15
+python -m rookery --db centre.db partners mou-expiring --as-of 2026-12-01
+python -m rookery --db centre.db partners timeline riverside-rescue
+python -m rookery --db centre.db partners summary --as-of 2026-06-21
+```
+
+Expired MOUs, stale referrals, and overdue protocol reviews also
+surface in `compliance calendar` and `doctor`.
+
 ## Reading the output
 
 Text output is for people; add `--json` before the command for scripts.

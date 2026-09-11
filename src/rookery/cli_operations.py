@@ -19,23 +19,27 @@ from rookery.cli_common import (
     add_actor,
     add_command,
     add_group,
+    add_optional,
     add_period,
+    add_within_days,
+    emit_list,
+    emit_one,
+    parse_optional_timestamp,
     parse_period,
 )
 from rookery.doctor import inspect_database
 from rookery.errors import InvalidInputError, StorageError
 from rookery.exchange import GROUPS, export_bundle, import_bundle, validate_bundle
 from rookery.exchange_csv import CSV_EXPORTS, export_csv
-from rookery.render import emit, emit_record, emit_records, emit_rows
+from rookery.render import emit, emit_rows
 from rookery.store import Store
-from rookery.validation import parse_timestamp
 
 _AUDIT_COLUMNS = ["id", "created_at", "actor", "action", "entity", "entity_id", "detail"]
 
 
 def register(commands: SubParsers) -> None:
     doctor = add_command(commands, "doctor", "check database health without modifying it")
-    doctor.add_argument("--within-days", type=int, default=30, help="expiry horizon in days")
+    add_within_days(doctor, 30)
     doctor.add_argument("--now", default=None, help="ISO-8601 with offset; default now")
 
     audit_commands = add_group(commands, "audit", "read the audit trail")
@@ -67,10 +71,7 @@ def register(commands: SubParsers) -> None:
 
 
 def _add_audit_filters(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--entity", default=None)
-    parser.add_argument("--entity-id", default=None)
-    parser.add_argument("--actor", default=None)
-    parser.add_argument("--action", default=None)
+    add_optional(parser, "--entity", "--entity-id", "--actor", "--action")
     parser.add_argument("--limit", type=int, default=100)
     add_period(parser)
 
@@ -90,7 +91,7 @@ def _filtered_entries(store: Store, args: argparse.Namespace) -> list[AuditEntry
 
 
 def run_doctor(db: str, args: argparse.Namespace) -> int:
-    now = parse_timestamp(args.now, field="now") if args.now else None
+    now = parse_optional_timestamp(args.now, field="now")
     report = inspect_database(Path(db), now=now, within_days=args.within_days)
     if args.json:
         emit(report.to_dict(), as_json=True, text="")
@@ -111,7 +112,7 @@ def run_audit(store: Store, args: argparse.Namespace) -> int:
             f"{entry.created_at} {entry.actor} {entry.action}"
             f" {entry.entity} {entry.entity_id} {entry.detail}".rstrip()
         )
-        return emit_record(entry, as_json=args.json, text=text)
+        return emit_one(entry, args, text)
     entries = _filtered_entries(store, args)
     if args.audit_command == "export":
         lines = "".join(json.dumps(entry.to_dict(), sort_keys=True) + "\n" for entry in entries)
@@ -125,26 +126,18 @@ def run_audit(store: Store, args: argparse.Namespace) -> int:
         else:
             print(lines, end="")
         return 0 if entries else 1
-    return emit_records(
-        entries, as_json=args.json, columns=_AUDIT_COLUMNS, empty_text="no audit entries"
-    )
+    return emit_list(entries, args, _AUDIT_COLUMNS, "no audit entries")
 
 
 def run_backup(db: str, args: argparse.Namespace) -> int:
     result = create_backup(Path(db), Path(args.path), force=args.force)
-    return emit_record(
-        result,
-        as_json=args.json,
-        text=f"backed up {db} to {result.backup} ({result.size_bytes} bytes)",
-    )
+    return emit_one(result, args, f"backed up {db} to {result.backup} ({result.size_bytes} bytes)")
 
 
 def run_restore(db: str, args: argparse.Namespace) -> int:
     result = restore_backup(Path(args.path), Path(db), force=args.force)
-    return emit_record(
-        result,
-        as_json=args.json,
-        text=f"restored {result.backup} to {db} (schema {result.schema_version})",
+    return emit_one(
+        result, args, f"restored {result.backup} to {db} (schema {result.schema_version})"
     )
 
 
@@ -188,19 +181,13 @@ def run_import(store: Store, args: argparse.Namespace) -> int:
         raise InvalidInputError(f"bundle is not valid JSON: {exc}") from exc
     if args.dry_run:
         report = validate_bundle(store, bundle)
-        emit_record(
-            report,
-            as_json=args.json,
-            text=(
-                f"bundle {'valid' if report.valid else 'invalid'}: {report.rows} rows"
-                + ("" if report.valid else "; " + "; ".join(report.errors))
-            ),
+        text = f"bundle {'valid' if report.valid else 'invalid'}: {report.rows} rows" + (
+            "" if report.valid else "; " + "; ".join(report.errors)
         )
+        emit_one(report, args, text)
         return 0 if report.valid else 1
     report = import_bundle(store, bundle, actor=args.actor)
-    return emit_record(
-        report, as_json=args.json, text=f"imported {report.rows} rows ({report.group})"
-    )
+    return emit_one(report, args, f"imported {report.rows} rows ({report.group})")
 
 
 def _write_private(path: Path, text: str) -> None:

@@ -77,3 +77,15 @@ same rule through one shared `due_state` derivation; an unsafe
 vehicle defect or a failed equipment test changes status inside the
 same transaction that records it, so the register cannot claim an
 asset is available while its history says otherwise.
+
+Habitat and partnership state follow the same rule. A water test's
+verdict is derived from its milli-unit readings in SQL, and a wet
+zone's alert state comes from its latest test, with untested zones
+reported stale rather than clear. Tree-survey due dates count only
+the latest survey per zone. A camera trap's deployment date moves
+with its status in one transition, and captures refuse a trap that
+is not deployed or a timestamp before deployment. MOU validity is
+derived from its date window and termination; referral decision
+dates are stamped by the status transition; agreeing a shared
+protocol supersedes the previous current version of the same title
+inside the same transaction, so exactly one version is live.
