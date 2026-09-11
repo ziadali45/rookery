@@ -7,6 +7,7 @@ from datetime import date
 from rookery.partner_mous import PartnerMou, create_mou
 from rookery.partner_orgs import PartnerOrg, create_partner
 from rookery.partner_referrals import PartnerReferral, create_referral
+from rookery.shared_protocols import SharedProtocol, agree_protocol
 from rookery.store import Store
 
 
@@ -57,3 +58,19 @@ def make_referral(store: Store, **overrides: object) -> PartnerReferral:
     }
     values.update(overrides)
     return create_referral(store, **values)  # type: ignore[arg-type]
+
+
+def make_protocol(store: Store, **overrides: object) -> SharedProtocol:
+    if not store.connection.execute(
+        "SELECT 1 FROM partner_orgs WHERE slug = 'riverside-rescue'"
+    ).fetchone():
+        make_partner(store)
+    values: dict[str, object] = {
+        "actor": "ada",
+        "partner_slug": "riverside-rescue",
+        "title": "Transfer handling protocol",
+        "agreed_on": date(2026, 1, 15),
+        "review_due_on": date(2027, 1, 15),
+    }
+    values.update(overrides)
+    return agree_protocol(store, **values)  # type: ignore[arg-type]
