@@ -1,5 +1,6 @@
 import os
 import stat
+import sys
 from pathlib import Path
 
 import pytest
@@ -118,6 +119,7 @@ def test_fresh_database_migrates_to_latest(tmp_path: Path) -> None:
         store.close()
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows lacks POSIX perms")
 def test_database_file_is_private(tmp_path: Path) -> None:
     path = tmp_path / "centre.db"
     store = Store(path)
