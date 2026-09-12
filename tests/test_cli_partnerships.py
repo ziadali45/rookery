@@ -34,3 +34,50 @@ def test_partner_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
         == 0
     )
     assert "paused" in capsys.readouterr().out
+
+
+def test_mou_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    _add_partner(db)
+    capsys.readouterr()
+    assert (
+        run_cli(
+            db,
+            "partners",
+            "mou-add",
+            "--actor",
+            "ada",
+            "--partner",
+            "riverside-rescue",
+            "--title",
+            "Overflow housing agreement",
+            "--starts-on",
+            "2026-01-01",
+            "--ends-on",
+            "2026-12-31",
+        )
+        == 0
+    )
+    assert "MOU 1" in capsys.readouterr().out
+    assert run_cli_json(db, "partners", "mou-list", "--partner", "riverside-rescue") == 0
+    assert json_rows(capsys)[0]["ends_on"] == "2026-12-31"
+    assert run_cli(db, "partners", "mou-expiring", "--as-of", "2027-01-15") == 1
+    capsys.readouterr()
+    assert (
+        run_cli(db, "partners", "mou-renew", "1", "--actor", "ada", "--ends-on", "2027-12-31") == 0
+    )
+    capsys.readouterr()
+    assert (
+        run_cli(
+            db,
+            "partners",
+            "mou-terminate",
+            "1",
+            "--actor",
+            "ada",
+            "--on",
+            "2027-06-01",
+            "--reason",
+            "Partner withdrew",
+        )
+        == 0
+    )
