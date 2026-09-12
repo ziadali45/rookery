@@ -1,6 +1,6 @@
 import pytest
 
-from rookery.donors import create_donor, get_donor
+from rookery.donors import create_donor, get_donor, list_donors
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError
 from rookery.store import Store
 
@@ -16,3 +16,10 @@ def test_create_and_get_donor(store: Store) -> None:
         get_donor(store, "nobody")
     with pytest.raises(InvalidInputError, match="email"):
         create_donor(store, actor="ada", name="Bad Email", email="not-an-email")
+
+
+def test_list_donors_sorted_by_name(store: Store) -> None:
+    assert list_donors(store) == []
+    create_donor(store, actor="ada", name="Zebra Fund")
+    create_donor(store, actor="ada", name="Alpha Trust")
+    assert [donor.slug for donor in list_donors(store)] == ["alpha-trust", "zebra-fund"]
