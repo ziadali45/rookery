@@ -14,3 +14,8 @@ def test_partner_mous_table_exists(store: Store) -> None:
 def test_partner_referrals_table_exists(store: Store) -> None:
     assert BUILD_SCHEMA_VERSION >= 84
     assert "partner_referrals" in TABLES
+
+
+def test_shared_protocols_table_exists(store: Store) -> None:
+    assert BUILD_SCHEMA_VERSION >= 85
+    assert "shared_protocols" in TABLES

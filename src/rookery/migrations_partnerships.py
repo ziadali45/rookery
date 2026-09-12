@@ -70,4 +70,24 @@ PARTNERSHIP_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON partner_referrals (partner_id, direction, status, referred_on);
         """,
     ),
+    (
+        85,
+        """
+        CREATE TABLE shared_protocols (
+            id INTEGER PRIMARY KEY,
+            partner_id INTEGER NOT NULL REFERENCES partner_orgs (id),
+            title TEXT NOT NULL,
+            version INTEGER NOT NULL CHECK (version >= 1),
+            agreed_on TEXT NOT NULL,
+            review_due_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'current'
+                CHECK (status IN ('current', 'superseded', 'withdrawn')),
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            CHECK (review_due_on > agreed_on)
+        );
+        CREATE INDEX shared_protocols_partner_idx
+            ON shared_protocols (partner_id, status, review_due_on);
+        """,
+    ),
 )

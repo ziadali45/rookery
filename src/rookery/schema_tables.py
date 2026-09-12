@@ -110,4 +110,5 @@ TABLES = (
     "partner_orgs",
     "partner_mous",
     "partner_referrals",
+    "shared_protocols",
 )
