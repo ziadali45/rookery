@@ -302,4 +302,27 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON stock_movements (patient_id, occurred_on, id);
         """,
     ),
+    (
+        14,
+        """
+        CREATE TABLE release_sites (
+            id INTEGER PRIMARY KEY,
+            slug TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            habitat TEXT NOT NULL,
+            latitude_microdeg INTEGER
+                CHECK (latitude_microdeg IS NULL
+                       OR latitude_microdeg BETWEEN -90000000 AND 90000000),
+            longitude_microdeg INTEGER
+                CHECK (longitude_microdeg IS NULL
+                       OR longitude_microdeg BETWEEN -180000000 AND 180000000),
+            suitability_notes TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'active'
+                CHECK (status IN ('active', 'retired')),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX release_sites_habitat_idx ON release_sites (habitat, status);
+        """,
+    ),
 )
