@@ -75,4 +75,5 @@ TABLES = (
     "housing_stays",
     "outbreaks",
     "school_visits",
+    "talks",
 )
