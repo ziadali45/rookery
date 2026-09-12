@@ -66,6 +66,28 @@ def invasive_by_method(store: Store) -> list[InvasiveMethodLoad]:
     )
 
 
+@dataclass(frozen=True)
+class InvasiveSpeciesLoad(DictRecord):
+    species_name: str
+    cases: int
+    open_cases: int
+    zones: int
+    area_sqm: int
+
+
+def invasive_by_species(store: Store) -> list[InvasiveSpeciesLoad]:
+    return list_records(
+        store.connection,
+        InvasiveSpeciesLoad,
+        "SELECT species_name, COUNT(*) AS cases,"
+        " SUM(status != 'cleared') AS open_cases,"
+        " COUNT(DISTINCT zone_id) AS zones,"
+        " SUM(area_sqm) AS area_sqm"
+        " FROM invasive_control GROUP BY species_name"
+        " ORDER BY open_cases DESC, area_sqm DESC, species_name",
+    )
+
+
 def invasive_zone_load(store: Store) -> list[InvasiveZoneLoad]:
     return list_records(
         store.connection,

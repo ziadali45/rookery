@@ -2,7 +2,12 @@ from datetime import date
 
 from helpers_habitat import make_invasive_case
 from rookery.invasive_control import change_case_status
-from rookery.invasive_reports import invasive_by_method, invasive_zone_load, overdue_follow_ups
+from rookery.invasive_reports import (
+    invasive_by_method,
+    invasive_by_species,
+    invasive_zone_load,
+    overdue_follow_ups,
+)
 from rookery.store import Store
 
 
@@ -29,3 +34,6 @@ def test_overdue_follow_ups_and_zone_load(store: Store) -> None:
     assert [(row.method, row.cases, row.cleared, row.area_sqm) for row in by_method] == [
         ("pulling", 2, 1, 420)
     ]
+    by_species = invasive_by_species(store)
+    assert by_species[0].species_name == "Japanese knotweed"
+    assert by_species[0].open_cases == 1 and by_species[0].zones == 1
