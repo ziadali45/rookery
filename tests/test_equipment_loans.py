@@ -5,7 +5,7 @@ import pytest
 from helpers import make_equipment, make_person
 from rookery.equipment import get_equipment
 from rookery.equipment_loans import checkout_equipment, list_loans, overdue_loans, return_equipment
-from rookery.errors import StateTransitionError
+from rookery.errors import InvalidInputError, NotFoundError, StateTransitionError
 from rookery.store import Store
 
 
@@ -62,6 +62,24 @@ def test_checkout_refuses_unavailable_or_overdue_asset(store: Store) -> None:
             checked_out_on=date(2026, 5, 1),
             due_on=date(2026, 5, 8),
         )
+
+
+def test_loan_refusal_branches(store: Store) -> None:
+    seed(store)
+    with pytest.raises(InvalidInputError, match="due_on"):
+        checkout_equipment(
+            store,
+            actor="ada",
+            equipment_slug="incubator-one",
+            person_slug="kim-keeper",
+            checked_out_on=date(2026, 5, 8),
+            due_on=date(2026, 5, 1),
+        )
+    loan = checkout(store)
+    with pytest.raises(InvalidInputError, match="before checked_out_on"):
+        return_equipment(store, actor="ada", loan_id=loan.id, returned_on=date(2026, 4, 1))  # type: ignore[attr-defined]
+    with pytest.raises(NotFoundError, match="loan"):
+        return_equipment(store, actor="ada", loan_id=999, returned_on=date(2026, 5, 2))
 
 
 def test_damaged_return_goes_to_maintenance(store: Store) -> None:
