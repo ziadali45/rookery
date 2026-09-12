@@ -102,6 +102,8 @@ def test_vehicle_cli_fuel_due_and_costs(db: str, capsys: pytest.CaptureFixture[s
     assert json_out(capsys)["milli_litres"] == 40500
     assert run_cli_json(db, "vehicle", "fuel-list", "rescue-van") == 0
     assert len(json_rows(capsys)) == 1
+    assert run_cli_json(db, "vehicle", "timeline", "rescue-van") == 0
+    assert [row["kind"] for row in json_rows(capsys)] == ["fuel"]
     assert run_cli_json(db, "vehicle", "due", "--as-of", "2026-06-02") == 1
     assert json_rows(capsys)[0]["due_state"] == "overdue"
     assert run_cli_json(db, "vehicle", "drivers", "--as-of", "2028-05-15") == 0

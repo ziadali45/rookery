@@ -28,6 +28,7 @@ from rookery.vehicle_bookings import book_vehicle, cancel_booking, list_bookings
 from rookery.vehicle_defects import DEFECT_SEVERITIES, fix_defect, list_defects, report_defect
 from rookery.vehicle_reports import due_vehicles, vehicle_costs
 from rookery.vehicle_services import SERVICE_KINDS, list_services, record_service
+from rookery.vehicle_timeline import vehicle_timeline
 from rookery.vehicles import (
     VEHICLE_KINDS,
     VEHICLE_STATUSES,
@@ -75,6 +76,7 @@ def register(commands: SubParsers) -> None:
     fuel.add_argument("--cost-cents", type=int, required=True)
     fuel.add_argument("--odometer-km", type=int, required=True)
     add_slug_command(group, "fuel-list", "list fuel fills")
+    add_slug_command(group, "timeline", "vehicle history in order")
     due = add_command(group, "due", "vehicles overdue or due soon")
     add_as_of(due)
     add_within_days(due, 30)
@@ -177,6 +179,13 @@ def run(store: Store, args: argparse.Namespace) -> int:
             args,
             ["id", "filled_on", "person_slug", "milli_litres", "cost_cents", "odometer_km"],
             "no fuel recorded",
+        )
+    if verb == "timeline":
+        return emit_list(
+            vehicle_timeline(store, args.slug),
+            args,
+            ["on", "kind", "detail"],
+            "no vehicle history yet",
         )
     if verb == "due":
         rows = due_vehicles(store, as_of=parse_as_of(args), within_days=args.within_days)
