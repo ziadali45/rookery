@@ -392,7 +392,8 @@ Add `--json` before the command for machine-readable output.
 ## Command reference
 
 Global options: `--db PATH` (env `ROOKERY_DB`, default `rookery.db`),
-`--json`, `--log-level DEBUG|INFO|WARNING|ERROR` (env
+`--json`, `--readonly` (open read-only; writes refused),
+`--log-level DEBUG|INFO|WARNING|ERROR` (env
 `ROOKERY_LOG_LEVEL`), `--log-format text|json` (env
 `ROOKERY_LOG_FORMAT`), `--version`. Flags win over environment over
 defaults; see `.env.example`. Logs go to stderr so stdout stays the

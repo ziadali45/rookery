@@ -10,11 +10,10 @@ check-then-write rules re-read state inside the lock.
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import sqlite3
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -23,6 +22,7 @@ from rookery.errors import ConflictError, InvalidInputError, NotFoundError, Stor
 from rookery.migrations import MIGRATIONS
 from rookery.observability import log_mutation
 from rookery.schema_tables import TABLES
+from rookery.store_sql import check_migration_sequence, json_id_list, sort_column
 from rookery.validation import format_timestamp, require_actor
 
 __all__ = [
@@ -41,8 +41,6 @@ __all__ = [
     "sort_column",
 ]
 
-_SORTABLE_COLUMNS = frozenset({"id", "created_at", "name", "slug"})
-
 _IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 
 BUILD_SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -52,29 +50,6 @@ def _table(name: str) -> str:
     if name not in TABLES:
         raise InvalidInputError(f"unknown table: {name!r}")
     return name
-
-
-def check_migration_sequence(migrations: Sequence[tuple[int, str]]) -> None:
-    """Refuse a migration list with gaps, duplicates, or reordering."""
-    expected = 1
-    for version, _sql in migrations:
-        if version != expected:
-            raise StorageError(
-                f"migration sequence is broken: expected {expected}, found {version}"
-            )
-        expected += 1
-
-
-def sort_column(name: str) -> str:
-    """Return an allowlisted ORDER BY identifier or refuse the request."""
-    if name not in _SORTABLE_COLUMNS:
-        raise InvalidInputError(f"cannot sort by {name!r}")
-    return name
-
-
-def json_id_list(ids: Sequence[int]) -> str:
-    """Encode ids as one JSON parameter for ``json_each`` IN-lists."""
-    return json.dumps([int(item) for item in ids])
 
 
 def insert_row(conn: sqlite3.Connection, table: str, values: Mapping[str, object]) -> int:
@@ -194,16 +169,25 @@ def fetch_by_slug(conn: sqlite3.Connection, table: str, slug: str, *, label: str
 class Store:
     """A connection wrapper owning migration and transaction policy."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, *, readonly: bool = False) -> None:
         self.path = path
+        self.readonly = readonly
         self._transaction_depth = 0
         try:
-            self.connection = sqlite3.connect(path, isolation_level=None)
+            if readonly:
+                uri = f"file:{path}?mode=ro"
+                self.connection = sqlite3.connect(uri, uri=True, isolation_level=None)
+            else:
+                self.connection = sqlite3.connect(path, isolation_level=None)
         except sqlite3.Error as exc:
             raise StorageError(f"cannot open database at {path}: {exc}") from exc
         self.connection.row_factory = sqlite3.Row
         try:
             self.connection.execute("PRAGMA foreign_keys = ON")
+            if readonly:
+                if self.schema_version > BUILD_SCHEMA_VERSION:
+                    raise StorageError("database schema is newer than this build")
+                return
             self.connection.execute("PRAGMA journal_mode = WAL")
             if str(path) != ":memory:" and os.name == "posix":
                 # Tighten an existing loose file too: it holds donor and
@@ -261,6 +245,8 @@ class Store:
     @contextmanager
     def transaction(self) -> Iterator[sqlite3.Connection]:
         """Run writes atomically; nested calls join the outer transaction."""
+        if self.readonly:
+            raise StorageError("database opened read-only; writes are refused")
         if self._transaction_depth > 0:
             self._transaction_depth += 1
             try:
