@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 
+from rookery.budgets import monthly_phasing
 from rookery.errors import InvalidInputError
 from rookery.records import DictRecord, list_records
 from rookery.store import Store
@@ -116,3 +117,42 @@ def budget_total(store: Store, *, year: int) -> BudgetTotal:
         actual_cents=actual,
         variance_cents=budget - actual,
     )
+
+
+@dataclass(frozen=True)
+class BudgetMonthActual(DictRecord):
+    month: int
+    phased_cents: int
+    actual_cents: int
+    cumulative_phased_cents: int
+    cumulative_actual_cents: int
+
+
+def monthly_actuals(store: Store, *, year: int, category: str) -> list[BudgetMonthActual]:
+    """Phased plan against actual costs, month by month, cumulative."""
+    phased = monthly_phasing(store, year=year, category=category)
+    rows = store.connection.execute(
+        "SELECT CAST(substr(incurred_on, 6, 2) AS INTEGER) AS month,"
+        " SUM(amount_cents) AS total FROM costs"
+        " WHERE category = ? AND substr(incurred_on, 1, 4) = ?"
+        " GROUP BY month",
+        (category, str(year)),
+    ).fetchall()
+    actual_by_month = {int(row["month"]): int(row["total"]) for row in rows}
+    result = []
+    cumulative_phased = 0
+    cumulative_actual = 0
+    for share in phased:
+        actual = actual_by_month.get(share.month, 0)
+        cumulative_phased += share.amount_cents
+        cumulative_actual += actual
+        result.append(
+            BudgetMonthActual(
+                month=share.month,
+                phased_cents=share.amount_cents,
+                actual_cents=actual,
+                cumulative_phased_cents=cumulative_phased,
+                cumulative_actual_cents=cumulative_actual,
+            )
+        )
+    return result
