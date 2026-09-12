@@ -23,7 +23,7 @@ BUNDLE_VERSION = 1
 # Entity groups in foreign-key dependency order (see store.TABLES).
 GROUPS: dict[str, tuple[str, ...]] = {
     "reference": ("species", "enclosures", "release_sites", "stock_items"),
-    "people": ("people", "qualifications", "shifts"),
+    "people": ("people", "qualifications", "shifts", "courses", "course_sessions"),
     "clinical": (
         "patients",
         "weight_records",
