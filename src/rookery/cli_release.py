@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.cli_common import add_actor, add_status_filter
+from rookery.cli_common import (
+    SubParsers,
+    add_command,
+    add_group,
+    add_slug_command,
+    add_status_filter,
+)
 from rookery.errors import InvalidInputError
 from rookery.release_assessments import (
     assess_release,
@@ -25,28 +31,24 @@ from rookery.store import Store
 from rookery.validation import parse_date, parse_timestamp
 
 
-def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    release = commands.add_parser("release", help="release assessments, sites, and sightings")
-    release_commands = release.add_subparsers(dest="release_command", required=True)
+def register(commands: SubParsers) -> None:
+    release_commands = add_group(commands, "release", "release assessments, sites, and sightings")
 
-    site = release_commands.add_parser("site", help="manage release sites")
-    site_commands = site.add_subparsers(dest="site_command", required=True)
-    site_add = site_commands.add_parser("add", help="add a release site")
-    add_actor(site_add)
+    site_commands = add_group(release_commands, "site", "manage release sites")
+    site_add = add_command(site_commands, "add", "add a release site", actor=True)
     site_add.add_argument("--name", required=True)
     site_add.add_argument("--habitat", required=True, choices=HABITATS)
     site_add.add_argument("--latitude-microdeg", type=int, default=None)
     site_add.add_argument("--longitude-microdeg", type=int, default=None)
     site_add.add_argument("--suitability-notes", default="")
-    site_list = site_commands.add_parser("list", help="list release sites")
+    site_list = add_command(site_commands, "list", "list release sites")
     site_list.add_argument("--habitat", choices=HABITATS, default=None)
     add_status_filter(site_list, SITE_STATUSES)
-    site_retire = site_commands.add_parser("retire", help="retire a release site")
-    site_retire.add_argument("slug")
-    add_actor(site_retire)
+    add_slug_command(site_commands, "retire", "retire a release site", actor=True)
 
-    assess = release_commands.add_parser("assess", help="assess a ready patient for release")
-    add_actor(assess)
+    assess = add_command(
+        release_commands, "assess", "assess a ready patient for release", actor=True
+    )
     assess.add_argument("--patient", required=True)
     assess.add_argument("--assessor", required=True)
     assess.add_argument("--assessed-on", required=True, help="YYYY-MM-DD")
@@ -58,24 +60,21 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     )
     assess.add_argument("--site", default=None)
     assess.add_argument("--notes", default="")
-    sign = release_commands.add_parser("sign", help="second-vet sign-off of an assessment")
+    sign = add_command(release_commands, "sign", "second-vet sign-off of an assessment", actor=True)
     sign.add_argument("assessment_id", type=int)
-    add_actor(sign)
     sign.add_argument("--signer", required=True)
-    listing = release_commands.add_parser("list", help="list assessments for a patient")
+    listing = add_command(release_commands, "list", "list assessments for a patient")
     listing.add_argument("patient")
 
-    sighting = release_commands.add_parser("sighting", help="post-release sightings")
-    sighting_commands = sighting.add_subparsers(dest="sighting_command", required=True)
-    sighting_add = sighting_commands.add_parser("add", help="record a sighting")
-    add_actor(sighting_add)
+    sighting_commands = add_group(release_commands, "sighting", "post-release sightings")
+    sighting_add = add_command(sighting_commands, "add", "record a sighting", actor=True)
     sighting_add.add_argument("--patient", required=True)
     sighting_add.add_argument("--seen-at", required=True, help="ISO timestamp with offset")
     sighting_add.add_argument("--observer", required=True)
     sighting_add.add_argument("--condition", required=True, choices=SIGHTING_CONDITIONS)
     sighting_add.add_argument("--site", default=None)
     sighting_add.add_argument("--notes", default="")
-    sighting_list = sighting_commands.add_parser("list", help="list sightings for a patient")
+    sighting_list = add_command(sighting_commands, "list", "list sightings for a patient")
     sighting_list.add_argument("patient")
     sighting_list.add_argument("--condition", choices=SIGHTING_CONDITIONS, default=None)
 
