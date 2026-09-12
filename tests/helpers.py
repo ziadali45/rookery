@@ -31,6 +31,7 @@ from helpers_cli import (
     run_cli_json,
 )
 from helpers_clinical import ADMITTED, clinical_store, invoke, seed_glucose
+from helpers_foster import foster_store, make_checked_carer, make_in_care_patient
 from helpers_seed import (
     make_enclosure,
     make_patient,
@@ -56,10 +57,13 @@ __all__ = [
     "assess_kite",
     "clinical_store",
     "create_care_plan_cli",
+    "foster_store",
     "invoke",
     "json_out",
     "json_rows",
+    "make_checked_carer",
     "make_enclosure",
+    "make_in_care_patient",
     "make_patient",
     "make_person",
     "make_species",
