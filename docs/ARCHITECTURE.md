@@ -61,3 +61,13 @@ linked in `grant_costs`, so remaining cannot drift from the ledger,
 and the overspend check re-reads that derived total inside the write
 transaction. Budgets are annual per category; monthly phasing and
 run-rate forecasts are stated integer formulas, not stored rows.
+
+## Derived validity
+
+Permit validity, ethics validity, qualification validity, and
+home-check state are all derived from stored date windows on every
+read, never stored as flags that could drift. The compliance
+calendar (`compliance_calendar.py`) unions deadline sources as
+module-constant SQL fragments with bound parameters; days remaining
+and overdue are derived in the query. The protected-species release
+gate re-checks permit coverage inside the release transaction.
