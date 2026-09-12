@@ -81,7 +81,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             as_json=args.json,
             text=(
                 f"{enclosure.name} ({enclosure.slug})\n"
-                f"  habitat: {enclosure.habitat}  capacity: {enclosure.capacity_units} units"
+                f"  habitat: {enclosure.habitat}  capacity: {enclosure.capacity_units} units\n"
                 f"  status: {enclosure.status}"
             ),
         )

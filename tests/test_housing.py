@@ -1,6 +1,8 @@
+from pathlib import Path
+
 import pytest
 
-from helpers import make_enclosure, make_patient, make_species
+from helpers import make_enclosure, make_patient, make_species, seed_kite_and_aviary
 from rookery.enclosures import change_enclosure_status
 from rookery.errors import ConflictError, NotFoundError, StateTransitionError
 from rookery.housing import house_patient, move_patient, set_quarantine, unhouse_patient
@@ -44,6 +46,26 @@ def test_capacity_units_enforced(seeded_store: Store) -> None:
         house(seeded_store, "kite-002")
     assert "0 of 8 units free" in caught.value.message
     assert get_patient(seeded_store, "kite-002").enclosure_slug is None
+
+
+def test_second_connection_rereads_capacity_inside_transaction(tmp_path: Path) -> None:
+    # Two connections to one file: the second housing attempt must see
+    # the first connection's committed occupant, not a stale snapshot.
+    path = tmp_path / "centre.db"
+    first = Store(path)
+    seed_kite_and_aviary(first)
+    make_patient(first)
+    make_patient(first, code="kite-002")
+    second = Store(path)
+    try:
+        house(first, "kite-001")
+        with pytest.raises(ConflictError) as caught:
+            house(second, "kite-002")
+        assert "0 of 8 units free" in caught.value.message
+        assert get_patient(second, "kite-002").enclosure_slug is None
+    finally:
+        second.close()
+        first.close()
 
 
 def test_predator_prey_and_different_predators_refused(seeded_store: Store) -> None:

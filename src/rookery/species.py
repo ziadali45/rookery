@@ -9,7 +9,7 @@ Patients point at a species; housing and release rules read from here.
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import ConflictError, NotFoundError
@@ -55,20 +55,7 @@ class Species:
         return self.diet_class in PREDATOR_DIETS
 
     def to_dict(self) -> dict[str, object]:
-        return {
-            "id": self.id,
-            "slug": self.slug,
-            "name": self.name,
-            "scientific_name": self.scientific_name,
-            "diet_class": self.diet_class,
-            "habitat": self.habitat,
-            "size_class": self.size_class,
-            "protected": self.protected,
-            "solitary": self.solitary,
-            "release_min_weight_g": self.release_min_weight_g,
-            "created_at": self.created_at,
-            "archived_at": self.archived_at,
-        }
+        return asdict(self)
 
 
 def _from_row(row: sqlite3.Row) -> Species:

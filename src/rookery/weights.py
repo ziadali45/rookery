@@ -11,11 +11,11 @@ weighing it was based on.
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import InvalidInputError, NotFoundError, StateTransitionError
-from rookery.patients import TERMINAL_STATUSES
+from rookery.patients import TERMINAL_STATUSES, require_patient_id
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -38,15 +38,7 @@ class WeightRecord:
     created_at: str
 
     def to_dict(self) -> dict[str, object]:
-        return {
-            "id": self.id,
-            "patient_code": self.patient_code,
-            "weight_g": self.weight_g,
-            "recorded_at": self.recorded_at,
-            "actor": self.actor,
-            "note": self.note,
-            "created_at": self.created_at,
-        }
+        return asdict(self)
 
 
 @dataclass(frozen=True)
@@ -64,19 +56,7 @@ class WeightSummary:
     release_weight_status: str
 
     def to_dict(self) -> dict[str, object]:
-        return {
-            "patient_code": self.patient_code,
-            "admission_weight_g": self.admission_weight_g,
-            "current_weight_g": self.current_weight_g,
-            "previous_weight_g": self.previous_weight_g,
-            "change_from_admission_g": self.change_from_admission_g,
-            "change_from_admission_bp": self.change_from_admission_bp,
-            "change_from_previous_g": self.change_from_previous_g,
-            "change_from_previous_bp": self.change_from_previous_bp,
-            "record_count": self.record_count,
-            "release_min_weight_g": self.release_min_weight_g,
-            "release_weight_status": self.release_weight_status,
-        }
+        return asdict(self)
 
 
 def _from_row(row: sqlite3.Row) -> WeightRecord:
@@ -162,11 +142,7 @@ def record_weight(
 
 
 def list_weights(store: Store, patient_code: str) -> list[WeightRecord]:
-    exists = store.connection.execute(
-        "SELECT id FROM patients WHERE code = ?", (patient_code,)
-    ).fetchone()
-    if exists is None:
-        raise NotFoundError(f"no such patient: {patient_code}")
+    require_patient_id(store, patient_code)
     rows = store.connection.execute(
         "SELECT weight_records.*, patients.code AS patient_code FROM weight_records"
         " JOIN patients ON patients.id = weight_records.patient_id"

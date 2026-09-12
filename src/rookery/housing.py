@@ -18,7 +18,7 @@ cannot both win. The rules, in order:
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import ConflictError, NotFoundError, StateTransitionError
@@ -36,11 +36,7 @@ class HousingState:
     quarantined: bool
 
     def to_dict(self) -> dict[str, object]:
-        return {
-            "patient_code": self.patient_code,
-            "enclosure_slug": self.enclosure_slug,
-            "quarantined": self.quarantined,
-        }
+        return asdict(self)
 
 
 def validate_housing(

@@ -14,7 +14,14 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from rookery import __version__, cli_enclosures, cli_patients, cli_people, cli_species
+from rookery import (
+    __version__,
+    cli_care,
+    cli_enclosures,
+    cli_patients,
+    cli_people,
+    cli_species,
+)
 from rookery.errors import RookeryError
 from rookery.render import emit, emit_error
 from rookery.store import Store
@@ -35,6 +42,7 @@ def build_parser() -> argparse.ArgumentParser:
     cli_enclosures.register(commands)
     cli_patients.register(commands)
     cli_people.register(commands)
+    cli_care.register(commands)
     return parser
 
 
@@ -57,6 +65,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cli_patients.run(store, args)
         if args.command == "people":
             return cli_people.run(store, args)
+        if args.command in ("exam", "care-plan"):
+            return cli_care.run(store, args)
         return cli_species.run(store, args)
     except RookeryError as error:
         emit_error(error.code, error.message, as_json=args.json)

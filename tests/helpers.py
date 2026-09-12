@@ -131,6 +131,52 @@ def add_person_cli(
     )
 
 
+def add_exam_cli(db: str, *extra: str) -> int:
+    return run_cli(
+        db,
+        "exam",
+        "add",
+        "--actor",
+        "ada",
+        "--patient",
+        "kite-001",
+        "--examiner",
+        "vera-vet",
+        "--examined-at",
+        "2026-12-21T10:30:00Z",
+        "--findings",
+        "Wing droop, alert",
+        "--prognosis",
+        "fair",
+        "--body-condition",
+        "4",
+        *extra,
+    )
+
+
+def create_care_plan_cli(db: str, *extra: str) -> int:
+    return run_cli(
+        db,
+        "care-plan",
+        "create",
+        "--actor",
+        "ada",
+        "--patient",
+        "kite-001",
+        "--created-by",
+        "vera-vet",
+        "--starts-on",
+        "2026-12-21",
+        "--ends-on",
+        "2026-12-28",
+        "--feeding",
+        "Two mice daily",
+        "--medication",
+        "Meloxicam:500:24:oral",
+        *extra,
+    )
+
+
 def make_species(
     store: Store,
     *,

@@ -11,7 +11,7 @@ new patient.
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import ConflictError, NotFoundError, StateTransitionError
@@ -49,17 +49,7 @@ class Enclosure:
     updated_at: str
 
     def to_dict(self) -> dict[str, object]:
-        return {
-            "id": self.id,
-            "slug": self.slug,
-            "name": self.name,
-            "habitat": self.habitat,
-            "capacity_units": self.capacity_units,
-            "status": self.status,
-            "location": self.location,
-            "created_at": self.created_at,
-            "updated_at": self.updated_at,
-        }
+        return asdict(self)
 
     def fits_species(self, species: Species) -> bool:
         """Whether one patient of this species could be housed here now.
