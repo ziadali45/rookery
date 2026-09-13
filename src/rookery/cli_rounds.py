@@ -6,9 +6,11 @@ import argparse
 
 from rookery.care_tasks import (
     TASK_STATUSES,
+    complete_care_task,
     generate_care_tasks,
     list_care_tasks,
     overdue_care_tasks,
+    skip_care_task,
 )
 from rookery.render import emit, emit_rows
 from rookery.store import Store
@@ -31,6 +33,15 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     listing.add_argument("--date", default=None, help="due date YYYY-MM-DD (UTC)")
     overdue = round_commands.add_parser("overdue", help="list overdue pending tasks")
     overdue.add_argument("--now", default=None, help="ISO-8601 with offset; default now")
+    complete = round_commands.add_parser("complete", help="complete a care task")
+    complete.add_argument("task_id", type=int)
+    complete.add_argument("--actor", required=True)
+    complete.add_argument("--by", required=True, help="person who did the task")
+    complete.add_argument("--at", default=None, help="ISO-8601 with offset; default now")
+    skip = round_commands.add_parser("skip", help="skip a care task with a reason")
+    skip.add_argument("task_id", type=int)
+    skip.add_argument("--actor", required=True)
+    skip.add_argument("--reason", required=True)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -50,6 +61,21 @@ def run(store: Store, args: argparse.Namespace) -> int:
                 f" ({result.already_existed} already existed)"
             ),
         )
+        return 0
+    if args.round_command == "complete":
+        task = complete_care_task(
+            store,
+            actor=args.actor,
+            task_id=args.task_id,
+            completed_by_slug=args.by,
+            completed_at=parse_timestamp(args.at, field="at") if args.at else None,
+        )
+        dose = f" dose {task.dose_milli_mg} milli-mg" if task.dose_milli_mg else ""
+        emit(task.to_dict(), as_json=args.json, text=f"completed task {task.id}{dose}")
+        return 0
+    if args.round_command == "skip":
+        task = skip_care_task(store, actor=args.actor, task_id=args.task_id, reason=args.reason)
+        emit(task.to_dict(), as_json=args.json, text=f"skipped task {task.id}")
         return 0
     if args.round_command == "overdue":
         now = parse_timestamp(args.now, field="now") if args.now else None

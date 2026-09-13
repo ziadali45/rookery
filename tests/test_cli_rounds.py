@@ -61,3 +61,16 @@ def test_round_list_empty_exits_one(db: str, capsys: pytest.CaptureFixture[str])
     capsys.readouterr()
     assert run_cli(db, "round", "list") == 1
     assert "no care tasks yet" in capsys.readouterr().out
+
+
+def test_round_complete_and_skip(plan_db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert generate(plan_db) == 0
+    capsys.readouterr()
+    complete = ("round", "complete", "3", "--actor", "ada", "--by", "vera-vet")
+    assert run_cli(plan_db, *complete) == 0
+    assert "completed task 3 dose 500 milli-mg" in capsys.readouterr().out
+    assert run_cli(plan_db, *complete) == 1
+    assert "invalid_transition" in capsys.readouterr().err
+    skip = ("round", "skip", "1", "--actor", "ada", "--reason", "Refused food")
+    assert run_cli_json(plan_db, *skip) == 0
+    assert json.loads(capsys.readouterr().out)["skip_reason"] == "Refused food"
