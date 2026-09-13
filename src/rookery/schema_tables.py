@@ -97,4 +97,5 @@ TABLES = (
     "risk_assessments",
     "risk_reviews",
     "coshh_substances",
+    "safety_drills",
 )
