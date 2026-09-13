@@ -9,13 +9,7 @@ from datetime import datetime
 from rookery.records import DictRecord
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store
-from rookery.validation import (
-    require_actor,
-    require_name,
-    require_non_negative_int,
-    require_range,
-    slugify,
-)
+from rookery.validation import require_non_negative_int, require_range
 
 
 @dataclass(frozen=True)
@@ -49,19 +43,14 @@ def create_tier(
     benefits: str = "",
     now: datetime | None = None,
 ) -> MembershipTier:
-    actor = require_actor(actor)
-    name = require_name(name)
     require_non_negative_int(price_cents, field="price_cents")
     require_range(duration_days, field="duration_days", low=1, high=3650)
-    slug = slugify(name)
     values = {
-        "slug": slug,
-        "name": name,
         "price_cents": price_cents,
         "duration_days": duration_days,
         "benefits": benefits.strip(),
     }
-    return TIERS.create(store, actor=actor, slug=slug, values=values, now=now)
+    return TIERS.create_named(store, actor=actor, name=name, values=values, now=now)
 
 
 def get_tier(store: Store, slug: str) -> MembershipTier:
