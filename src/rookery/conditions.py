@@ -16,7 +16,7 @@ from datetime import datetime
 from rookery.records import DictRecord
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store
-from rookery.validation import require_choice, require_range
+from rookery.validation import require_choice, require_optional_choice, require_range
 
 CATEGORIES = ("bacterial", "viral", "fungal", "parasitic", "other")
 PPE_LEVELS = ("standard", "enhanced", "full")
@@ -79,5 +79,6 @@ def require_condition(conn: sqlite3.Connection, slug: str) -> sqlite3.Row:
     return CONDITIONS.require_row(conn, slug)
 
 
-def list_conditions(store: Store) -> list[Condition]:
-    return CONDITIONS.list(store)
+def list_conditions(store: Store, *, category: str | None = None) -> list[Condition]:
+    require_optional_choice(category, CATEGORIES, field="category")
+    return CONDITIONS.list_filtered(store, category=category)
