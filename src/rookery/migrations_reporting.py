@@ -86,4 +86,22 @@ REPORTING_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON report_approvals (pack_id, decided_on, id);
         """,
     ),
+    (
+        90,
+        """
+        CREATE TABLE report_distributions (
+            id INTEGER PRIMARY KEY,
+            pack_id INTEGER NOT NULL REFERENCES report_packs (id),
+            channel TEXT NOT NULL CHECK (channel IN
+                ('website', 'email', 'post', 'partner', 'regulator-portal')),
+            recipient TEXT NOT NULL,
+            sent_on TEXT NOT NULL,
+            copies INTEGER NOT NULL DEFAULT 1 CHECK (copies >= 1),
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+        );
+        CREATE INDEX report_distributions_pack_idx
+            ON report_distributions (pack_id, sent_on, id);
+        """,
+    ),
 )

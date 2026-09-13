@@ -115,4 +115,5 @@ TABLES = (
     "report_sections",
     "report_figures",
     "report_approvals",
+    "report_distributions",
 )

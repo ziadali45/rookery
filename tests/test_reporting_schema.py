@@ -27,3 +27,7 @@ def test_report_figures_table_exists(store: Store) -> None:
 
 def test_report_approvals_table_exists(store: Store) -> None:
     assert BUILD_SCHEMA_VERSION >= 89 and "report_approvals" in TABLES
+
+
+def test_report_distributions_table_exists(store: Store) -> None:
+    assert BUILD_SCHEMA_VERSION >= 90 and "report_distributions" in TABLES
