@@ -16,7 +16,7 @@ from rookery.records import DictRecord
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store
 from rookery.transitions import transition_slug_status
-from rookery.validation import require_actor, require_name, require_range, slugify
+from rookery.validation import due_state, require_actor, require_name, require_range, slugify
 
 RISK_STATUSES = ("open", "reviewed", "closed")
 _TRANSITIONS: dict[str, frozenset[str]] = {
@@ -59,10 +59,7 @@ class RiskAssessment(DictRecord):
     def review_state(self, as_of: date) -> str:
         if self.status == "closed":
             return "closed"
-        days = (date.fromisoformat(self.review_due_on) - as_of).days
-        if days < 0:
-            return "overdue"
-        return "due-soon" if days <= 30 else "clear"
+        return due_state(self.review_due_on, as_of)
 
 
 RISKS = SlugEntity(
