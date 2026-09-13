@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 from rookery.errors import ConflictError, NotFoundError
-from rookery.records import DictRecord, fetch_record
+from rookery.records import DictRecord, fetch_record, list_records
 from rookery.store import Store, insert_row
 from rookery.validation import require_actor, require_name, stamp_now
 
@@ -82,3 +82,19 @@ def add_deadline(
         )
         store.audit(actor, "deadline", "grant", grant_slug, f"{label} due {due_on}", now)
     return _get(store, deadline_id)
+
+
+def list_deadlines(store: Store, *, grant_slug: str | None = None) -> list[GrantDeadline]:
+    if grant_slug is not None:
+        row = store.connection.execute(
+            "SELECT id FROM grants WHERE slug = ?", (grant_slug,)
+        ).fetchone()
+        if row is None:
+            raise NotFoundError(f"no such grant: {grant_slug}")
+    return list_records(
+        store.connection,
+        GrantDeadline,
+        f"{_SELECT} WHERE (? IS NULL OR grants.slug = ?)"
+        " ORDER BY grant_deadlines.due_on, grant_deadlines.id",
+        (grant_slug, grant_slug),
+    )
