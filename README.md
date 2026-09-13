@@ -5,10 +5,11 @@ centre: the place injured, orphaned, and displaced wild animals are
 admitted, treated, housed, fed, medicated, assessed, and — when they are
 ready — released back where they belong.
 
-Today it tracks species profiles and their care requirements, and the
-enclosures patients are housed in, with habitat, capacity in size-class
-units, and explicit status transitions. The wider centre workflow —
-patients, housing rules, feeding and medication rounds, shifts, release
+Today it tracks species profiles and their care requirements, the
+enclosures patients are housed in, and the patients themselves from
+admission through stabilising and care to release, transfer, or death —
+with explicit status transitions at every step. The wider centre
+workflow — housing rules, feeding and medication rounds, shifts, release
 assessments, stock batches, and donations and care costs — is being built
 area by area on the same foundations. Cross-entity rules are enforced in
 the domain layer, and every mutation is audited with a named actor.
@@ -28,6 +29,12 @@ python -m rookery --db centre.db species list
 python -m rookery --db centre.db enclosure add --actor ada \
     --name "North Aviary" --habitat aviary --capacity-units 8
 python -m rookery --db centre.db enclosure list
+python -m rookery --db centre.db patient admit --actor ada --code kite-001 \
+    --species red-kite --name "Kite patient" --enclosure north-aviary \
+    --weight-g 1100
+python -m rookery --db centre.db patient transition kite-001 \
+    --actor ada --to stabilising
+python -m rookery --db centre.db patient list
 ```
 
 Every mutation requires `--actor`, the name recorded in the audit trail.
