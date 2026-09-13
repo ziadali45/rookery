@@ -11,7 +11,7 @@ never disagree with the due time.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 
 from rookery.care_plans import active_care_plan
@@ -23,7 +23,7 @@ from rookery.errors import (
     StateTransitionError,
 )
 from rookery.medications import dose_milli_mg
-from rookery.records import row_record
+from rookery.records import DictRecord, row_record
 from rookery.store import Store
 from rookery.validation import format_timestamp, require_actor, require_name
 from rookery.weights import weight_summary
@@ -34,7 +34,7 @@ ROUND_ANCHOR = time(8, 0)
 
 
 @dataclass(frozen=True)
-class CareTask:
+class CareTask(DictRecord):
     id: int
     care_plan_id: int
     patient_code: str
@@ -51,19 +51,13 @@ class CareTask:
     created_at: str
     updated_at: str
 
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
-
 
 @dataclass(frozen=True)
-class GenerationResult:
+class GenerationResult(DictRecord):
     patient_code: str
     care_plan_id: int
     created: int
     already_existed: int
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
 
 
 _SELECT = (

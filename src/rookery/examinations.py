@@ -9,12 +9,12 @@ exact integers end to end.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import InvalidInputError, NotFoundError, PermissionRuleError
 from rookery.patients import require_open_patient, require_patient_id
-from rookery.records import row_record
+from rookery.records import DictRecord, row_record
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -29,7 +29,7 @@ EXAMINER_ROLES = frozenset({"vet", "vet-nurse"})
 
 
 @dataclass(frozen=True)
-class Examination:
+class Examination(DictRecord):
     id: int
     patient_code: str
     examiner_slug: str
@@ -41,9 +41,6 @@ class Examination:
     hydration_percent: int | None
     temperature_milli_c: int | None
     created_at: str
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
 
 
 _SELECT = (
