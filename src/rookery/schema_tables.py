@@ -85,4 +85,5 @@ TABLES = (
     "research_samples",
     "sample_custody_events",
     "publications",
+    "permit_condition_checks",
 )
