@@ -121,4 +121,5 @@ TABLES = (
     "archival_runs",
     "archival_items",
     "disposal_records",
+    "drop_channels",
 )

@@ -18,6 +18,7 @@ from rookery.migrations_compliance import (
     COMPLIANCE_MIGRATIONS,
 )
 from rookery.migrations_disease import DISEASE_MIGRATIONS
+from rookery.migrations_drops import DROP_MIGRATIONS
 from rookery.migrations_education import EDUCATION_MIGRATIONS
 from rookery.migrations_facility import FACILITY_MIGRATIONS
 from rookery.migrations_fleet import FLEET_MIGRATIONS
@@ -54,4 +55,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + PARTNERSHIP_MIGRATIONS
     + REPORTING_MIGRATIONS
     + RETENTION_MIGRATIONS
+    + DROP_MIGRATIONS
 )

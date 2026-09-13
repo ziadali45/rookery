@@ -1,0 +1,7 @@
+"""Schema shape for file drops."""
+
+from rookery.store import BUILD_SCHEMA_VERSION, TABLES, Store
+
+
+def test_drop_channels_table_exists(store: Store) -> None:
+    assert BUILD_SCHEMA_VERSION >= 96 and "drop_channels" in TABLES
