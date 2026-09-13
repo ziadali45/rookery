@@ -120,4 +120,5 @@ TABLES = (
     "retention_holds",
     "archival_runs",
     "archival_items",
+    "disposal_records",
 )

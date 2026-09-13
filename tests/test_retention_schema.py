@@ -17,3 +17,7 @@ def test_archival_runs_table_exists(store: Store) -> None:
 
 def test_archival_items_table_exists(store: Store) -> None:
     assert BUILD_SCHEMA_VERSION >= 94 and "archival_items" in TABLES
+
+
+def test_disposal_records_table_exists(store: Store) -> None:
+    assert BUILD_SCHEMA_VERSION >= 95 and "disposal_records" in TABLES

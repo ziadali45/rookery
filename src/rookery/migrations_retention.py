@@ -80,4 +80,25 @@ RETENTION_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON archival_items (run_id, outcome, id);
         """,
     ),
+    (
+        95,
+        """
+        CREATE TABLE disposal_records (
+            id INTEGER PRIMARY KEY,
+            policy_id INTEGER NOT NULL REFERENCES retention_policies (id),
+            method TEXT NOT NULL CHECK (method IN
+                ('shred', 'incinerate', 'secure-delete', 'return')),
+            disposed_on TEXT NOT NULL,
+            items_count INTEGER NOT NULL CHECK (items_count >= 1),
+            authorised_by TEXT NOT NULL,
+            witness TEXT NOT NULL,
+            certificate_ref TEXT NOT NULL UNIQUE,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            CHECK (authorised_by != witness)
+        );
+        CREATE INDEX disposal_records_policy_idx
+            ON disposal_records (policy_id, disposed_on, id);
+        """,
+    ),
 )
