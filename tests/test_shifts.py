@@ -3,9 +3,14 @@ from datetime import datetime, timezone
 import pytest
 
 from helpers import make_person
-from rookery.errors import ConflictError, InvalidInputError, NotFoundError
+from rookery.errors import (
+    ConflictError,
+    InvalidInputError,
+    NotFoundError,
+    StateTransitionError,
+)
 from rookery.people import change_person_status
-from rookery.shifts import Shift, get_shift, list_shifts, schedule_shift
+from rookery.shifts import Shift, cancel_shift, get_shift, list_shifts, schedule_shift
 from rookery.store import Store
 
 START = datetime(2026, 12, 22, 8, tzinfo=timezone.utc)
@@ -90,3 +95,18 @@ def test_list_shifts_filters(store: Store) -> None:
         list_shifts(store, on_date="23-12-2026")
     with pytest.raises(InvalidInputError):
         list_shifts(store, status="done")
+
+
+def test_cancel_shift_frees_window_and_requires_reason(store: Store) -> None:
+    make_person(store)
+    schedule(store)
+    with pytest.raises(InvalidInputError):
+        cancel_shift(store, actor="ada", shift_id=1, reason="  ")
+    cancelled = cancel_shift(store, actor="ada", shift_id=1, reason="Sick leave")
+    assert cancelled.status == "cancelled"
+    assert cancelled.cancel_reason == "Sick leave"
+    with pytest.raises(StateTransitionError):
+        cancel_shift(store, actor="ada", shift_id=1, reason="Again")
+    assert schedule(store).id == 2
+    with pytest.raises(NotFoundError):
+        cancel_shift(store, actor="ada", shift_id=99, reason="Ghost")

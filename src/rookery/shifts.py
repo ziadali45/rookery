@@ -14,10 +14,21 @@ import sqlite3
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 
-from rookery.errors import ConflictError, InvalidInputError, NotFoundError
+from rookery.errors import (
+    ConflictError,
+    InvalidInputError,
+    NotFoundError,
+    StateTransitionError,
+)
 from rookery.people import ROLES
 from rookery.store import Store
-from rookery.validation import format_timestamp, parse_date, require_actor, require_choice
+from rookery.validation import (
+    format_timestamp,
+    parse_date,
+    require_actor,
+    require_choice,
+    require_name,
+)
 
 SHIFT_STATUSES = ("scheduled", "cancelled")
 MAX_SHIFT_LENGTH = timedelta(hours=16)
@@ -145,3 +156,40 @@ def list_shifts(
         (person_slug, person_slug, on_date, on_date, status, status),
     ).fetchall()
     return [_from_row(row) for row in rows]
+
+
+def cancel_shift(
+    store: Store, *, actor: str, shift_id: int, reason: str, now: datetime | None = None
+) -> Shift:
+    """Cancel a scheduled shift; the reason is required and audited.
+
+    A cancelled shift frees its window, so the same person can be
+    scheduled again over those hours.
+    """
+    actor = require_actor(actor)
+    reason = require_name(reason, field="cancel reason")
+    stamp = format_timestamp(now if now is not None else datetime.now(timezone.utc))
+    with store.transaction() as conn:
+        row = conn.execute(
+            "SELECT shifts.status, people.slug AS person_slug FROM shifts"
+            " JOIN people ON people.id = shifts.person_id WHERE shifts.id = ?",
+            (shift_id,),
+        ).fetchone()
+        if row is None:
+            raise NotFoundError(f"no such shift: {shift_id}")
+        if str(row["status"]) != "scheduled":
+            raise StateTransitionError(f"shift {shift_id} is already {row['status']}")
+        conn.execute(
+            "UPDATE shifts SET status = 'cancelled', cancel_reason = ?, updated_at = ?"
+            " WHERE id = ?",
+            (reason, stamp, shift_id),
+        )
+        store.audit(
+            actor=actor,
+            action="shift:cancel",
+            entity="person",
+            entity_id=str(row["person_slug"]),
+            detail=f"shift={shift_id} reason={reason}",
+            now=now,
+        )
+    return get_shift(store, shift_id)
