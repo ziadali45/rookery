@@ -15,6 +15,7 @@ from rookery.cli_common import (
 )
 from rookery.education_feedback import list_feedback, record_feedback
 from rookery.education_reports import (
+    available_guides,
     education_income,
     feedback_summary,
     guide_workload,
@@ -76,6 +77,8 @@ def register(commands: SubParsers) -> None:
     upcoming = add_command(group, "upcoming", "upcoming visits")
     upcoming.add_argument("--as-of", default=None)
     upcoming.add_argument("--within-days", type=int, default=14)
+    guides = add_command(group, "guides-available", "guides free on a date")
+    add_required(guides, "--on")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -174,6 +177,13 @@ def run(store: Store, args: argparse.Namespace) -> int:
             args,
             ["id", "school_name", "visit_on", "children", "guide_slug"],
             "no upcoming visits",
+        )
+    if verb == "guides-available":
+        return emit_list(
+            available_guides(store, parse_date(args.on, field="on")),
+            args,
+            ["guide_slug", "name", "expires_on"],
+            "no guides available",
         )
     return emit_list(
         list_visits(store, status=args.status),

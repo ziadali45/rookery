@@ -419,7 +419,7 @@ answer.
 | `education visit-book` / `visits` / `visit-status` / `visit-fee` / `upcoming` | School visits |
 | `education talk-schedule` / `talks` / `talk-status` | Talks |
 | `education feedback` / `feedback-list` / `feedback-summary` | Feedback scores |
-| `education monthly` / `guides` / `income` | Education reports |
+| `education monthly` / `guides` / `income` / `guides-available` | Education reports |
 | `doctor` | Read-only health checks; exit 1 findings, 2 unusable |
 | `audit list` / `show` / `export` | Audit trail filters; JSON-lines export |
 | `backup PATH` / `restore PATH` | Online snapshot + SHA-256 sidecar; verified restore |
