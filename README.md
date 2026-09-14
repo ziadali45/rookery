@@ -391,7 +391,7 @@ answer.
 | `grant add` / `list` / `show` / `status` | Grants with derived spend and remaining |
 | `grant deadline` / `deadlines` / `submit` / `overdue` / `due-soon` | Grant deadlines |
 | `grant link-cost` / `unlink-cost` / `spend` / `report` / `expiring` | Grant spend and reports |
-| `budget set` / `list` / `phasing` / `variance` / `forecast` / `total` / `monthly` | Budgets |
+| `budget set` / `list` / `phasing` / `variance` / `forecast` / `total` / `monthly` / `unbudgeted` | Budgets |
 | `doctor` | Read-only health checks; exit 1 findings, 2 unusable |
 | `audit list` / `show` / `export` | Audit trail filters; JSON-lines export |
 | `backup PATH` / `restore PATH` | Online snapshot + SHA-256 sidecar; verified restore |
