@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 from rookery.errors import ConflictError, InvalidInputError
-from rookery.people import ROLES, require_active_person
+from rookery.people import ROLES, require_active_person, require_qualification
 from rookery.records import DictRecord, get_by_id, list_by_status
 from rookery.store import Store, insert_row
 from rookery.validation import (
@@ -99,15 +99,9 @@ def book_visit(
     stamp = stamp_now(now)
     with store.transaction() as conn:
         guide = require_active_person(conn, guide_slug, roles=frozenset(ROLES), label="guide")
-        qualified = conn.execute(
-            "SELECT 1 FROM qualifications WHERE person_id = ?"
-            " AND kind = 'education-guide' AND issued_on <= ? AND expires_on >= ?",
-            (int(guide["id"]), visit_on.isoformat(), visit_on.isoformat()),
-        ).fetchone()
-        if qualified is None:
-            raise ConflictError(
-                f"{guide_slug} holds no education-guide qualification on {visit_on}"
-            )
+        require_qualification(
+            conn, int(guide["id"]), slug=guide_slug, kind="education-guide", day=visit_on
+        )
         booked = conn.execute(
             "SELECT COALESCE(SUM(children + adults), 0) AS total FROM school_visits"
             " WHERE visit_on = ? AND status != 'cancelled'",
