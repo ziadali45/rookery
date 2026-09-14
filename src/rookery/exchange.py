@@ -68,6 +68,8 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "membership_tiers",
         "members",
         "membership_periods",
+        "events",
+        "event_bookings",
     ),
     "facility": (
         "work_orders",
