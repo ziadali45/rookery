@@ -112,14 +112,8 @@ def receive_batch(
             occurred_on=received_on,
             stamp=stamp,
         )
-        store.audit(
-            actor=actor,
-            action="receive",
-            entity="stock_batch",
-            entity_id=f"{item_slug}:{lot_code}",
-            detail=f"{quantity_milli} milli-units, expires {expiry_on}",
-            now=now,
-        )
+        detail = f"{quantity_milli} milli-units, expires {expiry_on}"
+        store.audit(actor, "receive", "stock_batch", f"{item_slug}:{lot_code}", detail, now)
     return get_batch(store, batch_id)
 
 

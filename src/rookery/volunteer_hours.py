@@ -71,14 +71,8 @@ def log_volunteer_hours(
                 "created_at": moment,
             },
         )
-        store.audit(
-            actor=actor,
-            action="log-hours",
-            entity="person",
-            entity_id=person_slug,
-            detail=f"{minutes} minutes on {worked_on}",
-            now=now,
-        )
+        detail = f"{minutes} minutes on {worked_on}"
+        store.audit(actor, "log-hours", "person", person_slug, detail, now)
     return fetch_record(
         store.connection,
         VolunteerHours,

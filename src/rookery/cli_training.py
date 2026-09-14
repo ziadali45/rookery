@@ -4,7 +4,16 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.cli_common import add_command, add_group, add_period, add_status_filter, parse_period
+from rookery.cli_common import (
+    add_command,
+    add_group,
+    add_optional,
+    add_period,
+    add_required,
+    add_required_ints,
+    add_status_filter,
+    parse_period,
+)
 from rookery.enrolments import cancel_enrolment, enrol, list_enrolments
 from rookery.errors import InvalidInputError
 from rookery.people import QUALIFICATION_KINDS
@@ -26,7 +35,7 @@ from rookery.volunteer_hours import log_volunteer_hours, volunteer_recognition
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     course = add_group(commands, "course", "training courses")
     create = add_command(course, "create", "create a course", actor=True)
-    create.add_argument("--title", required=True)
+    add_required(create, "--title")
     create.add_argument("--description", default="")
     create.add_argument("--qualification", choices=QUALIFICATION_KINDS, default=None)
     create.add_argument("--validity-days", type=int, default=None)
@@ -35,20 +44,19 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     session = add_group(commands, "session", "course sessions")
     schedule = add_command(session, "schedule", "schedule a session", actor=True)
     schedule.add_argument("code")
-    schedule.add_argument("--course", required=True)
-    schedule.add_argument("--trainer", required=True)
+    add_required(schedule, "--course", "--trainer")
     schedule.add_argument("--starts-at", required=True, help="ISO timestamp with offset")
     schedule.add_argument("--ends-at", required=True, help="ISO timestamp with offset")
-    schedule.add_argument("--capacity", required=True, type=int)
+    add_required_ints(schedule, "--capacity")
     schedule.add_argument("--location", default="")
     listing = add_command(session, "list", "list sessions")
-    listing.add_argument("--course", default=None)
+    add_optional(listing, "--course")
     add_status_filter(listing, SESSION_STATUSES)
     show = add_command(session, "show", "show one session")
     show.add_argument("code")
     cancel = add_command(session, "cancel", "cancel a session", actor=True)
     cancel.add_argument("code")
-    cancel.add_argument("--reason", required=True)
+    add_required(cancel, "--reason")
     complete = add_command(session, "complete", "complete with attendance", actor=True)
     complete.add_argument("code")
     complete.add_argument("--present", action="append", default=[], dest="present")
@@ -57,19 +65,18 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     enrol_group = add_group(commands, "enrol", "session enrolment")
     add = add_command(enrol_group, "add", "enrol a learner", actor=True)
     add.add_argument("session")
-    add.add_argument("--person", required=True)
+    add_required(add, "--person")
     drop = add_command(enrol_group, "cancel", "cancel an enrolment", actor=True)
     drop.add_argument("session")
-    drop.add_argument("--person", required=True)
+    add_required(drop, "--person")
     enrol_list = add_command(enrol_group, "list", "list enrolments")
     enrol_list.add_argument("session")
 
     volunteer = add_group(commands, "volunteer", "volunteer hours")
     log = add_command(volunteer, "log", "log volunteer hours", actor=True)
-    log.add_argument("--person", required=True)
+    add_required(log, "--person", "--activity")
     log.add_argument("--on", required=True, help="YYYY-MM-DD")
-    log.add_argument("--minutes", required=True, type=int)
-    log.add_argument("--activity", required=True)
+    add_required_ints(log, "--minutes")
     recognition = add_command(volunteer, "recognition", "hours and thresholds")
     add_period(recognition)
 

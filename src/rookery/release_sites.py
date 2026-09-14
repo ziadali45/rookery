@@ -14,7 +14,7 @@ from datetime import datetime
 from rookery.errors import InvalidInputError, NotFoundError, StateTransitionError
 from rookery.records import DictRecord, row_record
 from rookery.species import HABITATS
-from rookery.store import Store, fetch_by_slug, insert_row, require_slug_free
+from rookery.store import Store, create_slug_row, fetch_by_slug
 from rookery.validation import (
     require_actor,
     require_choice,
@@ -68,25 +68,25 @@ def create_release_site(
     require_choice(habitat, HABITATS, field="habitat")
     _require_coordinates(latitude_microdeg, longitude_microdeg)
     slug = slugify(name)
-    stamp = stamp_now(now)
-    with store.transaction() as conn:
-        require_slug_free(conn, "release_sites", slug, label="release site")
-        insert_row(
-            conn,
-            "release_sites",
-            {
-                "slug": slug,
-                "name": name,
-                "habitat": habitat,
-                "latitude_microdeg": latitude_microdeg,
-                "longitude_microdeg": longitude_microdeg,
-                "suitability_notes": suitability_notes.strip(),
-                "status": "active",
-                "created_at": stamp,
-                "updated_at": stamp,
-            },
-        )
-        store.audit(actor=actor, action="create", entity="release_site", entity_id=slug, now=now)
+    values = {
+        "slug": slug,
+        "name": name,
+        "habitat": habitat,
+        "latitude_microdeg": latitude_microdeg,
+        "longitude_microdeg": longitude_microdeg,
+        "suitability_notes": suitability_notes.strip(),
+        "status": "active",
+    }
+    create_slug_row(
+        store,
+        "release_sites",
+        slug,
+        label="release site",
+        entity="release_site",
+        actor=actor,
+        values=values,
+        now=now,
+    )
     return get_release_site(store, slug)
 
 
@@ -124,5 +124,5 @@ def retire_release_site(
             "UPDATE release_sites SET status = 'retired', updated_at = ? WHERE slug = ?",
             (stamp, slug),
         )
-        store.audit(actor=actor, action="retire", entity="release_site", entity_id=slug, now=now)
+        store.audit(actor, "retire", "release_site", slug, "", now)
     return get_release_site(store, slug)

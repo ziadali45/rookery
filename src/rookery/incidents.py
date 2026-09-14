@@ -127,14 +127,7 @@ def report_incident(
                 "updated_at": moment,
             },
         )
-        store.audit(
-            actor=actor,
-            action="report",
-            entity="incident",
-            entity_id=code,
-            detail=f"{kind} severity={severity}",
-            now=now,
-        )
+        store.audit(actor, "report", "incident", code, f"{kind} severity={severity}", now)
     return get_incident(store, code)
 
 

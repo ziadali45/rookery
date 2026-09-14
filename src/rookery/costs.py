@@ -109,13 +109,7 @@ def record_cost(
             ),
         )
         cost_id = int(cursor.lastrowid or 0)
-        store.audit(
-            actor=actor,
-            action="cost",
-            entity="cost",
-            entity_id=str(cost_id),
-            detail=f"{category} {amount_cents} cents patient={patient_code or 'general'}",
-            now=now,
-        )
+        detail = f"{category} {amount_cents} cents patient={patient_code or 'general'}"
+        store.audit(actor, "cost", "cost", str(cost_id), detail, now)
     row = store.connection.execute(f"{_SELECT} WHERE costs.id = ?", (cost_id,)).fetchone()
     return row_record(Cost, row)

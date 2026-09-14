@@ -177,14 +177,7 @@ def admit_patient(
                 stamp,
             ),
         )
-        store.audit(
-            actor=actor,
-            action="admit",
-            entity="patient",
-            entity_id=code,
-            detail=f"species={species_slug}",
-            now=now,
-        )
+        store.audit(actor, "admit", "patient", code, f"species={species_slug}", now)
     return get_patient(store, code)
 
 
@@ -275,12 +268,5 @@ def transition_patient(
             detail += f"; assessment {assessment_id}"
         if terminal and row["enclosure_slug"] is not None:
             detail += f"; vacated {row['enclosure_slug']}"
-        store.audit(
-            actor=actor,
-            action=f"status:{new_status}",
-            entity="patient",
-            entity_id=code,
-            detail=detail,
-            now=now,
-        )
+        store.audit(actor, f"status:{new_status}", "patient", code, detail, now)
     return get_patient(store, code)

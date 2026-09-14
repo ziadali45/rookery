@@ -71,14 +71,8 @@ def add_incident_action(
                 "updated_at": moment,
             },
         )
-        store.audit(
-            actor=actor,
-            action="action:add",
-            entity="incident",
-            entity_id=incident_code,
-            detail=f"owner={owner_slug} due={due_on}",
-            now=now,
-        )
+        detail = f"owner={owner_slug} due={due_on}"
+        store.audit(actor, "action:add", "incident", incident_code, detail, now)
     return get_incident_action(store, action_id)
 
 
@@ -127,13 +121,7 @@ def finish_incident_action(
             "UPDATE incident_actions SET status = ?, completed_at = ?, updated_at = ? WHERE id = ?",
             (new_status, moment if new_status == "done" else None, moment, action_id),
         )
-        store.audit(
-            actor=actor,
-            action=f"action:{new_status}",
-            entity="incident-action",
-            entity_id=str(action_id),
-            now=now,
-        )
+        store.audit(actor, f"action:{new_status}", "incident-action", str(action_id), "", now)
     return get_incident_action(store, action_id)
 
 
@@ -170,14 +158,7 @@ def close_incident(
             " updated_at = ? WHERE code = ?",
             (moment, closure_note.strip(), moment, code),
         )
-        store.audit(
-            actor=actor,
-            action="close",
-            entity="incident",
-            entity_id=code,
-            detail=closure_note.strip(),
-            now=now,
-        )
+        store.audit(actor, "close", "incident", code, closure_note.strip(), now)
     return get_incident(store, code)
 
 

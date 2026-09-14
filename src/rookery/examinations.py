@@ -109,14 +109,8 @@ def record_examination(
             ),
         )
         examination_id = int(cursor.lastrowid or 0)
-        store.audit(
-            actor=actor,
-            action="examine",
-            entity="patient",
-            entity_id=patient_code,
-            detail=f"by {examiner_slug} prognosis={prognosis}",
-            now=now,
-        )
+        detail = f"by {examiner_slug} prognosis={prognosis}"
+        store.audit(actor, "examine", "patient", patient_code, detail, now)
     row = store.connection.execute(
         f"{_SELECT} WHERE examinations.id = ?", (examination_id,)
     ).fetchone()

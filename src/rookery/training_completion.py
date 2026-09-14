@@ -102,14 +102,8 @@ def complete_session(
                     continue  # already holds this exact grant; not a second one
                 granted += 1
         present = sum(1 for value in attendance.values() if value)
-        store.audit(
-            actor=actor,
-            action="complete",
-            entity="course-session",
-            entity_id=session_code,
-            detail=f"present={present} granted={granted}",
-            now=now,
-        )
+        detail = f"present={present} granted={granted}"
+        store.audit(actor, "complete", "course-session", session_code, detail, now)
     return CompletionResult(
         session_code=session_code,
         status="completed",
@@ -144,12 +138,5 @@ def cancel_session(
             " updated_at = ? WHERE code = ?",
             (reason.strip(), moment, session_code),
         )
-        store.audit(
-            actor=actor,
-            action="cancel",
-            entity="course-session",
-            entity_id=session_code,
-            detail=reason.strip(),
-            now=now,
-        )
+        store.audit(actor, "cancel", "course-session", session_code, reason.strip(), now)
     return get_session(store, session_code)

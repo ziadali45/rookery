@@ -20,10 +20,14 @@ from rookery import (
     cli_care,
     cli_clinical,
     cli_enclosures,
+    cli_enrichment,
+    cli_events,
     cli_facility,
     cli_finance,
     cli_incidents,
     cli_intake,
+    cli_membership,
+    cli_nutrition,
     cli_operations,
     cli_patients,
     cli_people,
@@ -43,6 +47,67 @@ from rookery.render import emit, emit_error
 from rookery.store import Store
 
 logger = logging.getLogger("rookery.cli")
+
+_MODULES = (
+    cli_operations,
+    cli_species,
+    cli_enclosures,
+    cli_patients,
+    cli_people,
+    cli_care,
+    cli_shifts,
+    cli_rounds,
+    cli_release,
+    cli_finance,
+    cli_stock,
+    cli_intake,
+    cli_transports,
+    cli_facility,
+    cli_training,
+    cli_incidents,
+    cli_reports,
+    cli_clinical,
+    cli_nutrition,
+    cli_enrichment,
+    cli_membership,
+    cli_events,
+)
+_HANDLERS = {
+    "enclosure": cli_enclosures.run,
+    "patient": cli_patients.run,
+    "people": cli_people.run,
+    "exam": cli_care.run,
+    "care-plan": cli_care.run,
+    "shift": cli_shifts.run,
+    "round": cli_rounds.run,
+    "release": cli_release.run,
+    "donor": cli_finance.run,
+    "donate": cli_finance.run,
+    "cost": cli_finance.run,
+    "stock": cli_stock.run,
+    "intake": cli_intake.run,
+    "transport": cli_transports.run,
+    "maintenance": cli_facility.run,
+    "inspect": cli_facility.run,
+    "clean": cli_facility.run,
+    "course": cli_training.run,
+    "session": cli_training.run,
+    "enrol": cli_training.run,
+    "volunteer": cli_training.run,
+    "incident": cli_incidents.run,
+    "report": cli_reports.run,
+    "lab": cli_clinical.run,
+    "prevention": cli_clinical.run,
+    "behaviour": cli_clinical.run,
+    "timeline": cli_clinical.run,
+    "diet": cli_nutrition.run,
+    "enrichment": cli_enrichment.run,
+    "member": cli_membership.run,
+    "event": cli_events.run,
+    "audit": cli_operations.run_audit,
+    "export": cli_operations.run_export,
+    "import": cli_operations.run_import,
+}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -68,24 +133,8 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
 
     commands.add_parser("init", help="create or migrate the centre database")
-    cli_operations.register(commands)
-    cli_species.register(commands)
-    cli_enclosures.register(commands)
-    cli_patients.register(commands)
-    cli_people.register(commands)
-    cli_care.register(commands)
-    cli_shifts.register(commands)
-    cli_rounds.register(commands)
-    cli_release.register(commands)
-    cli_finance.register(commands)
-    cli_stock.register(commands)
-    cli_intake.register(commands)
-    cli_transports.register(commands)
-    cli_facility.register(commands)
-    cli_training.register(commands)
-    cli_incidents.register(commands)
-    cli_reports.register(commands)
-    cli_clinical.register(commands)
+    for module in _MODULES:
+        module.register(commands)
     return parser
 
 
@@ -120,45 +169,8 @@ def _dispatch(args: argparse.Namespace) -> int:
                 text=f"database ready at {config.db} (schema {store.schema_version})",
             )
             return 0
-        if args.command == "enclosure":
-            return cli_enclosures.run(store, args)
-        if args.command == "patient":
-            return cli_patients.run(store, args)
-        if args.command == "people":
-            return cli_people.run(store, args)
-        if args.command in ("exam", "care-plan"):
-            return cli_care.run(store, args)
-        if args.command == "shift":
-            return cli_shifts.run(store, args)
-        if args.command == "round":
-            return cli_rounds.run(store, args)
-        if args.command == "release":
-            return cli_release.run(store, args)
-        if args.command in ("donor", "donate", "cost"):
-            return cli_finance.run(store, args)
-        if args.command == "stock":
-            return cli_stock.run(store, args)
-        if args.command == "intake":
-            return cli_intake.run(store, args)
-        if args.command == "transport":
-            return cli_transports.run(store, args)
-        if args.command in ("maintenance", "inspect", "clean"):
-            return cli_facility.run(store, args)
-        if args.command in ("course", "session", "enrol", "volunteer"):
-            return cli_training.run(store, args)
-        if args.command == "incident":
-            return cli_incidents.run(store, args)
-        if args.command == "report":
-            return cli_reports.run(store, args)
-        if args.command in ("lab", "prevention", "behaviour", "timeline"):
-            return cli_clinical.run(store, args)
-        if args.command == "audit":
-            return cli_operations.run_audit(store, args)
-        if args.command == "export":
-            return cli_operations.run_export(store, args)
-        if args.command == "import":
-            return cli_operations.run_import(store, args)
-        return cli_species.run(store, args)
+        handler = _HANDLERS.get(str(args.command), cli_species.run)
+        return handler(store, args)
     except RookeryError as error:
         logger.warning(
             "command %s failed: %s",

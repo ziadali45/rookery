@@ -13,7 +13,10 @@ from rookery.cli_common import (
     add_group,
     add_notes,
     add_on_date,
+    add_optional,
     add_period,
+    add_required,
+    add_required_ints,
     add_status_filter,
     parse_optional_date,
     parse_optional_timestamp,
@@ -75,3 +78,19 @@ def test_choice_filters_and_optional_parsing() -> None:
     assert parse_optional_date("", field="on") is None
     with pytest.raises(InvalidInputError):
         parse_optional_timestamp("2026-12-20 09:00", field="at")
+
+
+def test_bulk_flag_helpers() -> None:
+    parser = argparse.ArgumentParser()
+    add_required(parser, "--patient", "--observer")
+    add_required_ints(parser, "--minutes")
+    add_optional(parser, "--species")
+    args = parser.parse_args(["--patient", "kite-001", "--observer", "kim", "--minutes", "30"])
+    assert (args.patient, args.observer, args.minutes, args.species) == (
+        "kite-001",
+        "kim",
+        30,
+        None,
+    )
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--patient", "kite-001", "--minutes", "30"])

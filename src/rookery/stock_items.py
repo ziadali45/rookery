@@ -13,14 +13,13 @@ from datetime import datetime
 
 from rookery.errors import NotFoundError
 from rookery.records import DictRecord, row_record
-from rookery.store import Store, fetch_by_slug, insert_row, require_slug_free
+from rookery.store import Store, create_slug_row, fetch_by_slug
 from rookery.validation import (
     require_actor,
     require_choice,
     require_name,
     require_non_negative_int,
     slugify,
-    stamp_now,
 )
 
 STOCK_KINDS = ("food", "medicine", "consumable")
@@ -55,23 +54,23 @@ def create_stock_item(
     require_choice(unit, STOCK_UNITS, field="unit")
     require_non_negative_int(reorder_threshold_milli, field="reorder_threshold_milli")
     slug = slugify(name)
-    stamp = stamp_now(now)
-    with store.transaction() as conn:
-        require_slug_free(conn, "stock_items", slug, label="stock item")
-        insert_row(
-            conn,
-            "stock_items",
-            {
-                "slug": slug,
-                "name": name,
-                "kind": kind,
-                "unit": unit,
-                "reorder_threshold_milli": reorder_threshold_milli,
-                "created_at": stamp,
-                "updated_at": stamp,
-            },
-        )
-        store.audit(actor=actor, action="create", entity="stock_item", entity_id=slug, now=now)
+    values = {
+        "slug": slug,
+        "name": name,
+        "kind": kind,
+        "unit": unit,
+        "reorder_threshold_milli": reorder_threshold_milli,
+    }
+    create_slug_row(
+        store,
+        "stock_items",
+        slug,
+        label="stock item",
+        entity="stock_item",
+        actor=actor,
+        values=values,
+        now=now,
+    )
     return get_stock_item(store, slug)
 
 

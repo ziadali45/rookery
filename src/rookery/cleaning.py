@@ -91,12 +91,7 @@ def record_cleaning(
             },
         )
         store.audit(
-            actor=actor,
-            action="clean",
-            entity="enclosure",
-            entity_id=enclosure_slug,
-            detail=f"kind={kind} on={cleaned_on}",
-            now=now,
+            actor, "clean", "enclosure", enclosure_slug, f"kind={kind} on={cleaned_on}", now
         )
     return fetch_record(
         store.connection,
