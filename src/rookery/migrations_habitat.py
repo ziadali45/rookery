@@ -26,4 +26,24 @@ HABITAT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON grounds_zones (status, kind, slug);
         """,
     ),
+    (
+        77,
+        """
+        CREATE TABLE water_tests (
+            id INTEGER PRIMARY KEY,
+            zone_id INTEGER NOT NULL REFERENCES grounds_zones (id),
+            tested_on TEXT NOT NULL,
+            ph_milli INTEGER NOT NULL CHECK (ph_milli BETWEEN 0 AND 14000),
+            dissolved_oxygen_milli INTEGER NOT NULL
+                CHECK (dissolved_oxygen_milli >= 0),
+            ammonia_milli INTEGER NOT NULL CHECK (ammonia_milli >= 0),
+            temperature_milli_c INTEGER NOT NULL,
+            tested_by_id INTEGER NOT NULL REFERENCES people (id),
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX water_tests_zone_idx
+            ON water_tests (zone_id, tested_on, id);
+        """,
+    ),
 )

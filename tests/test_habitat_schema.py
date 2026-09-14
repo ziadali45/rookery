@@ -10,3 +10,12 @@ def test_grounds_zones_table_exists(store: Store) -> None:
         str(row["name"]) for row in store.connection.execute("PRAGMA table_info(grounds_zones)")
     }
     assert {"slug", "kind", "area_sqm", "status"} <= columns
+
+
+def test_water_tests_table_exists(store: Store) -> None:
+    assert BUILD_SCHEMA_VERSION >= 77
+    assert "water_tests" in TABLES
+    columns = {
+        str(row["name"]) for row in store.connection.execute("PRAGMA table_info(water_tests)")
+    }
+    assert {"zone_id", "ph_milli", "ammonia_milli", "tested_by_id"} <= columns

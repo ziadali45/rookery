@@ -102,4 +102,5 @@ TABLES = (
     "risk_actions",
     "vehicle_defects",
     "grounds_zones",
+    "water_tests",
 )
