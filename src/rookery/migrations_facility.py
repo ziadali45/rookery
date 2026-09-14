@@ -187,4 +187,25 @@ FACILITY_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX incidents_patient_idx ON incidents (patient_id, occurred_at, id);
         """,
     ),
+    (
+        30,
+        """
+        CREATE TABLE incident_actions (
+            id INTEGER PRIMARY KEY,
+            incident_id INTEGER NOT NULL REFERENCES incidents (id),
+            title TEXT NOT NULL,
+            owner_id INTEGER NOT NULL REFERENCES people (id),
+            due_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open'
+                CHECK (status IN ('open', 'done', 'cancelled')),
+            completed_at TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX incident_actions_incident_idx
+            ON incident_actions (incident_id, status, due_on, id);
+        CREATE INDEX incident_actions_owner_idx
+            ON incident_actions (owner_id, status, due_on, id);
+        """,
+    ),
 )

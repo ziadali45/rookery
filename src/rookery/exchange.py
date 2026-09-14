@@ -54,6 +54,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "inspection_items",
         "cleaning_records",
         "incidents",
+        "incident_actions",
     ),
     "audit": ("audit_log",),
 }
