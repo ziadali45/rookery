@@ -5,17 +5,9 @@ from __future__ import annotations
 import pytest
 
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError
-from rookery.membership_tiers import MembershipTier, create_tier
+from rookery.membership_tiers import TIERS, MembershipTier, create_tier
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store
-
-TIERS = SlugEntity(
-    table="membership_tiers",
-    label="membership tier",
-    entity="membership_tier",
-    record_type=MembershipTier,
-    order_by="price_cents, id",
-)
 
 
 def test_unknown_table_is_refused_at_declaration() -> None:
