@@ -11,6 +11,7 @@ from rookery.disease_reports import (
     clearance_pending,
     isolation_pressure,
     notifiable_cases,
+    outbreak_summary,
 )
 from rookery.store import Store
 
@@ -42,3 +43,4 @@ def test_cases_and_pressure(store: Store) -> None:
             now=later,
         )
     assert clearance_pending(store, as_of=date(2027, 1, 12))[0].negatives == 1
+    assert outbreak_summary(store) == []
