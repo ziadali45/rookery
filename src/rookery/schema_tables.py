@@ -111,4 +111,5 @@ TABLES = (
     "partner_mous",
     "partner_referrals",
     "shared_protocols",
+    "report_packs",
 )

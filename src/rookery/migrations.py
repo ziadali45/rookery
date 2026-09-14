@@ -28,6 +28,7 @@ from rookery.migrations_habitat import HABITAT_MIGRATIONS
 from rookery.migrations_intake import INTAKE_MIGRATIONS
 from rookery.migrations_partnerships import PARTNERSHIP_MIGRATIONS
 from rookery.migrations_release_finance import RELEASE_FINANCE_MIGRATIONS
+from rookery.migrations_reporting import REPORTING_MIGRATIONS
 from rookery.migrations_research import RESEARCH_MIGRATIONS
 from rookery.migrations_safety import SAFETY_MIGRATIONS
 
@@ -50,4 +51,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + SAFETY_MIGRATIONS
     + HABITAT_MIGRATIONS
     + PARTNERSHIP_MIGRATIONS
+    + REPORTING_MIGRATIONS
 )
