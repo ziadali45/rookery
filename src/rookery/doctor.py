@@ -161,7 +161,16 @@ def _operational_findings(
             (horizon,),
         ).fetchone()[0]
     )
+    stale_intake = int(
+        conn.execute(
+            "SELECT COUNT(*) FROM intake_reports"
+            " WHERE status IN ('new', 'triaged', 'transporting')"
+            " AND found_at < ?",
+            (format_timestamp(moment - timedelta(days=7)),),
+        ).fetchone()[0]
+    )
     return [
+        _count_finding("stale_intake", stale_intake, "intake report(s) open over 7 days"),
         _count_finding("overdue_tasks", overdue, "overdue pending care task(s)"),
         _count_finding(
             "expiring_qualifications",
@@ -197,6 +206,27 @@ def _orphan_findings(conn: sqlite3.Connection) -> list[Finding]:
             "SELECT COUNT(*) FROM care_tasks t JOIN patients p ON p.id = t.patient_id"
             " WHERE t.status = 'pending' AND p.closed_at IS NOT NULL",
             "pending task(s) for closed patients",
+        ),
+        (
+            "transporting_without_transport",
+            "SELECT COUNT(*) FROM intake_reports r WHERE r.status = 'transporting'"
+            " AND NOT EXISTS (SELECT 1 FROM transports t"
+            "  WHERE t.intake_report_id = r.id"
+            "  AND t.status IN ('assigned', 'en-route', 'arrived'))",
+            "transporting report(s) with no active transport",
+        ),
+        (
+            "admitted_intake_without_patient",
+            "SELECT COUNT(*) FROM intake_reports WHERE outcome = 'admitted' AND patient_id IS NULL",
+            "admitted intake report(s) with no patient",
+        ),
+        (
+            "active_transport_for_closed_intake",
+            "SELECT COUNT(*) FROM transports t"
+            " JOIN intake_reports r ON r.id = t.intake_report_id"
+            " WHERE t.status IN ('assigned', 'en-route', 'arrived')"
+            " AND r.status IN ('admitted', 'closed')",
+            "active transport(s) for closed intake reports",
         ),
     )
     findings: list[Finding] = []

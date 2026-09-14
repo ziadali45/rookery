@@ -12,8 +12,9 @@ from __future__ import annotations
 
 from rookery.migrations_clinical import CLINICAL_MIGRATIONS
 from rookery.migrations_foundation import FOUNDATION_MIGRATIONS
+from rookery.migrations_intake import INTAKE_MIGRATIONS
 from rookery.migrations_release_finance import RELEASE_FINANCE_MIGRATIONS
 
 MIGRATIONS: tuple[tuple[int, str], ...] = (
-    FOUNDATION_MIGRATIONS + CLINICAL_MIGRATIONS + RELEASE_FINANCE_MIGRATIONS
+    FOUNDATION_MIGRATIONS + CLINICAL_MIGRATIONS + RELEASE_FINANCE_MIGRATIONS + INTAKE_MIGRATIONS
 )

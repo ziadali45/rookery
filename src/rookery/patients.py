@@ -11,12 +11,12 @@ kept here.
 
 from __future__ import annotations
 
-import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import ConflictError, NotFoundError, StateTransitionError
 from rookery.housing import validate_housing
+from rookery.patient_refs import TERMINAL_STATUSES
 from rookery.records import DictRecord, row_record
 from rookery.release_gate import require_release_clearance
 from rookery.species import get_species
@@ -39,9 +39,19 @@ PATIENT_STATUSES = (
     "deceased",
     "transferred",
 )
-TERMINAL_STATUSES = frozenset({"released", "deceased", "transferred"})
+
 SEXES = ("unknown", "female", "male")
 AGE_CLASSES = ("juvenile", "subadult", "adult", "unknown")
+ADMISSION_CAUSES = (
+    "injured",
+    "orphaned",
+    "sick",
+    "entangled",
+    "displaced",
+    "confiscated",
+    "other",
+    "unknown",
+)
 
 _ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
     "admitted": frozenset({"stabilising", "deceased", "transferred"}),
@@ -65,6 +75,7 @@ class Patient(DictRecord):
     quarantined: bool
     sex: str
     age_class: str
+    admission_cause: str
     weight_g: int | None
     found_location: str
     condition_notes: str
@@ -98,6 +109,7 @@ def admit_patient(
     name: str,
     sex: str = "unknown",
     age_class: str = "unknown",
+    admission_cause: str = "unknown",
     weight_g: int | None = None,
     found_location: str = "",
     condition_notes: str = "",
@@ -111,6 +123,7 @@ def admit_patient(
     name = require_name(name)
     require_choice(sex, SEXES, field="sex")
     require_choice(age_class, AGE_CLASSES, field="age_class")
+    require_choice(admission_cause, ADMISSION_CAUSES, field="admission_cause")
     if weight_g is not None:
         require_positive_int(weight_g, field="weight_g")
     moment = now if now is not None else datetime.now(timezone.utc)
@@ -145,8 +158,9 @@ def admit_patient(
         conn.execute(
             "INSERT INTO patients"
             " (code, species_id, enclosure_id, name, status, quarantined, sex, age_class,"
-            "  weight_g, found_location, condition_notes, admitted_at, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, 'admitted', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "  admission_cause, weight_g, found_location, condition_notes,"
+            "  admitted_at, created_at, updated_at)"
+            " VALUES (?, ?, ?, ?, 'admitted', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 code,
                 int(species_row["id"]),
@@ -155,6 +169,7 @@ def admit_patient(
                 int(quarantined),
                 sex,
                 age_class,
+                admission_cause,
                 weight_g,
                 found_location.strip(),
                 condition_notes.strip(),
@@ -179,34 +194,6 @@ def get_patient(store: Store, code: str) -> Patient:
     if row is None:
         raise NotFoundError(f"no such patient: {code}")
     return row_record(Patient, row)
-
-
-def require_patient_id(store: Store, code: str) -> int:
-    """Patient id for ``code``, or a typed not-found error.
-
-    One home for the existence check every patient-scoped listing needs,
-    so the error message and code never drift between modules.
-    """
-    row = store.connection.execute("SELECT id FROM patients WHERE code = ?", (code,)).fetchone()
-    if row is None:
-        raise NotFoundError(f"no such patient: {code}")
-    return int(row["id"])
-
-
-def require_open_patient(conn: sqlite3.Connection, code: str) -> sqlite3.Row:
-    """Patient row inside a write transaction, refusing terminal records.
-
-    One home for the closed-record rule every clinical write shares, so
-    examinations, weights, and care plans refuse identically.
-    """
-    row: sqlite3.Row | None = conn.execute(
-        "SELECT id, status, admitted_at FROM patients WHERE code = ?", (code,)
-    ).fetchone()
-    if row is None:
-        raise NotFoundError(f"no such patient: {code}")
-    if str(row["status"]) in TERMINAL_STATUSES:
-        raise StateTransitionError(f"patient {code} is {row['status']}; the record is closed")
-    return row
 
 
 def list_patients(

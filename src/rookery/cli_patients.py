@@ -6,6 +6,7 @@ import argparse
 
 from rookery.housing import house_patient, move_patient, set_quarantine, unhouse_patient
 from rookery.patients import (
+    ADMISSION_CAUSES,
     AGE_CLASSES,
     PATIENT_STATUSES,
     SEXES,
@@ -31,6 +32,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     admit.add_argument("--name", required=True)
     admit.add_argument("--sex", choices=SEXES, default="unknown")
     admit.add_argument("--age-class", choices=AGE_CLASSES, default="unknown")
+    admit.add_argument("--cause", choices=ADMISSION_CAUSES, default="unknown")
     admit.add_argument("--weight-g", type=int, default=None)
     admit.add_argument("--found-location", default="")
     admit.add_argument("--condition", default="", help="condition notes on admission")
@@ -96,6 +98,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             name=args.name,
             sex=args.sex,
             age_class=args.age_class,
+            admission_cause=args.cause,
             weight_g=args.weight_g,
             found_location=args.found_location,
             condition_notes=args.condition,

@@ -241,6 +241,44 @@ Configuration comes from flags over `ROOKERY_DB`,
 over defaults (see `.env.example`); logs go to stderr in text or
 JSON, and mutation logs carry actor, action, and entity.
 
+## 12. Intake, transports, and analytics
+
+```bash
+python -m rookery --db centre.db intake report intake-002 --actor ada \
+    --found-location "Riverside path" \
+    --found-at 2026-12-20T08:30:00+00:00 --condition injured \
+    --species red-kite --species-guess "red kite" --bleeding \
+    --reporter-name "Jo Finder" --reporter-contact jo@example.org
+python -m rookery --db centre.db intake queue
+python -m rookery --db centre.db intake duplicates intake-002
+python -m rookery --db centre.db transport assign trip-002 --actor ada \
+    --intake intake-002 --person vera-vet \
+    --pickup-at 2026-12-20T09:15:00+00:00 --vehicle "van 2"
+python -m rookery --db centre.db transport move trip-002 \
+    --to en-route --actor ada
+python -m rookery --db centre.db report admissions --by species
+python -m rookery --db centre.db report outcomes
+python -m rookery --db centre.db report mortality
+python -m rookery --db centre.db report staff-hours
+python -m rookery --db centre.db report cost-per-day
+python -m rookery --db centre.db report donation-conversion
+python -m rookery --db centre.db report intake-conversion
+```
+
+Triage priority is a stated score: bleeding 40, trapped 30,
+dependent young 20, condition up to 25, juvenile 10, capped at 100;
+the queue is most urgent first. `intake duplicates` only warns —
+same species or guess, same normalised location, found within the
+window — and `intake duplicate CODE --of OTHER` records the human
+decision. `intake admit` converts a report into a linked patient
+(the condition becomes the admission cause); `intake close` records
+released-on-site, deceased-on-arrival, or referred with a reason.
+A driver cannot hold overlapping transports, and cancelling one
+returns its report to the queue. Report rates are basis points
+(10000 = 100%); an empty population reports `None`, never a silent
+zero. Grouped reports accept `--csv`; every report accepts an
+inclusive `--from`/`--to` period (`utilisation` requires both).
+
 ## Reading the output
 
 Text output is for people; add `--json` before the command for scripts.

@@ -60,6 +60,23 @@ ready — released back where they belong.
   donations by month and fund, costs by category and patient, and the
   net position, all net of reversals.
 
+- **Intake and transports** — finder reports with reporter contact,
+  found location/time, circumstances, and species guess, scored for
+  triage by stated weights (bleeding, trapped, dependent young,
+  condition, age class). Possible duplicates are warned about, never
+  silently merged; a person marks the duplicate. Reports convert
+  into linked patient admissions (condition becomes admission cause)
+  or close as released-on-site, deceased-on-arrival, or referred,
+  each with a reason. Transports assign an active driver with
+  overlap conflicts and an assigned → en-route → arrived →
+  completed lifecycle; cancelling returns the report to the queue.
+- **Analytics** — admissions by species/month/cause/age class,
+  outcomes and release/mortality rates, length-of-stay quartiles,
+  mortality by species, enclosure utilisation in unit-days, staff
+  hours by role, cost per patient-day, donation conversion, and
+  intake conversion. Rates are exact basis points; empty
+  populations report unknown, never zero. Grouped reports emit
+  text, JSON, or CSV.
 - **Operations** — structured text/JSON logging on stderr, a `doctor`
   health check (integrity, foreign keys, permissions, schema,
   overdue tasks, expiring qualifications and stock), audit-trail
@@ -105,6 +122,14 @@ python -m rookery --db centre.db enclosure add --actor ada \
     --name "North Aviary" --habitat aviary --capacity-units 8
 python -m rookery --db centre.db people add --actor ada --name "Vera Vet" \
     --email vera@example.org --role vet --joined-on 2026-01-05
+python -m rookery --db centre.db intake report intake-001 --actor ada \
+    --found-location "Riverside path" \
+    --found-at 2026-12-20T08:30:00+00:00 --condition injured \
+    --species red-kite --species-guess "red kite" --bleeding
+python -m rookery --db centre.db intake queue
+python -m rookery --db centre.db transport assign trip-001 --actor ada \
+    --intake intake-001 --person vera-vet \
+    --pickup-at 2026-12-20T08:45:00+00:00 --vehicle "van 2"
 python -m rookery --db centre.db patient admit --actor ada --code kite-001 \
     --species red-kite --name "Kite patient" --enclosure north-aviary \
     --weight-g 1000 --admitted-at 2026-12-20T09:00:00+00:00
@@ -168,6 +193,10 @@ python -m rookery --db centre.db donate report --by fund
 python -m rookery --db centre.db cost report --by net
 python -m rookery --db centre.db enclosure occupancy
 python -m rookery --db centre.db patient list
+python -m rookery --db centre.db report admissions --by cause
+python -m rookery --db centre.db report release-rate
+python -m rookery --db centre.db report stay
+python -m rookery --db centre.db report intake --csv
 python -m rookery --db centre.db doctor
 python -m rookery --db centre.db audit list --limit 5
 python -m rookery --db centre.db backup centre-backup.db
@@ -234,6 +263,13 @@ answer.
 | `backup PATH` / `restore PATH` | Online snapshot + SHA-256 sidecar; verified restore |
 | `export [--group G] [--csv KIND]` | Versioned JSON bundle or flat CSV report |
 | `import PATH [--dry-run]` | All-or-nothing bundle import into an empty database |
+| `intake report` / `list` / `queue` / `show` / `triage` | Finder reports and triage queue |
+| `intake duplicates` / `duplicate` / `close` / `admit` | Duplicate warnings, outcomes, conversion |
+| `transport assign` / `list` / `show` / `move` | Driver assignment and lifecycle |
+| `report admissions` / `outcomes` / `release-rate` | Admission and outcome analytics |
+| `report stay` / `mortality` / `utilisation` | Stay quartiles, mortality, unit-days |
+| `report staff-hours` / `cost-per-day` | Staff hours; cost per patient-day |
+| `report donation-conversion` / `intake` / `intake-conversion` | Conversion analytics |
 
 Run any command with `--help` for its exact flags.
 

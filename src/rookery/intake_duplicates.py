@@ -1,0 +1,85 @@
+"""Possible-duplicate detection for intake reports.
+
+Two finders often report the same animal. Detection is a warning
+surface, never a silent merge: candidates share a species (known or
+guessed), a normalised found location, and a found-time window, and
+a person decides by marking the duplicate explicitly.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+from rookery.errors import ConflictError
+from rookery.intake import (
+    INTAKE_SELECT,
+    OPEN_INTAKE_STATUSES,
+    IntakeReport,
+    get_intake_report,
+    require_open_intake,
+)
+from rookery.records import row_record
+from rookery.store import Store
+from rookery.validation import format_timestamp, require_actor, require_positive_int, stamp_now
+
+DEFAULT_DUPLICATE_WINDOW_DAYS = 3
+
+
+def _normalised(text: str) -> str:
+    return " ".join(text.strip().lower().split())
+
+
+def find_possible_duplicates(
+    store: Store, code: str, *, window_days: int = DEFAULT_DUPLICATE_WINDOW_DAYS
+) -> list[IntakeReport]:
+    require_positive_int(window_days, field="window_days")
+    report = get_intake_report(store, code)
+    found = datetime.fromisoformat(report.found_at.replace("Z", "+00:00"))
+    start = format_timestamp(found - timedelta(days=window_days))
+    end = format_timestamp(found + timedelta(days=window_days))
+    placeholders = ", ".join("?" for _ in OPEN_INTAKE_STATUSES)
+    rows = store.connection.execute(
+        f"{INTAKE_SELECT} WHERE intake_reports.status IN ({placeholders})"
+        " AND intake_reports.code != ?"
+        " AND intake_reports.found_at BETWEEN ? AND ?"
+        " ORDER BY intake_reports.found_at, intake_reports.id",
+        (*OPEN_INTAKE_STATUSES, code, start, end),
+    ).fetchall()
+    location = _normalised(report.found_location)
+    guess = _normalised(report.species_guess)
+    matches = []
+    for row in rows:
+        candidate = row_record(IntakeReport, row)
+        same_species = (
+            report.species_slug is not None and candidate.species_slug == report.species_slug
+        ) or (guess != "" and _normalised(candidate.species_guess) == guess)
+        if same_species and _normalised(candidate.found_location) == location:
+            matches.append(candidate)
+    return matches
+
+
+def mark_duplicate(
+    store: Store, *, actor: str, code: str, duplicate_of: str, now: datetime | None = None
+) -> IntakeReport:
+    actor = require_actor(actor)
+    if code == duplicate_of:
+        raise ConflictError(f"intake report {code} cannot duplicate itself")
+    stamp = stamp_now(now)
+    with store.transaction() as conn:
+        require_open_intake(conn, code)
+        require_open_intake(conn, duplicate_of)
+        conn.execute(
+            "UPDATE intake_reports SET status = 'closed', closed_at = ?,"
+            " duplicate_of_id = (SELECT id FROM intake_reports WHERE code = ?),"
+            " updated_at = ? WHERE code = ?",
+            (stamp, duplicate_of, stamp, code),
+        )
+        store.audit(
+            actor=actor,
+            action="duplicate",
+            entity="intake",
+            entity_id=code,
+            detail=f"duplicate of {duplicate_of}",
+            now=now,
+        )
+    return get_intake_report(store, code)

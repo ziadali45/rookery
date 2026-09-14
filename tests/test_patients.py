@@ -69,6 +69,7 @@ def test_admit_defaults_and_no_enclosure(store: Store) -> None:
     patient = get_patient(store, "kite-002")
     assert patient.sex == "unknown"
     assert patient.age_class == "unknown"
+    assert patient.admission_cause == "unknown"
     assert patient.weight_g is None
     assert patient.enclosure_slug is None
 
@@ -212,3 +213,10 @@ def test_admitted_at_and_audit_trail(store: Store) -> None:
         ("admit", "ada"),
         ("status:stabilising", "bo"),
     ]
+
+
+def test_admission_cause_recorded_and_validated(store: Store) -> None:
+    admit_kite(store, admission_cause="entangled")
+    assert get_patient(store, "kite-001").admission_cause == "entangled"
+    with pytest.raises(InvalidInputError, match="admission_cause"):
+        admit_kite(store, code="kite-002", admission_cause="bored")
