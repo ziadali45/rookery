@@ -222,6 +222,18 @@ def operational_findings(
             " AND julianday(?) - julianday(run_on) > 30",
             (today,),
         ),
+        (
+            "awaiting_drop_files",
+            "dropped file(s) awaiting a decision",
+            "SELECT COUNT(*) FROM drop_files WHERE status = 'received'",
+            (),
+        ),
+        (
+            "unresolved_drop_errors",
+            "drop file error(s) unresolved",
+            "SELECT COUNT(*) FROM drop_file_errors WHERE resolved = 0",
+            (),
+        ),
     ]
     return [
         count_finding(name, int(conn.execute(sql, params).fetchone()[0]), label)
