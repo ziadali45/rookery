@@ -53,5 +53,28 @@ _PERMIT_SOURCE: Source = (
 )
 
 
+_ETHICS_SOURCE: Source = (
+    "SELECT 'ethics-expiry' AS kind, slug AS label, ethics_expires_on AS due_on"
+    " FROM research_projects WHERE status IN ('draft', 'active')",
+    (),
+)
+_QUALIFICATION_SOURCE: Source = (
+    "SELECT 'qualification-expiry' AS kind,"
+    " people.slug || ':' || qualifications.kind AS label,"
+    " qualifications.expires_on AS due_on FROM qualifications"
+    " JOIN people ON people.id = qualifications.person_id"
+    " WHERE people.status = 'active'"
+    " AND qualifications.id = (SELECT MAX(latest.id) FROM qualifications latest"
+    "  WHERE latest.person_id = qualifications.person_id"
+    "  AND latest.kind = qualifications.kind)",
+    (),
+)
+
+
 def compliance_calendar(store: Store, *, as_of: date, within_days: int = 90) -> list[Deadline]:
-    return _deadlines(store, as_of=as_of, within_days=within_days, sources=[_PERMIT_SOURCE])
+    return _deadlines(
+        store,
+        as_of=as_of,
+        within_days=within_days,
+        sources=[_PERMIT_SOURCE, _ETHICS_SOURCE, _QUALIFICATION_SOURCE],
+    )
