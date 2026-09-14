@@ -4,7 +4,8 @@ import pytest
 
 from helpers import assess_kite, seed_ready_patient
 from rookery.errors import ConflictError, PermissionRuleError, StateTransitionError
-from rookery.release_gate import sign_off_assessment
+from rookery.patients import get_patient, transition_patient
+from rookery.release_assessments import sign_off_assessment
 from rookery.store import Store
 
 NOW = datetime(2026, 12, 28, 9, 0, tzinfo=timezone.utc)
@@ -50,3 +51,19 @@ def test_expired_assessment_cannot_be_signed(store: Store) -> None:
         sign_off_assessment(
             store, actor="ada", assessment_id=assessment.id, signer_slug="victor-vet", now=late
         )
+
+
+def test_release_gate_opens_after_sign_off(store: Store) -> None:
+    seed_ready_patient(store)
+    assessment = assess_kite(store)
+    with pytest.raises(StateTransitionError, match="signed-off"):
+        transition_patient(store, actor="ada", code="kite-001", new_status="released", now=NOW)
+    sign_off_assessment(
+        store, actor="ada", assessment_id=assessment.id, signer_slug="victor-vet", now=NOW
+    )
+    released = transition_patient(
+        store, actor="ada", code="kite-001", new_status="released", now=NOW
+    )
+    assert released.status == "released"
+    assert released.closed_at == "2026-12-28T09:00:00Z"
+    assert get_patient(store, "kite-001").is_terminal is True
