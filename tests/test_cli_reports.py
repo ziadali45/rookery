@@ -1,6 +1,7 @@
 import pytest
 
 from helpers import admit_patient_cli, json_out, json_rows, run_cli, run_cli_json
+from test_cli_intake import REPORT
 
 
 def test_admissions_outcomes_release_rate_cli(
@@ -77,3 +78,12 @@ def test_grouped_reports_csv(patient_db: str, capsys: pytest.CaptureFixture[str]
     assert capsys.readouterr().out == ("group_key,patient_count,share_bp\nred-kite,1,10000\n")
     assert run_cli(patient_db, "report", "mortality", "--csv") == 1
     assert capsys.readouterr().out.startswith("species_slug,")
+
+
+def test_intake_report_cli(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert run_cli(db, *REPORT) == 0
+    capsys.readouterr()
+    assert run_cli_json(db, "report", "intake") == 0
+    assert json_rows(capsys)[0]["group_key"] == "injured"
+    assert run_cli_json(db, "report", "intake-conversion") == 0
+    assert json_out(capsys)["open_count"] == 1

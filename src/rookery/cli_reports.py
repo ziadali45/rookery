@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from rookery.analytics_admissions import admissions_grouped
 from rookery.analytics_costs import cost_per_patient_day
 from rookery.analytics_donations import donation_conversion
+from rookery.analytics_intake import intake_conversion, intake_grouped
 from rookery.analytics_mortality import mortality_by_species
 from rookery.analytics_outcomes import outcomes_by_status, release_rate
 from rookery.analytics_staff import staff_hours_by_role
@@ -63,6 +64,14 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     add_period(cost)
     conversion = add_command(report, "donation-conversion", "donor conversion")
     add_period(conversion)
+    intake = add_command(report, "intake", "finder reports grouped")
+    intake.add_argument(
+        "--by", choices=("condition", "status", "outcome", "month"), default="condition"
+    )
+    add_period(intake)
+    intake.add_argument("--csv", action="store_true", help="emit CSV rows")
+    intake_rate = add_command(report, "intake-conversion", "intake admission rate")
+    add_period(intake_rate)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -125,6 +134,21 @@ def run(store: Store, args: argparse.Namespace) -> int:
             f" ({conv.conversion_bp} bp), repeat {conv.repeat_rate_bp} bp"
         )
         return emit_record(conv, as_json=args.json, text=text)
+    if args.report_command == "intake":
+        return _grouped(
+            args,
+            intake_grouped(store, by=args.by, start=start, end=end),
+            columns=["group_key", "report_count", "share_bp"],
+            empty_text="no intake reports in period",
+        )
+    if args.report_command == "intake-conversion":
+        intake_conv = intake_conversion(store, start=start, end=end)
+        text = (
+            f"reports {intake_conv.report_count}, admitted {intake_conv.admitted_count}"
+            f" ({intake_conv.admission_rate_bp} bp of closed),"
+            f" open {intake_conv.open_count}"
+        )
+        return emit_record(intake_conv, as_json=args.json, text=text)
     result = release_rate(store, start=start, end=end)
     text = (
         f"closed {result.closed_count}, released {result.released_count}"
