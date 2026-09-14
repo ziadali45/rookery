@@ -185,3 +185,45 @@ def generate_care_tasks(
         created=created,
         already_existed=len(planned) - created,
     )
+
+
+def list_care_tasks(
+    store: Store,
+    *,
+    patient_code: str | None = None,
+    status: str | None = None,
+    due_on: date | None = None,
+) -> list[CareTask]:
+    if status is not None and status not in (*TASK_STATUSES, "missed"):
+        raise InvalidInputError(f"status must be pending, done, skipped, or missed; got {status!r}")
+    due_prefix = due_on.isoformat() if due_on is not None else None
+    rows = store.connection.execute(
+        f"{_SELECT} WHERE (? IS NULL OR patients.code = ?)"
+        " AND (? IS NULL OR substr(care_tasks.due_at, 1, 10) = ?)"
+        " AND (? IS NULL OR care_tasks.status = ?"
+        "      OR (? = 'missed' AND care_tasks.status = 'pending'"
+        "          AND care_tasks.due_at < ?))"
+        " ORDER BY care_tasks.due_at, care_tasks.id",
+        (
+            patient_code,
+            patient_code,
+            due_prefix,
+            due_prefix,
+            status,
+            status,
+            status,
+            format_timestamp(datetime.now(timezone.utc)),
+        ),
+    ).fetchall()
+    return [_from_row(row) for row in rows]
+
+
+def overdue_care_tasks(store: Store, *, now: datetime | None = None) -> list[CareTask]:
+    """Pending tasks whose due time has passed; derived, never stored."""
+    moment = format_timestamp(now if now is not None else datetime.now(timezone.utc))
+    rows = store.connection.execute(
+        f"{_SELECT} WHERE care_tasks.status = 'pending' AND care_tasks.due_at < ?"
+        " ORDER BY care_tasks.due_at, care_tasks.id",
+        (moment,),
+    ).fetchall()
+    return [_from_row(row) for row in rows]
