@@ -111,3 +111,31 @@ def test_isolate_list_and_breach(db: str, capsys: pytest.CaptureFixture[str]) ->
         == 0
     )
     assert "breached" in capsys.readouterr().out
+
+
+def test_clearance_and_contacts_cli(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    store = Store(Path(db))
+    disease_store(store)
+    make_diagnosis(store, status="confirmed")
+    store.close()
+    assert (
+        run_cli(
+            db,
+            "disease",
+            "clearance",
+            "1",
+            "--actor",
+            "ada",
+            "--on",
+            "2026-12-28",
+            "--by",
+            "vera-vet",
+            "--result",
+            "negative",
+        )
+        == 0
+    )
+    assert "clearance 1 negative" in capsys.readouterr().out
+    assert run_cli_json(db, "disease", "clearance-tests", "1") == 0
+    assert json_rows(capsys)[0]["result"] == "negative"
+    assert run_cli(db, "disease", "contacts", "1") == 1
