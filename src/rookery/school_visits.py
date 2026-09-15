@@ -146,6 +146,46 @@ def book_visit(
     return get_visit(store, visit_id)
 
 
+_TRANSITIONS = {
+    "booked": frozenset({"confirmed", "cancelled"}),
+    "confirmed": frozenset({"completed", "cancelled"}),
+}
+
+
+def transition_visit(
+    store: Store,
+    *,
+    actor: str,
+    visit_id: int,
+    new_status: str,
+    reason: str = "",
+    on: date | None = None,
+    now: datetime | None = None,
+) -> SchoolVisit:
+    actor = require_actor(actor)
+    if new_status == "cancelled":
+        reason = require_name(reason, field="cancel reason")
+    with store.transaction() as conn:
+        row = conn.execute(
+            "SELECT status, visit_on, school_name FROM school_visits WHERE id = ?",
+            (visit_id,),
+        ).fetchone()
+        if row is None:
+            raise InvalidInputError(f"no such school visit: {visit_id}")
+        current = str(row["status"])
+        if new_status not in _TRANSITIONS.get(current, frozenset()):
+            raise ConflictError(f"visit {visit_id} cannot go {current} -> {new_status}")
+        effective = on or current_moment(now).date()
+        if new_status == "completed" and effective.isoformat() < str(row["visit_on"]):
+            raise ConflictError(f"visit is on {row['visit_on']}; cannot complete early")
+        conn.execute(
+            "UPDATE school_visits SET status = ?, cancel_reason = ?, updated_at = ? WHERE id = ?",
+            (new_status, reason if new_status == "cancelled" else "", stamp_now(now), visit_id),
+        )
+        store.audit(actor, f"visit:{new_status}", "school", str(row["school_name"]), reason, now)
+    return get_visit(store, visit_id)
+
+
 def list_visits(store: Store, *, status: str | None = None) -> list[SchoolVisit]:
     return list_records(
         store.connection,
