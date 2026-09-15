@@ -106,14 +106,8 @@ def schedule_shift(
             (int(person["id"]), role, start_stamp, end_stamp, stamp, stamp),
         )
         shift_id = int(cursor.lastrowid or 0)
-        store.audit(
-            actor=actor,
-            action="shift:schedule",
-            entity="person",
-            entity_id=person_slug,
-            detail=f"shift={shift_id} role={role} {start_stamp} to {end_stamp}",
-            now=now,
-        )
+        detail = f"shift={shift_id} role={role} {start_stamp} to {end_stamp}"
+        store.audit(actor, "shift:schedule", "person", person_slug, detail, now)
     return get_shift(store, shift_id)
 
 
@@ -167,12 +161,6 @@ def cancel_shift(
             " WHERE id = ?",
             (reason, stamp, shift_id),
         )
-        store.audit(
-            actor=actor,
-            action="shift:cancel",
-            entity="person",
-            entity_id=str(row["person_slug"]),
-            detail=f"shift={shift_id} reason={reason}",
-            now=now,
-        )
+        detail = f"shift={shift_id} reason={reason}"
+        store.audit(actor, "shift:cancel", "person", str(row["person_slug"]), detail, now)
     return get_shift(store, shift_id)
