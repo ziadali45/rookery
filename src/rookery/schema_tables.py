@@ -73,4 +73,5 @@ TABLES = (
     "isolations",
     "clearance_tests",
     "housing_stays",
+    "outbreaks",
 )
