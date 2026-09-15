@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from helpers import make_enclosure, make_patient, make_species
+from helpers import make_coshh, make_enclosure, make_patient, make_risk, make_species, make_vehicle
 from rookery.audit import list_audit
 from rookery.errors import ConflictError, InvalidInputError
 from rookery.exchange import export_bundle, group_tables, import_bundle, validate_bundle
@@ -27,6 +27,17 @@ def test_export_all_and_group(store: Store) -> None:
     clinical = export_bundle(store, group="clinical")
     assert {"conditions", "diagnoses", "isolations", "outbreaks"} <= set(clinical["tables"])
     assert {"school_visits", "talks", "education_feedback"} <= set(clinical["tables"])
+
+
+def test_export_fleet_and_safety_groups(store: Store) -> None:
+    make_vehicle(store)
+    make_risk(store)
+    make_coshh(store)
+    fleet = export_bundle(store, group="fleet")
+    assert fleet["tables"]["vehicles"][0]["slug"] == "rescue-van"
+    safety = export_bundle(store, group="safety")
+    assert safety["tables"]["risk_assessments"][0]["slug"] == "raptor-handling"
+    assert safety["tables"]["coshh_substances"][0]["slug"] == "disinfectant-concentrate"
 
 
 def test_validate_bundle_reports_every_problem(store: Store) -> None:
