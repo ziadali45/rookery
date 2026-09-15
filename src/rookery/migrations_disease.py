@@ -85,4 +85,24 @@ DISEASE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON clearance_tests (diagnosis_id, tested_on, id);
         """,
     ),
+    (
+        45,
+        """
+        CREATE TABLE housing_stays (
+            id INTEGER PRIMARY KEY,
+            patient_id INTEGER NOT NULL REFERENCES patients (id),
+            enclosure_id INTEGER NOT NULL REFERENCES enclosures (id),
+            starts_at TEXT NOT NULL, ends_at TEXT,
+            created_at TEXT NOT NULL,
+            CHECK (ends_at IS NULL OR ends_at >= starts_at)
+        );
+        CREATE UNIQUE INDEX housing_stays_one_open
+            ON housing_stays (patient_id) WHERE ends_at IS NULL;
+        CREATE INDEX housing_stays_enclosure_idx
+            ON housing_stays (enclosure_id, starts_at, ends_at);
+        INSERT INTO housing_stays (patient_id, enclosure_id, starts_at, ends_at, created_at)
+            SELECT id, enclosure_id, admitted_at, NULL, admitted_at
+            FROM patients WHERE enclosure_id IS NOT NULL;
+        """,
+    ),
 )

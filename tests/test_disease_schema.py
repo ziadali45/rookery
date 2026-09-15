@@ -20,3 +20,8 @@ def test_diagnoses_table_exists(store: Store) -> None:
 def test_isolation_tables_exist(store: Store) -> None:
     assert BUILD_SCHEMA_VERSION >= 44
     assert {"isolations", "clearance_tests"} <= set(TABLES)
+
+
+def test_housing_stays_table_exists(store: Store) -> None:
+    assert BUILD_SCHEMA_VERSION >= 45
+    assert "housing_stays" in TABLES
