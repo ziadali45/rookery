@@ -31,11 +31,18 @@ ready — released back where they belong.
   Activating a plan explicitly supersedes the previous active plan, and
   doses are computed exactly from the patient's current weight in
   milli-milligrams; an unknown weight refuses the calculation.
+- **Shifts and care rounds** — scheduled shifts with overlap and
+  sixteen-hour rules, cancellation with a required reason, and an
+  understaffed-coverage report (two keepers, one clinician, one
+  coordinator). Feeding and medication tasks are generated explicitly
+  and idempotently from the active care plan; completing a medication
+  task requires a qualified person and snapshots the dose and weight
+  actually used, and overdue rounds are a negative answer, never quiet.
 
-The wider centre workflow — feeding and medication rounds, shifts,
-release assessments, stock batches, and donations and care costs — is
-being built area by area on the same foundations. Every mutation is
-audited with a named actor, in the same transaction as the change.
+The wider centre workflow — release assessments, stock batches, and
+donations and care costs — is being built area by area on the same
+foundations. Every mutation is audited with a named actor, in the same
+transaction as the change.
 
 Rookery keeps one local SQLite database, speaks both human-readable text
 and JSON, and fails loudly on invalid input instead of silently
@@ -87,6 +94,13 @@ python -m rookery --db centre.db care-plan create --actor ada \
     --feeding "Two mice daily" --medication "Meloxicam:500:24:oral"
 python -m rookery --db centre.db care-plan activate 1 --actor ada
 python -m rookery --db centre.db care-plan dose 1
+python -m rookery --db centre.db shift add --actor ada --person vera-vet \
+    --role vet --starts-at 2026-12-22T08:00:00+00:00 \
+    --ends-at 2026-12-22T16:00:00+00:00
+python -m rookery --db centre.db round generate --actor ada \
+    --patient kite-001 --from-date 2026-12-21 --to-date 2026-12-22
+python -m rookery --db centre.db round list --patient kite-001
+python -m rookery --db centre.db round complete 3 --actor ada --by vera-vet
 python -m rookery --db centre.db patient transition kite-001 \
     --actor ada --to stabilising
 python -m rookery --db centre.db enclosure occupancy
@@ -130,6 +144,9 @@ Global options: `--db PATH` (default `rookery.db`), `--json`,
 | `exam add` / `list` | Append-only clinical examinations |
 | `care-plan create` / `list` / `show` | Care plans with medication items |
 | `care-plan activate` / `complete` / `cancel` / `dose` | Plan lifecycle and exact doses |
+| `shift add` / `list` / `cancel` / `coverage` | Shifts and understaffed-cover report |
+| `round generate` / `list` / `overdue` | Care tasks from the active plan |
+| `round complete` / `skip` | Finish a task, or skip it with a reason |
 
 Run any command with `--help` for its exact flags.
 

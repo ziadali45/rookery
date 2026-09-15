@@ -5,6 +5,26 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-28
+
+### Added
+
+- Shifts for active people with role-on-shift, overlap conflicts
+  re-read inside the write transaction, a sixteen-hour limit,
+  cancellation with a required audited reason, and an understaffed
+  coverage report (two keepers, one clinician, one coordinator).
+- Care rounds: feeding and medication tasks generated explicitly and
+  idempotently from the active care plan, pending/done/skipped states
+  with derived overdue, completion restricted to qualified people for
+  medication with dose and weight snapshots, and skipping with a
+  required reason.
+- CLI commands for shifts, coverage, and rounds.
+
+### Changed
+
+- The open-patient rule shared by examinations, weights, and care plans
+  now lives in one place in the patients module.
+
 ## [0.6.0] - 2026-12-28
 
 ### Added
