@@ -349,6 +349,52 @@ was hurt. Follow-up actions carry an active owner and a due date,
 and an incident cannot close while any action is open. Rates are
 exact basis points of the incidents in the period.
 
+## Clinical depth: laboratory, prevention, behaviour, timeline
+
+Laboratory values are exact milli-units. A reference range is
+optional per species; without one a result's flag is `unknown`,
+never an invented normal. Abnormal results wait for vet sign-off:
+
+```bash
+python -m rookery --db centre.db lab type-add --actor ada \
+    --name Glucose --unit mmol/L
+python -m rookery --db centre.db lab range-set --actor ada \
+    --test-type glucose --species red-kite \
+    --low-milli 8000 --high-milli 16000
+python -m rookery --db centre.db lab record --actor ada \
+    --patient kite-001 --test-type glucose --value-milli 20000 \
+    --sampled-at 2026-12-21T12:00:00+00:00 --recorded-by vera-vet
+python -m rookery --db centre.db lab abnormal
+python -m rookery --db centre.db lab review 1 --actor ada --reviewer vera-vet
+```
+
+Prevention rules state the interval and grace days per species.
+Due dates derive from the last dose (or admission for a first dose),
+and a dose may draw stock in the same transaction:
+
+```bash
+python -m rookery --db centre.db prevention rule-add --actor ada \
+    --species red-kite --kind deworming --product Fenbendazole \
+    --interval-days 90 --grace-days 7
+python -m rookery --db centre.db prevention administer --actor ada \
+    --patient kite-001 --kind deworming --product Fenbendazole \
+    --on 2026-12-21 --by vera-vet --rule-id 1
+python -m rookery --db centre.db prevention due --as-of 2027-04-01
+```
+
+Behaviour observations use a fixed ethogram (`behaviour codes`);
+the welfare band is duration-weighted. The timeline unions
+examinations, weights, care tasks, and incidents:
+
+```bash
+python -m rookery --db centre.db behaviour record --actor ada \
+    --patient kite-001 --observer vera-vet \
+    --observed-at 2026-12-21T13:00:00+00:00 \
+    --duration-minutes 30 --code feeding
+python -m rookery --db centre.db behaviour welfare kite-001
+python -m rookery --db centre.db timeline show kite-001 --limit 20
+```
+
 ## Reading the output
 
 Text output is for people; add `--json` before the command for scripts.
