@@ -65,18 +65,23 @@ def record_condition_check(
     return list_condition_checks(store, permit_slug)[-1]
 
 
+CONDITION_SELECT = (
+    "SELECT permit_condition_checks.id, permits.slug AS permit_slug,"
+    " permit_condition_checks.condition_label,"
+    " permit_condition_checks.checked_on, permit_condition_checks.checked_by,"
+    " permit_condition_checks.result, permit_condition_checks.evidence,"
+    " permit_condition_checks.created_at FROM permit_condition_checks"
+    " JOIN permits ON permits.id = permit_condition_checks.permit_id"
+)
+
+
 def unmet_conditions(store: Store) -> list[ConditionCheck]:
     """Latest check per permit condition where the result is not met."""
     return list_records(
         store.connection,
         ConditionCheck,
-        "SELECT permit_condition_checks.id, permits.slug AS permit_slug,"
-        " permit_condition_checks.condition_label,"
-        " permit_condition_checks.checked_on, permit_condition_checks.checked_by,"
-        " permit_condition_checks.result, permit_condition_checks.evidence,"
-        " permit_condition_checks.created_at FROM permit_condition_checks"
-        " JOIN permits ON permits.id = permit_condition_checks.permit_id"
-        " WHERE permit_condition_checks.result = 'not-met'"
+        # CONDITION_SELECT is a module constant; no caller text reaches SQL.
+        f"{CONDITION_SELECT} WHERE permit_condition_checks.result = 'not-met'"  # noqa: S608
         " AND permit_condition_checks.id = (SELECT MAX(latest.id)"
         "  FROM permit_condition_checks latest"
         "  WHERE latest.permit_id = permit_condition_checks.permit_id"
@@ -93,13 +98,7 @@ def list_condition_checks(
     return list_records(
         store.connection,
         ConditionCheck,
-        "SELECT permit_condition_checks.id, permits.slug AS permit_slug,"
-        " permit_condition_checks.condition_label,"
-        " permit_condition_checks.checked_on, permit_condition_checks.checked_by,"
-        " permit_condition_checks.result, permit_condition_checks.evidence,"
-        " permit_condition_checks.created_at FROM permit_condition_checks"
-        " JOIN permits ON permits.id = permit_condition_checks.permit_id"
-        " WHERE (? IS NULL OR permits.slug = ?)"
+        f"{CONDITION_SELECT} WHERE (? IS NULL OR permits.slug = ?)"
         " AND (? IS NULL OR permit_condition_checks.result = ?)"
         " ORDER BY permit_condition_checks.checked_on, permit_condition_checks.id",
         (permit_slug, permit_slug, result, result),

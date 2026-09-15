@@ -26,7 +26,7 @@ class PermitInspection(DictRecord):
     created_at: str
 
 
-_SELECT = (
+INSPECTION_SELECT = (
     "SELECT permit_inspections.id, permits.slug AS permit_slug,"
     " permit_inspections.inspected_on, permit_inspections.inspector,"
     " permit_inspections.outcome, permit_inspections.findings,"
@@ -85,7 +85,7 @@ def list_inspections(
     return list_records(
         store.connection,
         PermitInspection,
-        f"{_SELECT} WHERE (? IS NULL OR permits.slug = ?)"
+        f"{INSPECTION_SELECT} WHERE (? IS NULL OR permits.slug = ?)"
         " AND (? IS NULL OR permit_inspections.outcome = ?)"
         " ORDER BY permit_inspections.inspected_on, permit_inspections.id",
         (permit_slug, permit_slug, outcome, outcome),
