@@ -7,6 +7,7 @@ from rookery.store import Store
 from rookery.trap_captures import record_capture
 from rookery.trap_reports import (
     capture_summary,
+    captures_by_confidence,
     captures_by_zone,
     low_battery_traps,
     traps_by_status,
@@ -51,3 +52,7 @@ def test_capture_summary_and_low_battery(store: Store) -> None:
         ("north-pond", 1, 3, 4)
     ]
     assert [(row.status, row.traps) for row in traps_by_status(store)] == [("deployed", 1)]
+    confidence = {
+        row.confidence: (row.captures, row.identified) for row in captures_by_confidence(store)
+    }
+    assert confidence == {"certain": (1, 1), "possible": (2, 1)}

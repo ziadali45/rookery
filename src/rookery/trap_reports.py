@@ -72,6 +72,24 @@ class TrapStatusCount(DictRecord):
     traps: int
 
 
+@dataclass(frozen=True)
+class CaptureConfidenceCount(DictRecord):
+    confidence: str
+    captures: int
+    identified: int
+
+
+def captures_by_confidence(store: Store) -> list[CaptureConfidenceCount]:
+    return list_records(
+        store.connection,
+        CaptureConfidenceCount,
+        "SELECT confidence, COUNT(*) AS captures,"
+        " SUM(species_id IS NOT NULL) AS identified"
+        " FROM trap_captures GROUP BY confidence"
+        " ORDER BY captures DESC, confidence",
+    )
+
+
 def traps_by_status(store: Store) -> list[TrapStatusCount]:
     return list_records(
         store.connection,
