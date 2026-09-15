@@ -107,6 +107,17 @@ _INSPECTION_SOURCE: Source = (
 )
 
 
+_MILESTONE_SOURCE: Source = (
+    "SELECT 'research-milestone' AS kind,"
+    " research_projects.slug || ':' || research_milestones.label AS label,"
+    " research_milestones.due_on AS due_on FROM research_milestones"
+    " JOIN research_projects ON research_projects.id = research_milestones.project_id"
+    " WHERE research_milestones.completed_on IS NULL"
+    " AND research_projects.status IN ('draft', 'active')",
+    (),
+)
+
+
 def compliance_calendar(store: Store, *, as_of: date, within_days: int = 90) -> list[Deadline]:
     return _deadlines(
         store,
@@ -120,5 +131,6 @@ def compliance_calendar(store: Store, *, as_of: date, within_days: int = 90) -> 
             _FOSTER_SOURCE,
             _WORK_ORDER_SOURCE,
             _INSPECTION_SOURCE,
+            _MILESTONE_SOURCE,
         ],
     )
