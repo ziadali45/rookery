@@ -19,9 +19,7 @@ from rookery.store import Store
 from rookery.validation import (
     require_actor,
     require_choice,
-    require_name,
     require_optional_choice,
-    slugify,
     stamp_now,
 )
 
@@ -69,21 +67,16 @@ def create_release_site(
     suitability_notes: str = "",
     now: datetime | None = None,
 ) -> ReleaseSite:
-    actor = require_actor(actor)
-    name = require_name(name)
     require_choice(habitat, HABITATS, field="habitat")
     _require_coordinates(latitude_microdeg, longitude_microdeg)
-    slug = slugify(name)
     values = {
-        "slug": slug,
-        "name": name,
         "habitat": habitat,
         "latitude_microdeg": latitude_microdeg,
         "longitude_microdeg": longitude_microdeg,
         "suitability_notes": suitability_notes.strip(),
         "status": "active",
     }
-    return RELEASE_SITES.create(store, actor=actor, slug=slug, values=values, now=now)
+    return RELEASE_SITES.create_named(store, actor=actor, name=name, values=values, now=now)
 
 
 def get_release_site(store: Store, slug: str) -> ReleaseSite:
