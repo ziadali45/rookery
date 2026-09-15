@@ -2,14 +2,21 @@ from datetime import date, datetime, timezone
 
 import pytest
 
-from helpers import make_patient, make_species, seed_active_care_plan
+from helpers import make_patient, make_person, make_species, seed_active_care_plan
 from rookery.care_tasks import (
+    complete_care_task,
     generate_care_tasks,
     get_care_task,
     list_care_tasks,
     overdue_care_tasks,
 )
-from rookery.errors import ConflictError, InvalidInputError, NotFoundError
+from rookery.errors import (
+    ConflictError,
+    InvalidInputError,
+    NotFoundError,
+    PermissionRuleError,
+    StateTransitionError,
+)
 from rookery.store import Store
 
 FROM = date(2026, 12, 21)
@@ -70,3 +77,26 @@ def test_list_and_overdue_tasks(store: Store) -> None:
     assert overdue_care_tasks(store, now=early) == []
     with pytest.raises(InvalidInputError):
         list_care_tasks(store, status="missed-ish")
+
+
+def test_complete_medication_snapshots_dose_and_weight(store: Store) -> None:
+    seed_active_care_plan(store, weight_g=1000)
+    generate(store)
+    done = complete_care_task(store, actor="ada", task_id=3, completed_by_slug="vera-vet")
+    assert done.status == "done"
+    assert done.dose_milli_mg == 500
+    assert done.weight_g == 1000
+    assert done.completed_by_slug == "vera-vet"
+    with pytest.raises(StateTransitionError):
+        complete_care_task(store, actor="ada", task_id=3, completed_by_slug="vera-vet")
+
+
+def test_complete_medication_requires_qualification(store: Store) -> None:
+    seed_active_care_plan(store)
+    make_person(store, name="Ken Keeper", email="ken@example.org", role="keeper")
+    generate(store)
+    with pytest.raises(PermissionRuleError):
+        complete_care_task(store, actor="ada", task_id=3, completed_by_slug="ken-keeper")
+    feeding = complete_care_task(store, actor="ada", task_id=1, completed_by_slug="ken-keeper")
+    assert feeding.status == "done"
+    assert feeding.dose_milli_mg is None
