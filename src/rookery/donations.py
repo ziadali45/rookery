@@ -20,6 +20,7 @@ from rookery.validation import (
     require_actor,
     require_choice,
     require_name,
+    require_not_future_date,
     require_slug,
 )
 
@@ -98,8 +99,7 @@ def record_donation(
     if fund is not None:
         fund = require_slug(fund, field="fund")
     moment = now if now is not None else datetime.now(timezone.utc)
-    if donated_on > moment.date():
-        raise InvalidInputError(f"donated_on is in the future: {donated_on}")
+    require_not_future_date(donated_on, moment, field="donated_on")
     stamp = format_timestamp(moment)
     with store.transaction() as conn:
         donor_id: int | None = None
@@ -156,8 +156,7 @@ def reverse_donation(
     require_positive(amount_cents, field="amount_cents")
     reason = require_name(reason, field="reason")
     moment = now if now is not None else datetime.now(timezone.utc)
-    if reversed_on > moment.date():
-        raise InvalidInputError(f"reversed_on is in the future: {reversed_on}")
+    require_not_future_date(reversed_on, moment, field="reversed_on")
     stamp = format_timestamp(moment)
     with store.transaction() as conn:
         row = conn.execute(

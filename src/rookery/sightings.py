@@ -20,6 +20,7 @@ from rookery.validation import (
     require_actor,
     require_choice,
     require_name,
+    require_not_future_timestamp,
 )
 
 SIGHTING_CONDITIONS = ("thriving", "stable", "struggling", "injured", "dead")
@@ -74,10 +75,8 @@ def record_sighting(
     actor = require_actor(actor)
     observer = require_name(observer, field="observer")
     require_choice(condition, SIGHTING_CONDITIONS, field="condition")
-    seen_stamp = format_timestamp(seen_at)
     moment = now if now is not None else datetime.now(timezone.utc)
-    if seen_at > moment:
-        raise InvalidInputError(f"seen_at is in the future: {seen_stamp}")
+    seen_stamp = require_not_future_timestamp(seen_at, moment, field="seen_at")
     stamp = format_timestamp(moment)
     with store.transaction() as conn:
         patient = conn.execute(
