@@ -22,6 +22,7 @@ def make_species(
     size_class: str = "large",
     actor: str = "ada",
     solitary: bool = False,
+    protected: bool = False,
     release_min_weight_g: int | None = None,
 ) -> Species:
     return create_species(
@@ -32,6 +33,7 @@ def make_species(
         habitat=habitat,
         size_class=size_class,
         solitary=solitary,
+        protected=protected,
         release_min_weight_g=release_min_weight_g,
     )
 
