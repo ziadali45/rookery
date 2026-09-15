@@ -10,10 +10,11 @@ role they actually fill, never twice in the same role.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime
 
 from rookery.errors import InvalidInputError
+from rookery.records import DictRecord
 from rookery.store import Store
 from rookery.validation import format_timestamp
 
@@ -23,7 +24,7 @@ REQUIRED_COORDINATORS = 1
 
 
 @dataclass(frozen=True)
-class CoverageReport:
+class CoverageReport(DictRecord):
     starts_at: str
     ends_at: str
     keepers: int
@@ -38,9 +39,6 @@ class CoverageReport:
     @property
     def is_understaffed(self) -> bool:
         return bool(self.understaffed_roles)
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
 
 
 def coverage_report(store: Store, *, starts_at: datetime, ends_at: datetime) -> CoverageReport:
