@@ -13,7 +13,7 @@ import re
 import sqlite3
 import types
 from collections.abc import Sequence
-from dataclasses import asdict, fields, is_dataclass
+from dataclasses import asdict, dataclass, fields, is_dataclass
 from typing import TypeVar, Union, get_args, get_origin, get_type_hints
 
 from rookery.errors import NotFoundError
@@ -27,6 +27,15 @@ class DictRecord:
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)  # type: ignore[call-overload,no-any-return]
+
+
+@dataclass(frozen=True)
+class TimelineEvent(DictRecord):
+    """One dated line in a unioned entity timeline."""
+
+    occurred_on: str
+    kind: str
+    detail: str
 
 
 def _convert(value: object, annotation: object) -> object:

@@ -2,27 +2,18 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 from rookery.grounds_zones import get_zone
-from rookery.records import DictRecord, list_records
+from rookery.records import TimelineEvent, list_records
 from rookery.store import Store
 from rookery.validation import require_positive_int
 
 
-@dataclass(frozen=True)
-class ZoneEvent(DictRecord):
-    occurred_on: str
-    kind: str
-    detail: str
-
-
-def zone_timeline(store: Store, zone_slug: str, *, limit: int = 100) -> list[ZoneEvent]:
+def zone_timeline(store: Store, zone_slug: str, *, limit: int = 100) -> list[TimelineEvent]:
     get_zone(store, zone_slug)
     require_positive_int(limit, field="limit")
     return list_records(
         store.connection,
-        ZoneEvent,
+        TimelineEvent,
         "SELECT occurred_on, kind, detail FROM ("
         " SELECT water_tests.tested_on AS occurred_on, 'water-test' AS kind,"
         "  'pH ' || water_tests.ph_milli || ' verdict ' ||"

@@ -2,27 +2,18 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 from rookery.partner_orgs import get_partner
-from rookery.records import DictRecord, list_records
+from rookery.records import TimelineEvent, list_records
 from rookery.store import Store
 from rookery.validation import require_positive_int
 
 
-@dataclass(frozen=True)
-class PartnerEvent(DictRecord):
-    occurred_on: str
-    kind: str
-    detail: str
-
-
-def partner_timeline(store: Store, partner_slug: str, *, limit: int = 100) -> list[PartnerEvent]:
+def partner_timeline(store: Store, partner_slug: str, *, limit: int = 100) -> list[TimelineEvent]:
     get_partner(store, partner_slug)
     require_positive_int(limit, field="limit")
     return list_records(
         store.connection,
-        PartnerEvent,
+        TimelineEvent,
         "SELECT occurred_on, kind, detail FROM ("
         " SELECT partner_mous.starts_on AS occurred_on, 'mou' AS kind,"
         "  partner_mous.title || ' until ' || partner_mous.ends_on"
