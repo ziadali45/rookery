@@ -524,7 +524,7 @@ answer.
 | `habitat invasive-overdue` / `invasive-load` | Follow-up queue; open area by zone |
 | `habitat timeline` / `summary` / `zone-area` / `water-counts` | Zone history; counts; area; verdicts |
 | `traps deploy` / `list` / `show` / `status` / `battery` / `low-battery` | Camera traps |
-| `traps capture-record` / `capture-list` / `capture-summary` | Trap captures by species |
+| `traps capture-record` / `capture-list` / `capture-summary` / `captures-by-zone` | Captures |
 | `partners add` / `list` / `show` / `status` | Partner organisations |
 | `partners mou-add` / `mou-list` / `mou-renew` / `mou-terminate` / `mou-expiring` | MOUs and expiry queue |
 | `partners referral-add` / `referral-list` / `referral-status` | Referrals in and out |

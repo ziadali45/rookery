@@ -29,7 +29,7 @@ from rookery.cli_common import (
 )
 from rookery.store import Store
 from rookery.trap_captures import CONFIDENCES, list_captures, record_capture
-from rookery.trap_reports import capture_summary, low_battery_traps
+from rookery.trap_reports import capture_summary, captures_by_zone, low_battery_traps
 from rookery.validation import parse_date, parse_timestamp
 
 
@@ -60,6 +60,7 @@ def register(subparsers: SubParsers) -> None:
     captures = add_command(group, "capture-list", "list trap captures")
     add_optional(captures, "--trap", "--species")
     add_command(group, "capture-summary", "captures by species")
+    add_command(group, "captures-by-zone", "captures by grounds zone")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -123,6 +124,16 @@ def run(store: Store, args: argparse.Namespace) -> int:
             "confidence",
         ]
         return emit_list(captures, args, columns, "no captures yet")
-    summary = capture_summary(store)
-    columns = ["species_slug", "captures", "individuals", "certain_captures", "last_captured_at"]
-    return emit_list(summary, args, columns, "no identified captures")
+    if verb == "capture-summary":
+        summary = capture_summary(store)
+        columns = [
+            "species_slug",
+            "captures",
+            "individuals",
+            "certain_captures",
+            "last_captured_at",
+        ]
+        return emit_list(summary, args, columns, "no identified captures")
+    by_zone = captures_by_zone(store)
+    columns = ["zone_slug", "traps", "captures", "individuals"]
+    return emit_list(by_zone, args, columns, "no camera traps")

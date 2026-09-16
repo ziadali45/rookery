@@ -54,3 +54,6 @@ def test_trap_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert run_cli_json(db, "traps", "capture-list", "--trap", "pond-cam-one") == 0
     assert json_rows(capsys)[0]["individual_count"] == 2
     assert run_cli(db, "traps", "status", "pond-cam-one", "--actor", "ada", "--to", "stored") == 0
+    capsys.readouterr()
+    assert run_cli_json(db, "traps", "captures-by-zone") == 0
+    assert json_rows(capsys)[0]["captures"] == 1
