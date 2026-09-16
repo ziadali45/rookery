@@ -117,6 +117,50 @@ def record_observation(
     return row_record(BehaviourObservation, row)
 
 
+@dataclass(frozen=True)
+class WelfareSummary(DictRecord):
+    patient_code: str
+    observations: int
+    total_minutes: int
+    weighted_points: int
+    score_milli: int | None
+    band: str
+
+
+def welfare_summary(store: Store, patient_code: str) -> WelfareSummary:
+    """Duration-weighted mean welfare points; unknown with no data."""
+    require_patient_id(store, patient_code)
+    row = store.connection.execute(
+        "SELECT COUNT(*) AS observations,"
+        " COALESCE(SUM(behaviour_observations.duration_minutes), 0) AS total_minutes,"
+        " COALESCE(SUM(points.welfare_points"
+        "   * behaviour_observations.duration_minutes), 0) AS weighted_points"
+        " FROM behaviour_observations"
+        " JOIN patients ON patients.id = behaviour_observations.patient_id"
+        f" JOIN (SELECT column1 AS code, column2 AS welfare_points"
+        f" FROM (VALUES {_POINTS})) points"
+        " ON points.code = behaviour_observations.code"
+        " WHERE patients.code = ?",
+        (patient_code,),
+    ).fetchone()
+    minutes = int(row["total_minutes"])
+    weighted = int(row["weighted_points"])
+    score = (weighted * 1000) // minutes if minutes else None
+    band = (
+        "unknown"
+        if score is None
+        else ("good" if score >= 1000 else "mixed" if score >= -1000 else "poor")
+    )
+    return WelfareSummary(
+        patient_code=patient_code,
+        observations=int(row["observations"]),
+        total_minutes=minutes,
+        weighted_points=weighted,
+        score_milli=score,
+        band=band,
+    )
+
+
 def list_observations(store: Store, patient_code: str) -> list[BehaviourObservation]:
     require_patient_id(store, patient_code)
     return list_records(
