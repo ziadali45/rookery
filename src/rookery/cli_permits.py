@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 import argparse
-from datetime import date
 
 from rookery.cli_common import (
     SubParsers,
+    add_as_of,
     add_choice_filter,
     add_command,
     add_group,
     add_required,
     add_slug_command,
     emit_list,
+    parse_as_of,
 )
 from rookery.permit_species import cover_species, list_coverage, uncover_species
 from rookery.permit_status import change_permit_status
@@ -35,9 +36,9 @@ def register(commands: SubParsers) -> None:
     add_choice_filter(listing, "--type", PERMIT_TYPES)
     add_choice_filter(listing, "--status", PERMIT_STATUSES)
     listing.add_argument("--authority", default=None)
-    listing.add_argument("--as-of", default=None)
+    add_as_of(listing)
     show = add_slug_command(group, "show", "show one permit")
-    show.add_argument("--as-of", default=None)
+    add_as_of(show)
     status = add_slug_command(group, "status", "suspend, reinstate, or revoke", actor=True)
     status.add_argument("--to", required=True, choices=PERMIT_STATUSES)
     status.add_argument("--reason", default="")
@@ -49,10 +50,6 @@ def register(commands: SubParsers) -> None:
     coverage = add_command(group, "coverage", "list species coverage")
     coverage.add_argument("--permit", default=None)
     coverage.add_argument("--species", default=None)
-
-
-def _as_of(args: argparse.Namespace) -> date:
-    return parse_date(args.as_of, field="as-of") if args.as_of else date.today()
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -79,7 +76,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
                 permit_type=args.type,
                 status=args.status,
                 authority=args.authority,
-                as_of=_as_of(args),
+                as_of=parse_as_of(args),
             ),
             args,
             _COLUMNS,
@@ -118,7 +115,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             store, actor=args.actor, slug=args.slug, new_status=args.to, reason=args.reason
         )
         return emit_record(permit, as_json=args.json, text=f"{permit.slug} {permit.status}")
-    permit = get_permit(store, args.slug, as_of=_as_of(args))
+    permit = get_permit(store, args.slug, as_of=parse_as_of(args))
     return emit_record(
         permit,
         as_json=args.json,

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date
 
 import pytest
 
 from rookery.cli_common import (
     add_amount,
+    add_as_of,
     add_choice_filter,
     add_command,
     add_group,
@@ -20,6 +22,7 @@ from rookery.cli_common import (
     add_required_ints,
     add_slug_command,
     add_status_filter,
+    parse_as_of,
     parse_optional_date,
     parse_optional_timestamp,
     parse_period,
@@ -101,6 +104,13 @@ def test_choice_filters_and_optional_parsing() -> None:
     assert parse_optional_date("", field="on") is None
     with pytest.raises(InvalidInputError):
         parse_optional_timestamp("2026-12-20 09:00", field="at")
+
+
+def test_as_of_defaults_to_today() -> None:
+    parser = argparse.ArgumentParser()
+    add_as_of(parser)
+    assert parse_as_of(parser.parse_args([])) == date.today()
+    assert parse_as_of(parser.parse_args(["--as-of", "2026-06-01"])) == date(2026, 6, 1)
 
 
 def test_bulk_flag_helpers() -> None:
