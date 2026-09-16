@@ -16,6 +16,23 @@ class ZoneKindArea(DictRecord):
     area_sqm: int
 
 
+@dataclass(frozen=True)
+class ZoneStatusArea(DictRecord):
+    status: str
+    zones: int
+    area_sqm: int
+
+
+def zone_area_by_status(store: Store) -> list[ZoneStatusArea]:
+    return list_records(
+        store.connection,
+        ZoneStatusArea,
+        "SELECT status, COUNT(*) AS zones, SUM(area_sqm) AS area_sqm"
+        " FROM grounds_zones GROUP BY status"
+        " ORDER BY area_sqm DESC, status",
+    )
+
+
 def zone_area_by_kind(store: Store) -> list[ZoneKindArea]:
     return list_records(
         store.connection,

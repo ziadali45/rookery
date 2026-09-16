@@ -1,7 +1,7 @@
 from helpers_habitat import make_zone
 from rookery.grounds_zones import change_zone_status
 from rookery.store import Store
-from rookery.zone_reports import zone_area_by_kind
+from rookery.zone_reports import zone_area_by_kind, zone_area_by_status
 
 
 def test_zone_area_by_kind(store: Store) -> None:
@@ -13,4 +13,9 @@ def test_zone_area_by_kind(store: Store) -> None:
     assert [(row.kind, row.zones, row.active_zones, row.area_sqm) for row in rows] == [
         ("woodland", 2, 1, 27000),
         ("pond", 1, 1, 2400),
+    ]
+    by_status = zone_area_by_status(store)
+    assert [(row.status, row.zones, row.area_sqm) for row in by_status] == [
+        ("active", 2, 20400),
+        ("resting", 1, 9000),
     ]
