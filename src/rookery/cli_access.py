@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from rookery.access_counts import profiles_by_format
 from rookery.access_profiles import (
     CONTACT_METHODS,
     FORMATS,
@@ -64,6 +65,7 @@ def register(subparsers: SubParsers) -> None:
     add_optional(requests, "--profile")
     summary = add_command(group, "summary", "accessibility headline counts")
     add_as_of(summary)
+    add_command(group, "by-format", "profiles by preferred format")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -113,6 +115,13 @@ def run(store: Store, args: argparse.Namespace) -> int:
         requests = list_requests(store, profile_slug=args.profile)
         columns = ["id", "profile_slug", "preferred_format", "document", "due_on", "status"]
         return emit_list(requests, args, columns, "no access requests")
+    if verb == "by-format":
+        return emit_list(
+            profiles_by_format(store),
+            args,
+            ["preferred_format", "profiles", "active"],
+            "no access profiles",
+        )
     summary = access_summary(store, as_of=parse_as_of(args))
     text = (
         f"profiles {summary.profiles} large-print {summary.large_print}"

@@ -59,3 +59,4 @@ def test_request_cli(db: str) -> None:
     )
     assert run_cli(db, "access", "request-list") == 0
     assert run_cli(db, "access", "summary", "--as-of", "2027-03-01") == 0
+    assert run_cli(db, "access", "by-format") == 0
