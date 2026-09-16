@@ -23,3 +23,22 @@ def packs_by_kind(store: Store) -> list[PackKindCount]:
         " COALESCE(SUM(status = 'published'), 0) AS published"
         " FROM report_packs GROUP BY kind ORDER BY kind",
     )
+
+
+@dataclass(frozen=True)
+class SectionOwnerLoad(DictRecord):
+    owner: str
+    sections: int
+    open_sections: int
+    words: int
+
+
+def sections_by_owner(store: Store) -> list[SectionOwnerLoad]:
+    return list_records(
+        store.connection,
+        SectionOwnerLoad,
+        "SELECT owner, COUNT(*) AS sections,"
+        " COALESCE(SUM(status != 'final'), 0) AS open_sections,"
+        " COALESCE(SUM(word_count), 0) AS words"
+        " FROM report_sections GROUP BY owner ORDER BY owner",
+    )
