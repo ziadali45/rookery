@@ -154,6 +154,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "disposal_records",
     ),
     "drops": ("drop_channels", "drop_files", "drop_file_errors"),
+    "access": ("access_profiles", "access_requests"),
     "audit": ("audit_log",),
 }
 
