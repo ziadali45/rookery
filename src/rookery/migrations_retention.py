@@ -25,4 +25,22 @@ RETENTION_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON retention_policies (status, record_class, slug);
         """,
     ),
+    (
+        92,
+        """
+        CREATE TABLE retention_holds (
+            id INTEGER PRIMARY KEY,
+            policy_id INTEGER NOT NULL REFERENCES retention_policies (id),
+            reason TEXT NOT NULL,
+            placed_on TEXT NOT NULL,
+            released_on TEXT,
+            released_by TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            CHECK ((released_on IS NULL) = (released_by = ''))
+        );
+        CREATE INDEX retention_holds_policy_idx
+            ON retention_holds (policy_id, released_on, placed_on);
+        """,
+    ),
 )
