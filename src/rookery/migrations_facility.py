@@ -120,4 +120,28 @@ FACILITY_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON course_sessions (trainer_id, status, starts_at, id);
         """,
     ),
+    (
+        27,
+        """
+        CREATE TABLE enrolments (
+            id INTEGER PRIMARY KEY,
+            session_id INTEGER NOT NULL REFERENCES course_sessions (id),
+            person_id INTEGER NOT NULL REFERENCES people (id),
+            status TEXT NOT NULL
+                CHECK (status IN ('enrolled', 'waitlisted', 'cancelled')),
+            enrolled_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            UNIQUE (session_id, person_id)
+        );
+        CREATE INDEX enrolments_session_idx
+            ON enrolments (session_id, status, enrolled_at, id);
+        CREATE TABLE attendance_records (
+            id INTEGER PRIMARY KEY,
+            enrolment_id INTEGER NOT NULL UNIQUE REFERENCES enrolments (id),
+            present INTEGER NOT NULL CHECK (present IN (0, 1)),
+            recorded_by TEXT NOT NULL,
+            recorded_at TEXT NOT NULL
+        );
+        """,
+    ),
 )

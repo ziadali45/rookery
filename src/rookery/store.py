@@ -75,6 +75,8 @@ TABLES = (
     "cleaning_records",
     "courses",
     "course_sessions",
+    "enrolments",
+    "attendance_records",
 )
 
 _IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9_]*$")
