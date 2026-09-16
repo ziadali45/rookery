@@ -156,6 +156,18 @@ CSV_EXPORTS: dict[str, tuple[tuple[str, ...], str]] = {
         " FROM report_figures f JOIN report_packs p ON p.id = f.pack_id"
         " ORDER BY p.due_on, f.label",
     ),
+    "retention-policies": (
+        ("slug", "name", "record_class", "retain_days", "action", "status"),
+        "SELECT slug, name, record_class, retain_days, action, status"
+        " FROM retention_policies ORDER BY record_class, slug",
+    ),
+    "disposals": (
+        ("policy", "method", "disposed_on", "items_count", "certificate_ref"),
+        "SELECT p.slug AS policy, d.method, d.disposed_on, d.items_count,"
+        " d.certificate_ref FROM disposal_records d"
+        " JOIN retention_policies p ON p.id = d.policy_id"
+        " ORDER BY d.disposed_on, d.id",
+    ),
 }
 
 
