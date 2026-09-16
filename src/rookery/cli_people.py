@@ -11,6 +11,7 @@ from rookery.cli_common import (
     add_group,
     add_slug_command,
     add_status_filter,
+    add_to_status,
 )
 from rookery.people import (
     PERSON_STATUSES,
@@ -46,7 +47,7 @@ def register(commands: SubParsers) -> None:
     status = add_slug_command(
         people_commands, "status", "move a person to a new status", actor=True
     )
-    status.add_argument("--to", required=True, choices=PERSON_STATUSES)
+    add_to_status(status, PERSON_STATUSES)
 
     qualify = add_slug_command(
         people_commands, "qualify", "grant a dated qualification", actor=True

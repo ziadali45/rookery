@@ -13,6 +13,7 @@ from rookery.cli_common import (
     add_required,
     add_required_ints,
     add_slug_command,
+    add_to_status,
     emit_list,
     run_slug_show,
 )
@@ -74,7 +75,7 @@ def register(commands: SubParsers) -> None:
     diagnoses.add_argument("--status", choices=DIAGNOSIS_STATUSES, default=None)
     status = add_command(group, "diagnosis-status", "confirm or rule out", actor=True)
     status.add_argument("diagnosis_id", type=int)
-    status.add_argument("--to", required=True, choices=DIAGNOSIS_STATUSES)
+    add_to_status(status, DIAGNOSIS_STATUSES)
     isolate = add_command(group, "isolate", "start isolation for a diagnosis", actor=True)
     isolate.add_argument("diagnosis_id", type=int)
     add_required(isolate, "--on")
