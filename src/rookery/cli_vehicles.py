@@ -22,7 +22,8 @@ from rookery.cli_common import (
 )
 from rookery.fuel import list_fuel, record_fuel
 from rookery.store import Store
-from rookery.validation import parse_date
+from rookery.validation import parse_date, parse_timestamp
+from rookery.vehicle_bookings import book_vehicle, cancel_booking, list_bookings
 from rookery.vehicle_reports import due_vehicles, vehicle_costs
 from rookery.vehicle_services import SERVICE_KINDS, list_services, record_service
 from rookery.vehicles import (
@@ -77,6 +78,15 @@ def register(commands: SubParsers) -> None:
     add_within_days(due, 30)
     costs = add_command(group, "costs", "service and fuel spend per vehicle")
     add_period(costs)
+    book = add_slug_command(group, "book", "book a vehicle", actor=True)
+    add_required(book, "--code", "--person", "--starts-at", "--ends-at")
+    book.add_argument("--purpose", default="")
+    bookings = add_command(group, "bookings", "list vehicle bookings")
+    bookings.add_argument("--vehicle", default=None)
+    add_choice_filter(bookings, "--status", ("booked", "completed", "cancelled"))
+    cancel = add_command(group, "booking-cancel", "cancel a booking", actor=True)
+    cancel.add_argument("code")
+    add_required(cancel, "--reason")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -163,6 +173,28 @@ def run(store: Store, args: argparse.Namespace) -> int:
             "no vehicles due",
         )
         return 1 if any(row.due_state == "overdue" for row in rows) else 0
+    if verb == "book":
+        booking = book_vehicle(
+            store,
+            actor=args.actor,
+            code=args.code,
+            vehicle_slug=args.slug,
+            person_slug=args.person,
+            starts_at=parse_timestamp(args.starts_at, field="starts-at"),
+            ends_at=parse_timestamp(args.ends_at, field="ends-at"),
+            purpose=args.purpose,
+        )
+        return emit_one(booking, args, f"booking {booking.code}: {booking.vehicle_slug}")
+    if verb == "bookings":
+        return emit_list(
+            list_bookings(store, vehicle_slug=args.vehicle, status=args.status),
+            args,
+            ["code", "vehicle_slug", "person_slug", "starts_at", "ends_at", "status"],
+            "no bookings yet",
+        )
+    if verb == "booking-cancel":
+        booking = cancel_booking(store, actor=args.actor, code=args.code, reason=args.reason)
+        return emit_one(booking, args, f"booking {booking.code} cancelled")
     start, end = parse_period(args)
     return emit_list(
         vehicle_costs(store, start=start, end=end),
