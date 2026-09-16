@@ -186,6 +186,45 @@ def transition_visit(
     return get_visit(store, visit_id)
 
 
+def link_visit_fee(
+    store: Store,
+    *,
+    actor: str,
+    visit_id: int,
+    receipt_code: str,
+    now: datetime | None = None,
+) -> SchoolVisit:
+    """Attach the fee receipt; amount must match the booked fee exactly."""
+    actor = require_actor(actor)
+    with store.transaction() as conn:
+        visit = conn.execute(
+            "SELECT fee_cents, donation_id, status, school_name FROM school_visits WHERE id = ?",
+            (visit_id,),
+        ).fetchone()
+        if visit is None:
+            raise InvalidInputError(f"no such school visit: {visit_id}")
+        if str(visit["status"]) == "cancelled":
+            raise ConflictError(f"visit {visit_id} is cancelled; no fee owed")
+        if visit["donation_id"] is not None:
+            raise ConflictError(f"visit {visit_id} already has a fee receipt")
+        donation = conn.execute(
+            "SELECT id, amount_cents FROM donations WHERE receipt_code = ?", (receipt_code,)
+        ).fetchone()
+        if donation is None:
+            raise InvalidInputError(f"no such donation receipt: {receipt_code}")
+        if int(donation["amount_cents"]) != int(visit["fee_cents"]):
+            raise ConflictError(
+                f"receipt {receipt_code} is {donation['amount_cents']} cents;"
+                f" fee is {visit['fee_cents']}"
+            )
+        conn.execute(
+            "UPDATE school_visits SET donation_id = ?, updated_at = ? WHERE id = ?",
+            (int(donation["id"]), stamp_now(now), visit_id),
+        )
+        store.audit(actor, "visit:fee", "school", str(visit["school_name"]), receipt_code, now)
+    return get_visit(store, visit_id)
+
+
 def list_visits(store: Store, *, status: str | None = None) -> list[SchoolVisit]:
     return list_records(
         store.connection,
