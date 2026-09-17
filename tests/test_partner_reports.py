@@ -1,6 +1,6 @@
-from helpers_partnerships import make_partner
+from helpers_partnerships import make_mou, make_partner, make_protocol, make_referral
 from rookery.partner_orgs import change_partner_status
-from rookery.partner_reports import partners_by_kind
+from rookery.partner_reports import partner_agreement_counts, partners_by_kind
 from rookery.store import Store
 
 
@@ -14,3 +14,15 @@ def test_partners_by_kind(store: Store) -> None:
         ("rescue-centre", 2, 1, 1),
         ("council", 1, 1, 0),
     ]
+
+
+def test_partner_agreement_counts(store: Store) -> None:
+    make_mou(store)
+    make_protocol(store)
+    make_referral(store)
+    make_partner(store, name="Quiet Partner", kind="charity")
+    rows = partner_agreement_counts(store)
+    assert rows[0].partner_slug == "riverside-rescue"
+    assert (rows[0].mous, rows[0].current_protocols, rows[0].referrals) == (1, 1, 1)
+    assert rows[1].partner_slug == "quiet-partner"
+    assert (rows[1].mous, rows[1].referrals) == (0, 0)

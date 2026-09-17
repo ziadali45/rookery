@@ -17,6 +17,32 @@ class PartnerKindCount(DictRecord):
     ended: int
 
 
+@dataclass(frozen=True)
+class PartnerAgreementCount(DictRecord):
+    partner_slug: str
+    mous: int
+    current_protocols: int
+    referrals: int
+
+
+def partner_agreement_counts(store: Store) -> list[PartnerAgreementCount]:
+    """Agreement footprint per partner, including quiet partners."""
+    return list_records(
+        store.connection,
+        PartnerAgreementCount,
+        "SELECT partner_orgs.slug AS partner_slug,"
+        " (SELECT COUNT(*) FROM partner_mous"
+        "  WHERE partner_mous.partner_id = partner_orgs.id) AS mous,"
+        " (SELECT COUNT(*) FROM shared_protocols"
+        "  WHERE shared_protocols.partner_id = partner_orgs.id"
+        "  AND shared_protocols.status = 'current') AS current_protocols,"
+        " (SELECT COUNT(*) FROM partner_referrals"
+        "  WHERE partner_referrals.partner_id = partner_orgs.id) AS referrals"
+        " FROM partner_orgs"
+        " ORDER BY referrals DESC, mous DESC, partner_orgs.slug",
+    )
+
+
 def partners_by_kind(store: Store) -> list[PartnerKindCount]:
     return list_records(
         store.connection,
