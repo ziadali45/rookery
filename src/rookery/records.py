@@ -11,8 +11,11 @@ from __future__ import annotations
 
 import sqlite3
 import types
+from collections.abc import Sequence
 from dataclasses import asdict, fields, is_dataclass
 from typing import TypeVar, Union, get_args, get_origin, get_type_hints
+
+from rookery.errors import NotFoundError
 
 T = TypeVar("T")
 
@@ -50,3 +53,27 @@ def row_record(record_type: type[T], row: sqlite3.Row) -> T:
         field.name: _convert(row[field.name], hints[field.name]) for field in fields(record_type)
     }
     return record_type(**values)
+
+
+def fetch_record(
+    conn: sqlite3.Connection,
+    record_type: type[T],
+    sql: str,
+    params: Sequence[object],
+    *,
+    label: str,
+    key: str | int,
+) -> T:
+    """One record by query, or the shared not-found refusal."""
+    row = conn.execute(sql, tuple(params)).fetchone()
+    if row is None:
+        raise NotFoundError(f"no such {label}: {key}")
+    return row_record(record_type, row)
+
+
+def list_records(
+    conn: sqlite3.Connection, record_type: type[T], sql: str, params: Sequence[object] = ()
+) -> list[T]:
+    """Every record a query returns, in query order."""
+    rows = conn.execute(sql, tuple(params)).fetchall()
+    return [row_record(record_type, row) for row in rows]
