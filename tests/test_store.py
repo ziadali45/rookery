@@ -117,6 +117,20 @@ def test_database_file_is_private(tmp_path: Path) -> None:
     assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
 
 
+def test_readonly_store_reads_but_refuses_writes(tmp_path: Path) -> None:
+    path = tmp_path / "centre.db"
+    Store(path).close()
+    readonly = Store(path, readonly=True)
+    try:
+        assert readonly.schema_version > 0
+        with pytest.raises(StorageError, match="read-only"), readonly.transaction():
+            pass
+    finally:
+        readonly.close()
+    with pytest.raises(StorageError, match="cannot open"):
+        Store(tmp_path / "missing.db", readonly=True)
+
+
 def test_newer_schema_is_refused(tmp_path: Path) -> None:
     path = tmp_path / "centre.db"
     store = Store(path)
