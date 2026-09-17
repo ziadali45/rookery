@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date
 
 from rookery.cli_common import (
     SubParsers,
@@ -17,6 +18,7 @@ from rookery.education_reports import (
     education_income,
     feedback_summary,
     guide_workload,
+    upcoming_visits,
     visits_by_month,
 )
 from rookery.render import emit_record
@@ -71,6 +73,9 @@ def register(commands: SubParsers) -> None:
     add_command(group, "guides", "guide workload")
     add_command(group, "income", "education income")
     add_command(group, "feedback-summary", "feedback average")
+    upcoming = add_command(group, "upcoming", "upcoming visits")
+    upcoming.add_argument("--as-of", default=None)
+    upcoming.add_argument("--within-days", type=int, default=14)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -161,6 +166,14 @@ def run(store: Store, args: argparse.Namespace) -> int:
             summary,
             as_json=args.json,
             text=f"responses={summary.responses} avg_bp={summary.average_basis_points}",
+        )
+    if verb == "upcoming":
+        as_of = parse_date(args.as_of, field="as-of") if args.as_of else date.today()
+        return emit_list(
+            upcoming_visits(store, as_of=as_of, within_days=args.within_days),
+            args,
+            ["id", "school_name", "visit_on", "children", "guide_slug"],
+            "no upcoming visits",
         )
     return emit_list(
         list_visits(store, status=args.status),
