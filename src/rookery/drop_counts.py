@@ -23,3 +23,20 @@ def channels_by_kind(store: Store) -> list[ChannelKindCount]:
         " COALESCE(SUM(status = 'active'), 0) AS active"
         " FROM drop_channels GROUP BY kind ORDER BY kind",
     )
+
+
+@dataclass(frozen=True)
+class FileStatusCount(DictRecord):
+    status: str
+    files: int
+    bytes_total: int
+
+
+def files_by_status(store: Store) -> list[FileStatusCount]:
+    return list_records(
+        store.connection,
+        FileStatusCount,
+        "SELECT status, COUNT(*) AS files,"
+        " COALESCE(SUM(byte_size), 0) AS bytes_total"
+        " FROM drop_files GROUP BY status ORDER BY status",
+    )
