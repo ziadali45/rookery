@@ -78,4 +78,5 @@ TABLES = (
     "talks",
     "education_feedback",
     "permits",
+    "permit_species",
 )
