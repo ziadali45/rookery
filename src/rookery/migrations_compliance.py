@@ -110,4 +110,22 @@ COMPLIANCE_LATE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON permit_condition_checks (permit_id, checked_on, id);
         """,
     ),
+    (
+        60,
+        """
+        CREATE TABLE research_milestones (
+            id INTEGER PRIMARY KEY,
+            project_id INTEGER NOT NULL REFERENCES research_projects (id),
+            label TEXT NOT NULL,
+            due_on TEXT NOT NULL,
+            completed_on TEXT,
+            note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            UNIQUE (project_id, label),
+            CHECK (completed_on IS NULL OR completed_on >= '2000-01-01')
+        );
+        CREATE INDEX research_milestones_project_idx
+            ON research_milestones (project_id, due_on, id);
+        """,
+    ),
 )
