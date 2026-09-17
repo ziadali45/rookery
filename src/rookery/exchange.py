@@ -146,6 +146,13 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "report_approvals",
         "report_distributions",
     ),
+    "retention": (
+        "retention_policies",
+        "retention_holds",
+        "archival_runs",
+        "archival_items",
+        "disposal_records",
+    ),
     "audit": ("audit_log",),
 }
 
