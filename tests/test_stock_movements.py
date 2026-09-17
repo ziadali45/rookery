@@ -3,9 +3,9 @@ from datetime import date
 import pytest
 
 from helpers import make_patient, make_species, make_stock_item, receive_stock
-from rookery.errors import ConflictError, NotFoundError
+from rookery.errors import ConflictError, InvalidInputError, NotFoundError
 from rookery.stock_batches import get_batch
-from rookery.stock_movements import issue_stock
+from rookery.stock_movements import adjust_stock, issue_stock, list_movements, waste_stock
 from rookery.store import Store
 
 ON = date(2026, 12, 10)
@@ -88,3 +88,89 @@ def test_issue_to_patient_records_patient(store: Store) -> None:
             occurred_on=ON,
             patient_code="ghost",
         )
+
+
+def test_waste_and_adjust_keep_balance_non_negative(store: Store) -> None:
+    make_stock_item(store)
+    batch = receive_stock(store, quantity_milli=5_000)
+    wasted = waste_stock(
+        store,
+        actor="ada",
+        batch_id=batch.id,
+        quantity_milli=1_500,
+        reason="expired",
+        occurred_on=ON,
+    )
+    assert wasted.delta_milli == -1_500
+    assert get_batch(store, batch.id).balance_milli == 3_500
+    adjusted = adjust_stock(
+        store,
+        actor="ada",
+        batch_id=batch.id,
+        delta_milli=-500,
+        reason="count correction",
+        occurred_on=ON,
+    )
+    assert adjusted.kind == "adjust"
+    assert get_batch(store, batch.id).balance_milli == 3_000
+    with pytest.raises(ConflictError):
+        waste_stock(
+            store,
+            actor="ada",
+            batch_id=batch.id,
+            quantity_milli=3_001,
+            reason="expired",
+            occurred_on=ON,
+        )
+    assert get_batch(store, batch.id).balance_milli == 3_000
+
+
+def test_waste_and_adjust_require_reason_and_nonzero(store: Store) -> None:
+    make_stock_item(store)
+    batch = receive_stock(store)
+    with pytest.raises(InvalidInputError):
+        waste_stock(
+            store,
+            actor="ada",
+            batch_id=batch.id,
+            quantity_milli=1,
+            reason=" ",
+            occurred_on=ON,
+        )
+    with pytest.raises(InvalidInputError):
+        adjust_stock(
+            store,
+            actor="ada",
+            batch_id=batch.id,
+            delta_milli=0,
+            reason="count",
+            occurred_on=ON,
+        )
+    with pytest.raises(NotFoundError):
+        waste_stock(
+            store,
+            actor="ada",
+            batch_id=999,
+            quantity_milli=1,
+            reason="expired",
+            occurred_on=ON,
+        )
+
+
+def test_list_movements_filters(store: Store) -> None:
+    make_stock_item(store)
+    batch = receive_stock(store)
+    waste_stock(
+        store,
+        actor="ada",
+        batch_id=batch.id,
+        quantity_milli=100,
+        reason="spoiled",
+        occurred_on=ON,
+    )
+    assert [m.kind for m in list_movements(store)] == ["receive", "waste"]
+    assert [m.kind for m in list_movements(store, kind="waste")] == ["waste"]
+    assert list_movements(store, item_slug="ghost") == []
+    assert len(list_movements(store, batch_id=batch.id, limit=1)) == 1
+    with pytest.raises(InvalidInputError):
+        list_movements(store, kind="steal")
