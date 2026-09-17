@@ -21,6 +21,33 @@ class TreeSurveyDue(DictRecord):
     dead_count: int
 
 
+@dataclass(frozen=True)
+class TreeConditionCount(DictRecord):
+    condition: str
+    zones: int
+    trees: int
+    dead_trees: int
+
+
+def latest_tree_conditions(store: Store) -> list[TreeConditionCount]:
+    """Condition mix across zones, latest survey per zone only."""
+    return list_records(
+        store.connection,
+        TreeConditionCount,
+        "SELECT latest.condition, COUNT(*) AS zones,"
+        " SUM(latest.tree_count) AS trees,"
+        " SUM(latest.dead_count) AS dead_trees"
+        " FROM tree_surveys latest"
+        " JOIN grounds_zones ON grounds_zones.id = latest.zone_id"
+        " WHERE grounds_zones.status != 'closed'"
+        " AND latest.id = (SELECT newest.id FROM tree_surveys newest"
+        "  WHERE newest.zone_id = latest.zone_id"
+        "  ORDER BY newest.surveyed_on DESC, newest.id DESC LIMIT 1)"
+        " GROUP BY latest.condition"
+        " ORDER BY dead_trees DESC, latest.condition",
+    )
+
+
 def tree_surveys_due(store: Store, *, as_of: date, within_days: int = 90) -> list[TreeSurveyDue]:
     """Zones whose latest survey falls due inside the window.
 
