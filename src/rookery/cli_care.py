@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.care_plans import (
+from rookery.care_plan_queries import (
     CARE_PLAN_STATUSES,
-    create_care_plan,
     get_care_plan,
     list_care_plans,
     plan_doses,
-    transition_care_plan,
 )
+from rookery.care_plans import create_care_plan, transition_care_plan
 from rookery.errors import InvalidInputError
 from rookery.examinations import PROGNOSES, list_examinations, record_examination
 from rookery.medications import MedicationInstruction

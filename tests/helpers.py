@@ -13,7 +13,8 @@ from typing import Any
 
 import pytest
 
-from rookery.care_plans import CarePlan, create_care_plan, transition_care_plan
+from rookery.care_plan_queries import CarePlan
+from rookery.care_plans import create_care_plan, transition_care_plan
 from rookery.cli import main
 from rookery.enclosures import Enclosure, create_enclosure
 from rookery.medications import MedicationInstruction
