@@ -20,6 +20,7 @@ from rookery.cli_common import (
     add_to_status,
     add_within_days,
     emit_list,
+    emit_one,
     parse_as_of,
 )
 from rookery.foster_carers import (
@@ -40,7 +41,6 @@ from rookery.foster_placements import (
 )
 from rookery.foster_reports import allowance_by_carer, capacity_report, expiring_home_checks
 from rookery.money import parse_cents
-from rookery.render import emit_record
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -101,17 +101,14 @@ def run(store: Store, args: argparse.Namespace) -> int:
             phone=args.phone or "",
             address=args.address or "",
         )
-        return emit_record(carer, as_json=args.json, text=f"{carer.slug} capacity={carer.capacity}")
+        return emit_one(carer, args, f"{carer.slug} capacity={carer.capacity}")
     if verb == "carer-list":
-        return emit_list(
-            list_carers(store, status=args.status), args, _CARER_COLUMNS, "no foster carers"
-        )
+        carers = list_carers(store, status=args.status)
+        return emit_list(carers, args, _CARER_COLUMNS, "no foster carers")
     if verb == "carer-show":
         carer = get_carer(store, args.slug)
         state = carer.home_check_state(date.today())
-        return emit_record(
-            carer, as_json=args.json, text=f"{carer.slug} {carer.name} home-check={state}"
-        )
+        return emit_one(carer, args, f"{carer.slug} {carer.name} home-check={state}")
     if verb == "home-check":
         carer = record_home_check(
             store,
@@ -121,12 +118,10 @@ def run(store: Store, args: argparse.Namespace) -> int:
             checked_on=parse_date(args.checked_on, field="checked-on"),
             expires_on=parse_date(args.expires_on, field="expires-on"),
         )
-        return emit_record(
-            carer, as_json=args.json, text=f"{carer.slug} home-check={carer.home_check_status}"
-        )
+        return emit_one(carer, args, f"{carer.slug} home-check={carer.home_check_status}")
     if verb == "carer-status":
         carer = change_carer_status(store, actor=args.actor, slug=args.slug, new_status=args.to)
-        return emit_record(carer, as_json=args.json, text=f"{carer.slug} status={carer.status}")
+        return emit_one(carer, args, f"{carer.slug} status={carer.status}")
     if verb == "place":
         placement = place_patient(
             store,
@@ -136,18 +131,11 @@ def run(store: Store, args: argparse.Namespace) -> int:
             starts_on=parse_date(args.starts_on, field="starts-on"),
             allowance_cents_per_day=parse_cents(args.allowance, field="allowance"),
         )
-        return emit_record(
-            placement,
-            as_json=args.json,
-            text=f"placement {placement.id} {placement.patient_code} -> {placement.carer_slug}",
-        )
+        text = f"placement {placement.id} {placement.patient_code} -> {placement.carer_slug}"
+        return emit_one(placement, args, text)
     if verb == "placements":
-        return emit_list(
-            list_placements(store, status=args.status, carer_slug=args.carer),
-            args,
-            _PLACEMENT_COLUMNS,
-            "no foster placements",
-        )
+        placements = list_placements(store, status=args.status, carer_slug=args.carer)
+        return emit_list(placements, args, _PLACEMENT_COLUMNS, "no foster placements")
     if verb == "end":
         placement = end_placement(
             store,
@@ -157,9 +145,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             outcome=args.outcome,
             reason=args.reason,
         )
-        return emit_record(
-            placement, as_json=args.json, text=f"placement {placement.id} {placement.status}"
-        )
+        return emit_one(placement, args, f"placement {placement.id} {placement.status}")
     if verb == "checkin":
         checkin = record_checkin(
             store,
@@ -168,38 +154,24 @@ def run(store: Store, args: argparse.Namespace) -> int:
             checked_on=parse_date(args.on, field="on"),
             notes=args.notes,
         )
-        return emit_record(
-            checkin, as_json=args.json, text=f"check-in {checkin.id} on {checkin.checked_on}"
-        )
+        return emit_one(checkin, args, f"check-in {checkin.id} on {checkin.checked_on}")
     if verb == "checkins":
-        return emit_list(
-            list_checkins(store, args.placement_id),
-            args,
-            ["id", "checked_on", "notes"],
-            "no check-ins",
-        )
+        checkins = list_checkins(store, args.placement_id)
+        return emit_list(checkins, args, ["id", "checked_on", "notes"], "no check-ins")
     if verb == "overdue":
-        return emit_list(
-            overdue_checkins(store, as_of=parse_as_of(args)),
-            args,
-            ["placement_id", "patient_code", "carer_slug", "due_on", "days_overdue"],
-            "no overdue check-ins",
-        )
+        rows = overdue_checkins(store, as_of=parse_as_of(args))
+        columns = ["placement_id", "patient_code", "carer_slug", "due_on", "days_overdue"]
+        return emit_list(rows, args, columns, "no overdue check-ins")
     if verb == "allowance":
-        return emit_list(
-            allowance_by_carer(store, as_of=parse_as_of(args)),
-            args,
-            ["carer_slug", "placements", "days", "allowance_cents"],
-            "no foster allowance",
-        )
+        allowance_rows = allowance_by_carer(store, as_of=parse_as_of(args))
+        columns = ["carer_slug", "placements", "days", "allowance_cents"]
+        return emit_list(allowance_rows, args, columns, "no foster allowance")
     if verb == "capacity":
-        return emit_list(
-            capacity_report(store, as_of=parse_as_of(args)),
-            args,
-            ["carer_slug", "status", "capacity", "active_placements", "free_places"],
-            "no foster carers",
-        )
-    rows = expiring_home_checks(store, as_of=parse_as_of(args), within_days=args.within_days)
-    return emit_list(
-        rows, args, ["carer_slug", "home_check_expires_on"], "no home checks expiring soon"
+        capacity_rows = capacity_report(store, as_of=parse_as_of(args))
+        columns = ["carer_slug", "status", "capacity", "active_placements", "free_places"]
+        return emit_list(capacity_rows, args, columns, "no foster carers")
+    expiring_rows = expiring_home_checks(
+        store, as_of=parse_as_of(args), within_days=args.within_days
     )
+    columns = ["carer_slug", "home_check_expires_on"]
+    return emit_list(expiring_rows, args, columns, "no home checks expiring soon")
