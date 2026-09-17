@@ -11,7 +11,9 @@ import argparse
 from rookery.analytics_admissions import admissions_grouped
 from rookery.analytics_mortality import mortality_by_species
 from rookery.analytics_outcomes import outcomes_by_status, release_rate
+from rookery.analytics_staff import staff_hours_by_role
 from rookery.analytics_stay import length_of_stay
+from rookery.analytics_utilisation import enclosure_utilisation
 from rookery.cli_common import add_command, add_group, add_period, parse_period
 from rookery.render import emit_record, emit_records
 from rookery.store import Store
@@ -33,6 +35,11 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     add_period(stay)
     mortality = add_command(report, "mortality", "mortality by species")
     add_period(mortality)
+    utilisation = add_command(report, "utilisation", "enclosure utilisation")
+    utilisation.add_argument("--from", dest="start", required=True, help="YYYY-MM-DD")
+    utilisation.add_argument("--to", dest="end", required=True, help="YYYY-MM-DD")
+    staff = add_command(report, "staff-hours", "staff hours by role")
+    add_period(staff)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -65,6 +72,21 @@ def run(store: Store, args: argparse.Namespace) -> int:
             as_json=args.json,
             columns=["species_slug", "closed_count", "deceased_count", "mortality_rate_bp"],
             empty_text="no closed patients in period",
+        )
+    if args.report_command == "utilisation":
+        assert start is not None and end is not None
+        used = enclosure_utilisation(store, start=start, end=end)
+        text = (
+            f"occupied {used.occupied_unit_days} of {used.capacity_unit_days}"
+            f" unit-days ({used.utilisation_bp} bp)"
+        )
+        return emit_record(used, as_json=args.json, text=text)
+    if args.report_command == "staff-hours":
+        return emit_records(
+            staff_hours_by_role(store, start=start, end=end),
+            as_json=args.json,
+            columns=["role", "shift_count", "person_count", "minutes", "share_bp"],
+            empty_text="no shifts in period",
         )
     result = release_rate(store, start=start, end=end)
     text = (

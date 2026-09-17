@@ -42,3 +42,22 @@ def test_stay_and_mortality_cli(patient_db: str, capsys: pytest.CaptureFixture[s
     rows = json_rows(capsys)
     assert rows[0]["species_slug"] == "red-kite"
     assert rows[0]["mortality_rate_bp"] == 10000
+
+
+def test_utilisation_and_staff_hours_cli(
+    patient_db: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert (
+        run_cli_json(
+            patient_db,
+            "report",
+            "utilisation",
+            "--from",
+            "2026-12-01",
+            "--to",
+            "2026-12-10",
+        )
+        == 0
+    )
+    assert json_out(capsys)["capacity_units"] == 8
+    assert run_cli(patient_db, "report", "staff-hours") == 1
