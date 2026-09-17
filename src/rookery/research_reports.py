@@ -54,6 +54,30 @@ def project_summary(store: Store) -> list[ProjectSummaryRow]:
     )
 
 
+@dataclass(frozen=True)
+class LeadWorkloadRow(DictRecord):
+    lead_slug: str
+    projects: int
+    active: int
+    samples: int
+
+
+def lead_workload(store: Store) -> list[LeadWorkloadRow]:
+    return list_records(
+        store.connection,
+        LeadWorkloadRow,
+        "SELECT people.slug AS lead_slug, COUNT(DISTINCT research_projects.id)"
+        " AS projects,"
+        " SUM(research_projects.status = 'active') AS active,"
+        " (SELECT COUNT(*) FROM research_samples s"
+        "  JOIN research_projects p ON p.id = s.project_id"
+        "  WHERE p.lead_id = people.id) AS samples"
+        " FROM research_projects"
+        " JOIN people ON people.id = research_projects.lead_id"
+        " GROUP BY people.id ORDER BY people.slug",
+    )
+
+
 def ethics_expired(store: Store, *, as_of: date) -> list[ResearchProject]:
     """Active projects running past their ethics expiry."""
     return list_records(

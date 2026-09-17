@@ -6,7 +6,12 @@ from datetime import date
 
 from helpers_research import make_active_project, make_project, make_sample
 from rookery.research_milestones import add_milestone
-from rookery.research_reports import ethics_expired, ethics_expiring, project_summary
+from rookery.research_reports import (
+    ethics_expired,
+    ethics_expiring,
+    lead_workload,
+    project_summary,
+)
 from rookery.store import Store
 
 
@@ -37,3 +42,7 @@ def test_project_summary(store: Store) -> None:
     )
     rows = project_summary(store)
     assert [(r.slug, r.samples, r.milestones_open) for r in rows] == [("kite-diet-study", 1, 1)]
+    workload = lead_workload(store)
+    assert [(r.lead_slug, r.projects, r.active, r.samples) for r in workload] == [
+        ("vera-vet", 1, 1, 1)
+    ]
