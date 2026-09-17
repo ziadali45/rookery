@@ -10,6 +10,7 @@ from rookery.cli_common import (
     add_command,
     add_group,
     add_notes,
+    add_optional,
     add_required,
     add_required_ints,
     add_slug_command,
@@ -27,7 +28,9 @@ from rookery.drop_channels import (
     get_channel,
     list_channels,
 )
+from rookery.drop_files import FILE_STATUSES, change_file_status, list_files, receive_file
 from rookery.store import Store
+from rookery.validation import parse_date
 
 
 def register(subparsers: SubParsers) -> None:
@@ -44,6 +47,17 @@ def register(subparsers: SubParsers) -> None:
     add_slug_command(group, "channel-show", "show one drop channel")
     status = add_slug_command(group, "channel-status", "pause or retire", actor=True)
     add_to_status(status, CHANNEL_STATUSES)
+    receive = add_command(group, "receive", "receive a dropped file", actor=True)
+    add_required(receive, "--channel", "--filename", "--checksum", "--on")
+    add_required_ints(receive, "--byte-size")
+    add_notes(receive)
+    file_status = add_command(group, "file-status", "accept reject or process", actor=True)
+    file_status.add_argument("file_id", type=int)
+    add_to_status(file_status, FILE_STATUSES)
+    file_status.add_argument("--rows-total", type=int, default=None)
+    file_status.add_argument("--rows-accepted", type=int, default=None)
+    files = add_command(group, "file-list", "list received files")
+    add_optional(files, "--channel")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -66,5 +80,31 @@ def run(store: Store, args: argparse.Namespace) -> int:
     if verb == "channel-show":
         channel = get_channel(store, args.slug)
         return emit_one(channel, args, f"{channel.slug} {channel.kind} {channel.status}")
-    channel = change_channel_status(store, actor=args.actor, slug=args.slug, new_status=args.to)
-    return emit_one(channel, args, f"channel {channel.slug} {channel.status}")
+    if verb == "channel-status":
+        channel = change_channel_status(store, actor=args.actor, slug=args.slug, new_status=args.to)
+        return emit_one(channel, args, f"channel {channel.slug} {channel.status}")
+    if verb == "receive":
+        received = receive_file(
+            store,
+            actor=args.actor,
+            channel_slug=args.channel,
+            filename=args.filename,
+            byte_size=args.byte_size,
+            checksum=args.checksum,
+            received_on=parse_date(args.on, field="on"),
+            notes=args.notes,
+        )
+        return emit_one(received, args, f"file {received.id} {received.filename} received")
+    if verb == "file-status":
+        received = change_file_status(
+            store,
+            actor=args.actor,
+            file_id=args.file_id,
+            new_status=args.to,
+            rows_total=args.rows_total,
+            rows_accepted=args.rows_accepted,
+        )
+        return emit_one(received, args, f"file {received.id} {received.status}")
+    files = list_files(store, channel_slug=args.channel)
+    columns = ["id", "channel_slug", "filename", "byte_size", "status", "received_on"]
+    return emit_list(files, args, columns, "no received files")

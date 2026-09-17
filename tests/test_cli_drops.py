@@ -31,3 +31,45 @@ def test_channel_cli(db: str) -> None:
     assert (
         run_cli(db, "drops", "channel-status", "lab-inbox", "--actor", "ada", "--to", "paused") == 0
     )
+
+
+def test_file_cli(db: str) -> None:
+    _add_channel(db)
+    assert (
+        run_cli(
+            db,
+            "drops",
+            "receive",
+            "--actor",
+            "ada",
+            "--channel",
+            "lab-inbox",
+            "--filename",
+            "results.csv",
+            "--byte-size",
+            "90",
+            "--checksum",
+            "a1",
+            "--on",
+            "2027-01-05",
+        )
+        == 0
+    )
+    assert (
+        run_cli(
+            db,
+            "drops",
+            "file-status",
+            "1",
+            "--actor",
+            "ada",
+            "--to",
+            "accepted",
+            "--rows-total",
+            "10",
+            "--rows-accepted",
+            "9",
+        )
+        == 0
+    )
+    assert run_cli(db, "drops", "file-list") == 0
