@@ -506,6 +506,40 @@ python -m rookery --db centre.db foster end 1 --actor ada \
     --outcome returned --reason returned --on 2027-02-01
 ```
 
+## Disease control and education
+
+A condition protocol states isolation days, PPE level, consecutive
+negative tests required for clearance, and the confirmed-case
+outbreak threshold. Isolation completes only when both the protocol
+period and the negative count pass; contacts are traced from
+enclosure cohabitation windows, and backfilled stays start at
+admission, so traced contacts are candidates for review.
+
+```bash
+python -m rookery --db centre.db disease condition-add --actor ada \
+    --name "Avian influenza" --category viral --isolation-days 14 \
+    --ppe-level full --notifiable
+python -m rookery --db centre.db disease diagnose --actor ada \
+    --patient kite-001 --condition avian-influenza \
+    --on 2026-12-28 --by vera-vet --status confirmed
+python -m rookery --db centre.db disease isolate 1 --actor ada \
+    --on 2026-12-28
+python -m rookery --db centre.db disease notifiable
+```
+
+School visits need one accompanying adult per ten children, a guide
+qualified on the visit date, and room under the daily capacity.
+
+```bash
+python -m rookery --db centre.db people qualify gina-guide \
+    --actor ada --kind education-guide \
+    --issued-on 2026-02-01 --expires-on 2027-02-01
+python -m rookery --db centre.db education visit-book --actor ada \
+    --school "Riverside Primary" --on 2027-01-15 \
+    --guide gina-guide --children 30 --adults 3 --fee-cents 15000
+python -m rookery --db centre.db education upcoming --as-of 2027-01-10
+```
+
 ## Reading the output
 
 Text output is for people; add `--json` before the command for scripts.

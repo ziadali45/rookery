@@ -9,6 +9,7 @@ module repeating the same per-field conversions.
 
 from __future__ import annotations
 
+import re
 import sqlite3
 import types
 from collections.abc import Sequence
@@ -16,6 +17,7 @@ from dataclasses import asdict, fields, is_dataclass
 from typing import TypeVar, Union, get_args, get_origin, get_type_hints
 
 from rookery.errors import NotFoundError
+from rookery.schema_tables import TABLES
 
 T = TypeVar("T")
 
@@ -77,3 +79,83 @@ def list_records(
     """Every record a query returns, in query order."""
     rows = conn.execute(sql, tuple(params)).fetchall()
     return [row_record(record_type, row) for row in rows]
+
+
+def get_by_id(
+    conn: sqlite3.Connection,
+    record_type: type[T],
+    select: str,
+    *,
+    table: str,
+    label: str,
+    record_id: int,
+) -> T:
+    return get_by_key(
+        conn, record_type, select, table=table, column="id", label=label, key=record_id
+    )
+
+
+def get_by_key(
+    conn: sqlite3.Connection,
+    record_type: type[T],
+    select: str,
+    *,
+    table: str,
+    column: str,
+    label: str,
+    key: str | int,
+) -> T:
+    """One record by key column; identifiers are allowlisted."""
+    if table not in TABLES or column not in ("id", "code", "slug"):
+        raise ValueError(f"unlisted key: {table}.{column}")
+    return fetch_record(
+        conn, record_type, f"{select} WHERE {table}.{column} = ?", (key,), label=label, key=key
+    )
+
+
+_ORDER_RE = re.compile(r"^[\w.]+( (ASC|DESC))?(, [\w.]+( (ASC|DESC))?)*$")
+_COLUMN_RE = re.compile(r"^[\w.]+$")
+
+
+def list_filtered(
+    conn: sqlite3.Connection,
+    record_type: type[T],
+    select: str,
+    *,
+    filters: dict[str, object],
+    order_by: str,
+    group_by: str | None = None,
+) -> list[T]:
+    """Nullable equality filters; columns/order are allowlisted shapes."""
+    if not _ORDER_RE.match(order_by) or not all(_COLUMN_RE.match(c) for c in filters):
+        raise ValueError("unlisted filter shape")
+    clauses = " AND ".join(f"(? IS NULL OR {column} = ?)" for column in filters)
+    params: list[object] = []
+    for value in filters.values():
+        params.extend((value, value))
+    group = f" GROUP BY {group_by}" if group_by else ""
+    if group_by and not _COLUMN_RE.match(group_by):
+        raise ValueError("unlisted group shape")
+    return list_records(
+        conn, record_type, f"{select} WHERE {clauses}{group} ORDER BY {order_by}", params
+    )
+
+
+def list_by_status(
+    conn: sqlite3.Connection,
+    record_type: type[T],
+    select: str,
+    *,
+    table: str,
+    status: str | None,
+    order_by: str,
+) -> list[T]:
+    """Status-filtered list; table/order are allowlisted identifiers."""
+    if table not in TABLES or not _ORDER_RE.match(order_by):
+        raise ValueError(f"unlisted list target: {table} / {order_by}")
+    return list_records(
+        conn,
+        record_type,
+        f"{select} WHERE (? IS NULL OR {table}.status = ?) ORDER BY {order_by}",
+        (status, status),
+    )

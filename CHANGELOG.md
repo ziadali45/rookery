@@ -5,6 +5,23 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-28
+
+### Added
+
+- Disease control: condition protocols, diagnoses, isolation with
+  clearance by consecutive negative tests, contact tracing from
+  housing stays, outbreak declarations at protocol thresholds,
+  notifiable-case and clearance-pending reports, and doctor warnings.
+- Education: school visits with safeguarding ratio, qualified
+  guides and daily capacity, talks, feedback scores, fee-receipt
+  linking, and education income and workload reports.
+
+### Changed
+
+- Shared status-filtered and key-based record fetching across
+  domain modules, replacing repeated query shapes.
+
 ## [0.16.0] - 2026-12-28
 
 ### Added

@@ -123,6 +123,13 @@ def test_left_person_cannot_be_qualified_or_duty_qualified(store: Store) -> None
     assert [q.kind for q in list_qualifications(store, "vera-vet")] == ["medication"]
 
 
+def test_education_guide_qualification(store: Store) -> None:
+    make_person(store, role="keeper")
+    qualify_person(store, kind="education-guide")
+    assert is_qualified_on(store, "vera-vet", "education-guide", date(2026, 6, 1)) is True
+    assert is_qualified_on(store, "vera-vet", "education-guide", date(2027, 3, 1)) is False
+
+
 def test_people_mutations_are_audited(store: Store) -> None:
     make_person(store)
     qualify_person(store, kind="first-aid", actor="bo")

@@ -6,8 +6,8 @@ from rookery.store import BUILD_SCHEMA_VERSION, TABLES, Store
 
 
 def test_foster_tables_exist_at_schema_41(store: Store) -> None:
-    assert BUILD_SCHEMA_VERSION == 41
-    assert store.schema_version == 41
+    assert BUILD_SCHEMA_VERSION >= 41
+    assert store.schema_version == BUILD_SCHEMA_VERSION
     names = {
         row[0]
         for row in store.connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")

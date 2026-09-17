@@ -19,7 +19,7 @@ from rookery.patient_refs import (
     require_patient_id,
 )
 from rookery.people import require_active_person
-from rookery.records import DictRecord, fetch_record, list_records
+from rookery.records import DictRecord, get_by_id, list_records
 from rookery.store import Store, insert_row
 from rookery.validation import (
     current_moment,
@@ -66,13 +66,13 @@ class LabResult(DictRecord):
 
 
 def get_lab_result(store: Store, result_id: int) -> LabResult:
-    return fetch_record(
+    return get_by_id(
         store.connection,
         LabResult,
-        f"{_SELECT} WHERE lab_results.id = ?",
-        (result_id,),
+        _SELECT,
+        table="lab_results",
         label="lab result",
-        key=result_id,
+        record_id=result_id,
     )
 
 
