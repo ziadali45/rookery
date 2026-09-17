@@ -20,6 +20,24 @@ class ProtocolReview(DictRecord):
     days_remaining: int
 
 
+@dataclass(frozen=True)
+class ProtocolStatusCount(DictRecord):
+    status: str
+    protocols: int
+    partners: int
+
+
+def protocols_by_status(store: Store) -> list[ProtocolStatusCount]:
+    return list_records(
+        store.connection,
+        ProtocolStatusCount,
+        "SELECT status, COUNT(*) AS protocols,"
+        " COUNT(DISTINCT partner_id) AS partners"
+        " FROM shared_protocols GROUP BY status"
+        " ORDER BY protocols DESC, status",
+    )
+
+
 def protocols_due_for_review(
     store: Store, *, as_of: date, within_days: int = 90
 ) -> list[ProtocolReview]:
