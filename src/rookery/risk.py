@@ -15,7 +15,6 @@ from rookery.people import ROLES, require_active_person
 from rookery.records import DictRecord
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store
-from rookery.transitions import transition_slug_status
 from rookery.validation import due_state, require_actor, require_name, require_range, slugify
 
 RISK_STATUSES = ("open", "reviewed", "closed")
@@ -126,16 +125,12 @@ def list_risk_assessments(store: Store, *, status: str | None = None) -> list[Ri
 def change_risk_status(
     store: Store, *, actor: str, slug: str, new_status: str, now: datetime | None = None
 ) -> RiskAssessment:
-    transition_slug_status(
+    return RISKS.transition(
         store,
-        table="risk_assessments",
-        label="risk assessment",
-        entity="risk_assessment",
+        actor=actor,
         slug=slug,
         new_status=new_status,
         statuses=RISK_STATUSES,
         allowed=_TRANSITIONS,
-        actor=require_actor(actor),
         now=now,
     )
-    return get_risk_assessment(store, slug)
