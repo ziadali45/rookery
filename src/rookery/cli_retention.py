@@ -21,6 +21,7 @@ from rookery.cli_common import (
     emit_one,
 )
 from rookery.disposal_records import METHODS, list_disposals, record_disposal
+from rookery.retention_counts import policies_by_class
 from rookery.retention_holds import list_holds, place_hold, release_hold
 from rookery.retention_policies import (
     POLICY_STATUSES,
@@ -84,6 +85,7 @@ def register(subparsers: SubParsers) -> None:
     disposals = add_command(group, "disposal-list", "list disposals")
     add_optional(disposals, "--policy")
     add_command(group, "summary", "retention headline counts")
+    add_command(group, "by-class", "policies by record class")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -196,6 +198,10 @@ def run(store: Store, args: argparse.Namespace) -> int:
         disposals = list_disposals(store, policy_slug=args.policy)
         columns = ["id", "policy_slug", "method", "disposed_on", "items_count", "certificate_ref"]
         return emit_list(disposals, args, columns, "no disposals")
+    if verb == "by-class":
+        return emit_list(
+            policies_by_class(store), args, ["record_class", "policies", "active"], "no policies"
+        )
     summary = retention_summary(store)
     text = (
         f"policies {summary.policies} holds {summary.active_holds}"

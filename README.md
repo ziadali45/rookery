@@ -541,7 +541,7 @@ answer.
 | `retention hold-place` / `hold-release` / `hold-list` | Legal holds |
 | `retention run-plan` / `run-status` / `run-list` | Archival runs |
 | `retention item-add` / `item-outcome` / `item-list` | Archival items |
-| `retention dispose` / `disposal-list` / `summary` | Witnessed disposal; counts |
+| `retention dispose` / `disposal-list` / `summary` / `by-class` | Witnessed disposal; counts |
 | `drops channel-add` / `channel-list` / `channel-show` / `channel-status` | Drop channels |
 | `drops receive` / `file-status` / `file-list` | Received files |
 | `drops error-add` / `error-resolve` / `error-list` | Row errors |
