@@ -13,19 +13,28 @@ from rookery.access_profiles import (
     list_profiles,
     set_profile_status,
 )
+from rookery.access_requests import (
+    REQUEST_STATUSES,
+    change_request_status,
+    list_requests,
+    request_document,
+)
 from rookery.cli_common import (
     SubParsers,
     add_command,
     add_group,
     add_notes,
+    add_optional,
     add_required,
     add_slug_command,
     add_status_filter,
     add_to_status,
     emit_list,
     emit_one,
+    parse_optional_date,
 )
 from rookery.store import Store
+from rookery.validation import parse_date
 
 
 def register(subparsers: SubParsers) -> None:
@@ -41,6 +50,15 @@ def register(subparsers: SubParsers) -> None:
     add_slug_command(group, "profile-show", "show one access profile")
     status = add_slug_command(group, "profile-status", "activate or deactivate", actor=True)
     add_to_status(status, PROFILE_STATUSES)
+    request = add_command(group, "request-add", "request a document", actor=True)
+    add_required(request, "--profile", "--document", "--on", "--due-on")
+    add_notes(request)
+    request_status = add_command(group, "request-status", "move a request", actor=True)
+    request_status.add_argument("request_id", type=int)
+    add_to_status(request_status, REQUEST_STATUSES)
+    add_optional(request_status, "--fulfilled-on")
+    requests = add_command(group, "request-list", "list access requests")
+    add_optional(requests, "--profile")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -63,5 +81,29 @@ def run(store: Store, args: argparse.Namespace) -> int:
     if verb == "profile-show":
         profile = get_profile(store, args.slug)
         return emit_one(profile, args, f"{profile.slug} {profile.preferred_format}")
-    profile = set_profile_status(store, actor=args.actor, slug=args.slug, new_status=args.to)
-    return emit_one(profile, args, f"profile {profile.slug} {profile.status}")
+    if verb == "profile-status":
+        profile = set_profile_status(store, actor=args.actor, slug=args.slug, new_status=args.to)
+        return emit_one(profile, args, f"profile {profile.slug} {profile.status}")
+    if verb == "request-add":
+        request = request_document(
+            store,
+            actor=args.actor,
+            profile_slug=args.profile,
+            document=args.document,
+            requested_on=parse_date(args.on, field="on"),
+            due_on=parse_date(args.due_on, field="due-on"),
+            notes=args.notes,
+        )
+        return emit_one(request, args, f"request {request.id} {request.document} open")
+    if verb == "request-status":
+        request = change_request_status(
+            store,
+            actor=args.actor,
+            request_id=args.request_id,
+            new_status=args.to,
+            fulfilled_on=parse_optional_date(args.fulfilled_on, field="fulfilled-on"),
+        )
+        return emit_one(request, args, f"request {request.id} {request.status}")
+    requests = list_requests(store, profile_slug=args.profile)
+    columns = ["id", "profile_slug", "preferred_format", "document", "due_on", "status"]
+    return emit_list(requests, args, columns, "no access requests")
