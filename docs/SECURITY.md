@@ -16,9 +16,14 @@ names as recorded, with the same caveat.
 
 ## Data at rest
 
-- The database file is created `0600`. Backups inherit the same
-  restriction and must be stored with the same care: the database holds
-  donor, staff, and volunteer details.
+- The database file is created `0600`, and an existing loose file is
+  tightened to `0600` on open. Backups, checksum sidecars, audit
+  exports, and bundles are written `0600` and must be stored with
+  the same care: the database holds donor, staff, and volunteer
+  details. Restore verifies the backup's SHA-256 sidecar, integrity,
+  and schema before replacing anything.
+- Logs go to stderr and carry actor, action, and entity only —
+  never record contents or secrets.
 - No credentials are stored in the database. Secrets, if a future
   integration needs them, come from the environment only and are never
   written to the audit log.
