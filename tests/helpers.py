@@ -339,6 +339,48 @@ def receive_stock(
     )
 
 
+def add_stock_item_cli(db: str, *extra: str) -> int:
+    return run_cli(
+        db,
+        "stock",
+        "item",
+        "add",
+        "--actor",
+        "ada",
+        "--name",
+        "Meloxicam",
+        "--kind",
+        "medicine",
+        "--unit",
+        "millilitre",
+        *extra,
+    )
+
+
+def receive_batch_cli(db: str, *extra: str) -> int:
+    return run_cli(
+        db,
+        "stock",
+        "batch",
+        "receive",
+        "--actor",
+        "ada",
+        "--item",
+        "meloxicam",
+        "--lot-code",
+        "lot-a",
+        "--quantity-milli",
+        "10000",
+        "--received-on",
+        "2026-12-01",
+        "--expiry-on",
+        "2027-06-01",
+        "--unit-cost-cents",
+        "250",
+        *extra,
+    )
+
+
 def seed_active_care_plan(store: Store, *, weight_g: int | None = 1000) -> CarePlan:
     """Species, patient, vet, and an active plan with one daily medication."""
     make_species(store)
