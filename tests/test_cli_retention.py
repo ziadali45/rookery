@@ -131,3 +131,4 @@ def test_run_item_dispose_cli(db: str) -> None:
     assert run_cli(db, "retention", "disposal-list") == 0
     assert run_cli(db, "retention", "summary") == 0
     assert run_cli(db, "retention", "by-class") == 0
+    assert run_cli(db, "retention", "runs") == 0
