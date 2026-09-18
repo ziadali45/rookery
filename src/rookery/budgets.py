@@ -12,7 +12,7 @@ from datetime import datetime
 
 from rookery.costs import COST_CATEGORIES
 from rookery.money import require_non_negative
-from rookery.records import DictRecord, fetch_record
+from rookery.records import DictRecord, fetch_record, list_records
 from rookery.store import Store
 from rookery.validation import require_actor, require_choice, require_range, stamp_now
 
@@ -70,3 +70,13 @@ def set_budget(
             actor, "budget", "budget", f"{year}:{category}", f"{old} -> {amount_cents}", now
         )
     return get_budget(store, year=year, category=category)
+
+
+def list_budgets(store: Store, *, year: int) -> list[Budget]:
+    require_range(year, field="year", low=2000, high=2100)
+    return list_records(
+        store.connection,
+        Budget,
+        "SELECT * FROM budgets WHERE year = ? ORDER BY category",
+        (year,),
+    )
