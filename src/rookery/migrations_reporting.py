@@ -27,4 +27,25 @@ REPORTING_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON report_packs (status, due_on, slug);
         """,
     ),
+    (
+        87,
+        """
+        CREATE TABLE report_sections (
+            id INTEGER PRIMARY KEY,
+            pack_id INTEGER NOT NULL REFERENCES report_packs (id),
+            title TEXT NOT NULL,
+            owner TEXT NOT NULL,
+            position INTEGER NOT NULL CHECK (position >= 1),
+            status TEXT NOT NULL DEFAULT 'pending'
+                CHECK (status IN ('pending', 'drafted', 'reviewed', 'final')),
+            word_count INTEGER NOT NULL DEFAULT 0 CHECK (word_count >= 0),
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            UNIQUE (pack_id, position),
+            UNIQUE (pack_id, title)
+        );
+        CREATE INDEX report_sections_pack_idx
+            ON report_sections (pack_id, status, position);
+        """,
+    ),
 )
