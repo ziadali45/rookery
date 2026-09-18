@@ -6,6 +6,7 @@ import argparse
 
 from rookery.cli_common import (
     SubParsers,
+    add_as_of,
     add_choice_filter,
     add_command,
     add_group,
@@ -18,10 +19,12 @@ from rookery.cli_common import (
     add_to_status,
     emit_list,
     emit_one,
+    parse_as_of,
 )
 from rookery.report_approvals import DECISIONS, decide_pack, list_approvals
 from rookery.report_distributions import CHANNELS, list_distributions, record_distribution
 from rookery.report_figures import FIGURE_UNITS, list_figures, record_figure, verify_figure
+from rookery.report_overdue import overdue_packs
 from rookery.report_packs import (
     PACK_KINDS,
     PACK_STATUSES,
@@ -31,7 +34,10 @@ from rookery.report_packs import (
     list_packs,
 )
 from rookery.report_publish import publish_pack
+from rookery.report_readiness import pack_readiness
 from rookery.report_sections import SECTION_STATUSES, add_section, advance_section, list_sections
+from rookery.report_summary import reporting_summary
+from rookery.report_timeline import pack_timeline
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -82,6 +88,14 @@ def register(subparsers: SubParsers) -> None:
     add_notes(distribute)
     distributions = add_command(group, "distribution-list", "list distributions")
     add_optional(distributions, "--pack")
+    add_command(group, "readiness", "section and figure readiness per pack")
+    overdue = add_command(group, "overdue", "packs past due unpublished")
+    add_as_of(overdue)
+    summary = add_command(group, "summary", "reporting headline counts")
+    add_as_of(summary)
+    timeline = add_command(group, "timeline", "pack events newest first")
+    timeline.add_argument("slug")
+    timeline.add_argument("--limit", type=int, default=100)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -185,6 +199,34 @@ def run(store: Store, args: argparse.Namespace) -> int:
             notes=args.notes,
         )
         return emit_one(sent, args, f"sent {sent.copies} via {sent.channel} to {sent.recipient}")
-    distributions = list_distributions(store, pack_slug=args.pack)
-    columns = ["id", "pack_slug", "channel", "recipient", "sent_on", "copies"]
-    return emit_list(distributions, args, columns, "no distributions")
+    if verb == "distribution-list":
+        distributions = list_distributions(store, pack_slug=args.pack)
+        columns = ["id", "pack_slug", "channel", "recipient", "sent_on", "copies"]
+        return emit_list(distributions, args, columns, "no distributions")
+    if verb == "readiness":
+        rows = pack_readiness(store)
+        columns = [
+            "slug",
+            "status",
+            "sections_final",
+            "sections",
+            "figures_verified",
+            "figures",
+            "readiness_bp",
+        ]
+        return emit_list(rows, args, columns, "no reporting packs")
+    if verb == "overdue":
+        overdue_rows = overdue_packs(store, as_of=parse_as_of(args))
+        columns = ["slug", "kind", "due_on", "status", "days_overdue"]
+        emit_list(overdue_rows, args, columns, "no overdue packs")
+        return 1 if overdue_rows else 0
+    if verb == "timeline":
+        events = pack_timeline(store, args.slug, limit=args.limit)
+        return emit_list(events, args, ["occurred_on", "kind", "detail"], "no pack events")
+    summary = reporting_summary(store, as_of=parse_as_of(args))
+    text = (
+        f"packs {summary.published}/{summary.packs} overdue {summary.overdue}"
+        f" sections open {summary.sections_open}"
+        f" figures unverified {summary.figures_unverified}"
+    )
+    return emit_one(summary, args, text)

@@ -153,3 +153,11 @@ def test_decide_publish_distribute_cli(db: str) -> None:
         == 0
     )
     assert run_cli(db, "reporting", "distribution-list") == 0
+
+
+def test_reporting_reports_cli(db: str) -> None:
+    _add_pack(db)
+    assert run_cli(db, "reporting", "readiness") == 0
+    assert run_cli(db, "reporting", "overdue", "--as-of", "2027-04-01") == 1
+    assert run_cli(db, "reporting", "summary", "--as-of", "2027-04-01") == 0
+    assert run_cli(db, "reporting", "timeline", "annual-report-2026") == 1
