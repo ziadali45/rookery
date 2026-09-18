@@ -1,0 +1,28 @@
+"""Accessibility migrations: communication profiles and requests."""
+
+from __future__ import annotations
+
+ACCESS_MIGRATIONS: tuple[tuple[int, str], ...] = (
+    (
+        99,
+        """
+        CREATE TABLE access_profiles (
+            id INTEGER PRIMARY KEY,
+            slug TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            preferred_format TEXT NOT NULL CHECK (preferred_format IN
+                ('standard', 'large-print', 'plain-language', 'audio', 'braille')),
+            font_points INTEGER NOT NULL DEFAULT 12
+                CHECK (font_points BETWEEN 8 AND 48),
+            contact_method TEXT NOT NULL CHECK (contact_method IN
+                ('email', 'phone', 'post', 'in-person')),
+            status TEXT NOT NULL DEFAULT 'active'
+                CHECK (status IN ('active', 'inactive')),
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+        );
+        CREATE INDEX access_profiles_status_idx
+            ON access_profiles (status, preferred_format, slug);
+        """,
+    ),
+)

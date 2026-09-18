@@ -10,6 +10,7 @@ arrives as a new numbered entry at the end of the last group.
 
 from __future__ import annotations
 
+from rookery.migrations_access import ACCESS_MIGRATIONS
 from rookery.migrations_clinical import CLINICAL_MIGRATIONS
 from rookery.migrations_clinical_depth import CLINICAL_DEPTH_MIGRATIONS
 from rookery.migrations_community import COMMUNITY_MIGRATIONS
@@ -56,4 +57,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     + REPORTING_MIGRATIONS
     + RETENTION_MIGRATIONS
     + DROP_MIGRATIONS
+    + ACCESS_MIGRATIONS
 )

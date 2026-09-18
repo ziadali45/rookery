@@ -124,4 +124,5 @@ TABLES = (
     "drop_channels",
     "drop_files",
     "drop_file_errors",
+    "access_profiles",
 )
