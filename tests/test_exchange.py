@@ -6,7 +6,7 @@ import pytest
 
 from helpers import make_species
 from rookery.errors import InvalidInputError
-from rookery.exchange import export_bundle, group_tables
+from rookery.exchange import export_bundle, group_tables, validate_bundle
 from rookery.store import TABLES, Store
 
 
@@ -21,6 +21,31 @@ def test_export_all_and_group(store: Store) -> None:
     assert tables["species"][0]["slug"] == "red-kite"
     reference = export_bundle(store, group="reference")
     assert set(reference["tables"]) == {"species", "enclosures", "release_sites", "stock_items"}
+
+
+def test_validate_bundle_reports_every_problem(store: Store) -> None:
+    make_species(store)
+    good = validate_bundle(store, export_bundle(store))
+    assert good.valid and good.rows >= 2 and good.errors == ()
+    bad = validate_bundle(
+        store,
+        {
+            "format": "other",
+            "version": 99,
+            "schema_version": 999,
+            "group": "all",
+            "tables": {
+                "species": [{"slug": "x", "nope": 1}, "not-a-row"],
+                "mystery": [],
+                "donors": "not-a-list",
+            },
+        },
+    )
+    assert not bad.valid
+    joined = " ".join(bad.errors)
+    for fragment in ("format", "version", "newer", "unknown columns", "unknown table"):
+        assert fragment in joined
+    assert not validate_bundle(store, ["not", "a", "dict"]).valid
 
 
 def test_group_tables_dependency_order_and_refusal() -> None:
