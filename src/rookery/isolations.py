@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta
 
 from rookery.clearance import consecutive_negatives
 from rookery.errors import ConflictError, InvalidInputError
-from rookery.records import DictRecord, fetch_record, list_records
+from rookery.records import DictRecord, fetch_record, list_by_status
 from rookery.store import Store, insert_row
 from rookery.validation import (
     current_moment,
@@ -248,10 +248,11 @@ def complete_isolation(
 def list_isolations(store: Store, *, status: str | None = None) -> list[Isolation]:
     if status is not None and status not in ISOLATION_STATUSES:
         raise InvalidInputError(f"status must be one of: {', '.join(ISOLATION_STATUSES)}")
-    return list_records(
+    return list_by_status(
         store.connection,
         Isolation,
-        f"{_SELECT} WHERE (? IS NULL OR isolations.status = ?)"
-        " ORDER BY isolations.ends_on, isolations.id",
-        (status, status),
+        _SELECT,
+        table="isolations",
+        status=status,
+        order_by="isolations.ends_on, isolations.id",
     )

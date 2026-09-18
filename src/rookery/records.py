@@ -9,6 +9,7 @@ module repeating the same per-field conversions.
 
 from __future__ import annotations
 
+import re
 import sqlite3
 import types
 from collections.abc import Sequence
@@ -16,6 +17,7 @@ from dataclasses import asdict, fields, is_dataclass
 from typing import TypeVar, Union, get_args, get_origin, get_type_hints
 
 from rookery.errors import NotFoundError
+from rookery.schema_tables import TABLES
 
 T = TypeVar("T")
 
@@ -77,3 +79,26 @@ def list_records(
     """Every record a query returns, in query order."""
     rows = conn.execute(sql, tuple(params)).fetchall()
     return [row_record(record_type, row) for row in rows]
+
+
+_ORDER_RE = re.compile(r"^[\w.]+(, [\w.]+)*$")
+
+
+def list_by_status(
+    conn: sqlite3.Connection,
+    record_type: type[T],
+    select: str,
+    *,
+    table: str,
+    status: str | None,
+    order_by: str,
+) -> list[T]:
+    """Status-filtered list; table/order are allowlisted identifiers."""
+    if table not in TABLES or not _ORDER_RE.match(order_by):
+        raise ValueError(f"unlisted list target: {table} / {order_by}")
+    return list_records(
+        conn,
+        record_type,
+        f"{select} WHERE (? IS NULL OR {table}.status = ?) ORDER BY {order_by}",
+        (status, status),
+    )

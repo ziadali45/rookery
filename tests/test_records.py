@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import pytest
 
 from rookery.errors import NotFoundError
-from rookery.records import DictRecord, fetch_record, list_records, row_record
+from rookery.records import DictRecord, fetch_record, list_by_status, list_records, row_record
 
 
 @dataclass(frozen=True)
@@ -77,6 +77,20 @@ def test_fetch_and_list_records() -> None:
             ("missing",),
             label="stub",
             key="missing",
+        )
+    conn.close()
+
+
+def test_list_by_status_refuses_unlisted_table() -> None:
+    conn = sqlite3.connect(":memory:")
+    with pytest.raises(ValueError, match="unlisted"):
+        list_by_status(
+            conn,
+            _Stub,
+            "SELECT * FROM stub",
+            table="stub; DROP",
+            status=None,
+            order_by="id",
         )
     conn.close()
 

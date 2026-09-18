@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta
 from rookery.conditions import require_condition
 from rookery.errors import ConflictError
 from rookery.people import require_active_person
-from rookery.records import DictRecord, fetch_record, list_records
+from rookery.records import DictRecord, fetch_record, list_by_status
 from rookery.store import Store, insert_row
 from rookery.validation import (
     current_moment,
@@ -203,10 +203,11 @@ def close_outbreak(
 
 
 def list_outbreaks(store: Store, *, status: str | None = None) -> list[Outbreak]:
-    return list_records(
+    return list_by_status(
         store.connection,
         Outbreak,
-        f"{_SELECT} WHERE (? IS NULL OR outbreaks.status = ?)"
-        " ORDER BY outbreaks.declared_on, outbreaks.id",
-        (status, status),
+        _SELECT,
+        table="outbreaks",
+        status=status,
+        order_by="outbreaks.declared_on, outbreaks.id",
     )
