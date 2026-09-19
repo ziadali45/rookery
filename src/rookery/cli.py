@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+import time
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -165,8 +166,10 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    started = time.monotonic()
     status = _dispatch(args)
-    CommandMetrics().record(command=str(args.command), exit_status=status)
+    duration_ms = int((time.monotonic() - started) * 1000)
+    CommandMetrics().record(command=str(args.command), exit_status=status, duration_ms=duration_ms)
     return status
 
 

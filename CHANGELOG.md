@@ -5,6 +5,13 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-28
+
+### Fixed
+
+- Command metrics now record duration in milliseconds alongside
+  the command name and exit status.
+
 ## [0.18.0] - 2026-12-28
 
 ### Added
