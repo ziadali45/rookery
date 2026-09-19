@@ -6,6 +6,7 @@ from datetime import date
 
 from helpers_seed import make_person, qualify_person
 from rookery.equipment import Equipment, create_equipment
+from rookery.risk import RiskAssessment, create_risk_assessment
 from rookery.store import Store
 from rookery.vehicles import Vehicle, create_vehicle
 
@@ -53,3 +54,22 @@ def make_equipment(store: Store, **overrides: object) -> Equipment:
     }
     values.update(overrides)
     return create_equipment(store, **values)  # type: ignore[arg-type]
+
+
+def make_risk(store: Store, **overrides: object) -> RiskAssessment:
+    if not store.connection.execute("SELECT 1 FROM people WHERE slug = 'kim-keeper'").fetchone():
+        make_person(store, name="Kim Keeper", email="kim@example.org", role="keeper")
+    values: dict[str, object] = {
+        "actor": "ada",
+        "title": "Raptor Handling",
+        "area": "aviary",
+        "assessor_slug": "kim-keeper",
+        "assessed_on": date(2026, 1, 15),
+        "review_due_on": date(2026, 7, 15),
+        "likelihood": 3,
+        "severity": 4,
+        "hazards": "talons",
+        "controls": "gloves",
+    }
+    values.update(overrides)
+    return create_risk_assessment(store, **values)  # type: ignore[arg-type]
