@@ -125,6 +125,32 @@ only be released from `ready-for-release`. Terminal transitions
 (released, deceased, transferred) close the record and vacate the
 enclosure in the same transaction.
 
+## 8. Keep food and medicine stock
+
+```bash
+python -m rookery --db centre.db stock item add --actor ada \
+    --name Meloxicam --kind medicine --unit millilitre \
+    --reorder-threshold-milli 2000
+python -m rookery --db centre.db stock batch receive --actor ada \
+    --item meloxicam --lot-code lot-a --quantity-milli 10000 \
+    --received-on 2026-12-01 --expiry-on 2027-06-01 --unit-cost-cents 250
+python -m rookery --db centre.db stock issue --actor ada \
+    --item meloxicam --quantity-milli 500 --on 2026-12-21 \
+    --patient kite-001 --reason "daily dose"
+python -m rookery --db centre.db stock balance --as-of 2026-12-21
+python -m rookery --db centre.db stock expiry --as-of 2026-12-21
+python -m rookery --db centre.db stock low --as-of 2026-12-21
+python -m rookery --db centre.db stock value --as-of 2026-12-21
+```
+
+Quantities are integer milli-units of the item's unit, so `500` is half
+a millilitre above. Issues allocate FEFO — soonest expiry first — across
+unexpired lots, and refuse outright when unexpired stock is short;
+nothing is ever issued partially in silence. Waste and balance
+adjustments need a reason. The expiry and low-stock reports exit `1`
+when they find something and `0` when all is well. Valuation is exact
+cents, rounded half-up per lot, split usable versus expired.
+
 ## Reading the output
 
 Text output is for people; add `--json` before the command for scripts.

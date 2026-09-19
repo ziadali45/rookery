@@ -12,11 +12,12 @@ kept here.
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import ConflictError, NotFoundError, StateTransitionError
 from rookery.housing import validate_housing
+from rookery.records import DictRecord, row_record
 from rookery.species import get_species
 from rookery.store import Store
 from rookery.validation import (
@@ -53,7 +54,7 @@ _ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
 
 
 @dataclass(frozen=True)
-class Patient:
+class Patient(DictRecord):
     id: int
     code: str
     species_slug: str
@@ -78,9 +79,6 @@ class Patient:
     def allowed_transitions(self) -> tuple[str, ...]:
         return tuple(sorted(_ALLOWED_TRANSITIONS[self.status]))
 
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
-
 
 _SELECT = (
     "SELECT patients.*, species.slug AS species_slug, enclosures.slug AS enclosure_slug"
@@ -88,27 +86,6 @@ _SELECT = (
     " JOIN species ON species.id = patients.species_id"
     " LEFT JOIN enclosures ON enclosures.id = patients.enclosure_id"
 )
-
-
-def _from_row(row: sqlite3.Row) -> Patient:
-    return Patient(
-        id=int(row["id"]),
-        code=str(row["code"]),
-        species_slug=str(row["species_slug"]),
-        enclosure_slug=str(row["enclosure_slug"]) if row["enclosure_slug"] is not None else None,
-        name=str(row["name"]),
-        status=str(row["status"]),
-        quarantined=bool(row["quarantined"]),
-        sex=str(row["sex"]),
-        age_class=str(row["age_class"]),
-        weight_g=int(row["weight_g"]) if row["weight_g"] is not None else None,
-        found_location=str(row["found_location"]),
-        condition_notes=str(row["condition_notes"]),
-        admitted_at=str(row["admitted_at"]),
-        closed_at=str(row["closed_at"]) if row["closed_at"] is not None else None,
-        created_at=str(row["created_at"]),
-        updated_at=str(row["updated_at"]),
-    )
 
 
 def admit_patient(
@@ -200,7 +177,7 @@ def get_patient(store: Store, code: str) -> Patient:
     row = store.connection.execute(f"{_SELECT} WHERE patients.code = ?", (code,)).fetchone()
     if row is None:
         raise NotFoundError(f"no such patient: {code}")
-    return _from_row(row)
+    return row_record(Patient, row)
 
 
 def require_patient_id(store: Store, code: str) -> int:
@@ -248,7 +225,7 @@ def list_patients(
         " ORDER BY patients.admitted_at, patients.id",
         (status, status, species_slug, species_slug, enclosure_slug, enclosure_slug),
     ).fetchall()
-    return [_from_row(row) for row in rows]
+    return [row_record(Patient, row) for row in rows]
 
 
 def count_patients(store: Store, *, status: str | None = None) -> int:

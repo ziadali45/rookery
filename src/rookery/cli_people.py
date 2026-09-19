@@ -16,7 +16,7 @@ from rookery.people import (
     list_people,
     list_qualifications,
 )
-from rookery.render import emit, emit_rows
+from rookery.render import emit_record, emit_records, emit_rows
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -70,27 +70,22 @@ def run(store: Store, args: argparse.Namespace) -> int:
             role=args.role,
             joined_on=parse_date(args.joined_on, field="joined_on"),
         )
-        emit(
-            person.to_dict(),
+        return emit_record(
+            person,
             as_json=args.json,
             text=f"added person {person.slug} ({person.name}, {person.role})",
         )
-        return 0
     if args.people_command == "list":
-        rows = [
-            person.to_dict() for person in list_people(store, role=args.role, status=args.status)
-        ]
-        emit_rows(
-            rows,
+        return emit_records(
+            list_people(store, role=args.role, status=args.status),
             as_json=args.json,
             columns=["slug", "name", "email", "role", "status"],
             empty_text="no people yet",
         )
-        return 0 if rows else 1
     if args.people_command == "show":
         person = get_person(store, args.slug)
-        emit(
-            person.to_dict(),
+        return emit_record(
+            person,
             as_json=args.json,
             text=(
                 f"{person.name} ({person.slug})\n"
@@ -99,15 +94,11 @@ def run(store: Store, args: argparse.Namespace) -> int:
                 f"  joined: {person.joined_on}"
             ),
         )
-        return 0
     if args.people_command == "status":
         person = change_person_status(store, actor=args.actor, slug=args.slug, new_status=args.to)
-        emit(
-            person.to_dict(),
-            as_json=args.json,
-            text=f"person {person.slug} is now {person.status}",
+        return emit_record(
+            person, as_json=args.json, text=f"person {person.slug} is now {person.status}"
         )
-        return 0
     if args.people_command == "qualify":
         qualification = grant_qualification(
             store,
@@ -117,15 +108,14 @@ def run(store: Store, args: argparse.Namespace) -> int:
             issued_on=parse_date(args.issued_on, field="issued_on"),
             expires_on=parse_date(args.expires_on, field="expires_on"),
         )
-        emit(
-            qualification.to_dict(),
+        return emit_record(
+            qualification,
             as_json=args.json,
             text=(
                 f"{qualification.person_slug} qualified in {qualification.kind}"
                 f" {qualification.issued_on} to {qualification.expires_on}"
             ),
         )
-        return 0
     on_day: date | None = parse_date(args.on, field="on") if args.on is not None else None
     rows = []
     for qualification in list_qualifications(store, args.slug):

@@ -10,12 +10,12 @@ weighing it was based on.
 
 from __future__ import annotations
 
-import sqlite3
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import InvalidInputError, NotFoundError
 from rookery.patients import require_open_patient, require_patient_id
+from rookery.records import DictRecord, row_record
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -28,7 +28,7 @@ RELEASE_WEIGHT_STATUSES = ("met", "not-met", "unknown")
 
 
 @dataclass(frozen=True)
-class WeightRecord:
+class WeightRecord(DictRecord):
     id: int
     patient_code: str
     weight_g: int
@@ -37,12 +37,9 @@ class WeightRecord:
     note: str
     created_at: str
 
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
-
 
 @dataclass(frozen=True)
-class WeightSummary:
+class WeightSummary(DictRecord):
     patient_code: str
     admission_weight_g: int | None
     current_weight_g: int | None
@@ -54,21 +51,6 @@ class WeightSummary:
     record_count: int
     release_min_weight_g: int | None
     release_weight_status: str
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
-
-
-def _from_row(row: sqlite3.Row) -> WeightRecord:
-    return WeightRecord(
-        id=int(row["id"]),
-        patient_code=str(row["patient_code"]),
-        weight_g=int(row["weight_g"]),
-        recorded_at=str(row["recorded_at"]),
-        actor=str(row["actor"]),
-        note=str(row["note"]),
-        created_at=str(row["created_at"]),
-    )
 
 
 def _basis_points(change_g: int, base_g: int) -> int:
@@ -129,7 +111,7 @@ def record_weight(
         " WHERE weight_records.id = ?",
         (record_id,),
     ).fetchone()
-    return _from_row(row)
+    return row_record(WeightRecord, row)
 
 
 def list_weights(store: Store, patient_code: str) -> list[WeightRecord]:
@@ -141,7 +123,7 @@ def list_weights(store: Store, patient_code: str) -> list[WeightRecord]:
         " ORDER BY weight_records.recorded_at, weight_records.id",
         (patient_code,),
     ).fetchall()
-    return [_from_row(row) for row in rows]
+    return [row_record(WeightRecord, row) for row in rows]
 
 
 def weight_summary(store: Store, patient_code: str) -> WeightSummary:

@@ -9,16 +9,17 @@ grams, divided by one thousand.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 
 from rookery.errors import InvalidInputError
+from rookery.records import DictRecord
 from rookery.validation import require_choice, require_name
 
 MEDICATION_ROUTES = ("oral", "topical", "injection", "inhaled", "ocular")
 
 
 @dataclass(frozen=True)
-class MedicationInstruction:
+class MedicationInstruction(DictRecord):
     name: str
     dose_milli_mg_per_kg: int
     frequency_hours: int
@@ -31,16 +32,13 @@ class MedicationItem(MedicationInstruction):
 
 
 @dataclass(frozen=True)
-class DoseCalculation:
+class DoseCalculation(DictRecord):
     medication_name: str
     weight_g: int
     dose_milli_mg_per_kg: int
     dose_milli_mg: int
     frequency_hours: int
     route: str
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
 
 
 def validate_medications(

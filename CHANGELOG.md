@@ -5,6 +5,32 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-28
+
+### Added
+
+- Food and medicine stock: items (kind, unit, reorder threshold),
+  dated lots with expiry, supplier, and unit cost, and append-only
+  receive/issue/waste/adjust movements in exact integer milli-units.
+- FEFO issue allocation across unexpired lots with explicit
+  insufficient-stock refusal (never a silent partial issue), optional
+  patient attribution, and reasoned waste/adjustments that can never
+  drive a balance negative.
+- Stock reports derived from the movement ledger with grouped SQL:
+  balance split usable/expired, expiry within N days, low stock
+  against reorder thresholds, and valuation in exact cents rounded
+  half-up per lot.
+- CLI commands for stock items, batches, movements, and reports.
+
+### Changed
+
+- Shared record rendering, row-to-record conversion, and the
+  `DictRecord` base replace per-module copies across the CLI and
+  domain layers.
+- Schema migrations moved from the store module into their own
+  `rookery.migrations` module; the store keeps connection,
+  transaction, and audit policy.
+
 ## [0.7.0] - 2026-12-28
 
 ### Added
