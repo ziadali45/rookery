@@ -13,10 +13,11 @@ from datetime import date, datetime
 from rookery.costs import COST_CATEGORIES
 from rookery.errors import InvalidInputError
 from rookery.money import require_positive
-from rookery.records import DictRecord, fetch_record
+from rookery.records import DictRecord, fetch_record, list_records
 from rookery.store import Store, create_slug_row
 from rookery.validation import (
     require_actor,
+    require_choice,
     require_name,
     require_optional_choice,
     slugify,
@@ -106,3 +107,18 @@ def create_grant(
         now=now,
     )
     return get_grant(store, slug)
+
+
+def list_grants(
+    store: Store, *, status: str | None = None, funder: str | None = None
+) -> list[Grant]:
+    if status is not None:
+        require_choice(status, GRANT_STATUSES, field="status")
+    return list_records(
+        store.connection,
+        Grant,
+        f"{_SELECT} WHERE (? IS NULL OR grants.status = ?)"
+        " AND (? IS NULL OR grants.funder = ?)"
+        " GROUP BY grants.id ORDER BY grants.ends_on, grants.slug",
+        (status, status, funder, funder),
+    )
