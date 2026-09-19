@@ -133,6 +133,18 @@ CSV_EXPORTS: dict[str, tuple[tuple[str, ...], str]] = {
         " LEFT JOIN species s ON s.id = c.species_id"
         " ORDER BY c.captured_at, c.id",
     ),
+    "partners": (
+        ("slug", "name", "kind", "status", "contact_email"),
+        "SELECT slug, name, kind, status, contact_email FROM partner_orgs ORDER BY kind, slug",
+    ),
+    "referrals": (
+        ("partner", "direction", "species", "status", "referred_on", "reason"),
+        "SELECT p.slug AS partner, r.direction, COALESCE(s.slug, '') AS species,"
+        " r.status, r.referred_on, r.reason FROM partner_referrals r"
+        " JOIN partner_orgs p ON p.id = r.partner_id"
+        " LEFT JOIN species s ON s.id = r.species_id"
+        " ORDER BY r.referred_on, r.id",
+    ),
 }
 
 
