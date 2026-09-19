@@ -24,4 +24,26 @@ PARTNERSHIP_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON partner_orgs (status, kind, slug);
         """,
     ),
+    (
+        83,
+        """
+        CREATE TABLE partner_mous (
+            id INTEGER PRIMARY KEY,
+            partner_id INTEGER NOT NULL REFERENCES partner_orgs (id),
+            title TEXT NOT NULL,
+            starts_on TEXT NOT NULL,
+            ends_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active'
+                CHECK (status IN ('active', 'terminated')),
+            terminated_on TEXT,
+            termination_reason TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            CHECK (ends_on > starts_on),
+            CHECK ((status = 'terminated') = (terminated_on IS NOT NULL))
+        );
+        CREATE INDEX partner_mous_partner_idx
+            ON partner_mous (partner_id, status, ends_on);
+        """,
+    ),
 )

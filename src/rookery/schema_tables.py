@@ -108,4 +108,5 @@ TABLES = (
     "camera_traps",
     "trap_captures",
     "partner_orgs",
+    "partner_mous",
 )
