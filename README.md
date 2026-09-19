@@ -536,7 +536,7 @@ answer.
 | `reporting figure-add` / `figure-list` / `figure-verify` | Sourced headline figures |
 | `reporting pack-decide` / `approval-list` / `pack-publish` | Approval and publication gate |
 | `reporting distribute` / `distribution-list` | Published pack distribution |
-| `reporting readiness` / `overdue` / `summary` / `timeline` / `by-kind` / `section-load` | Reporting reports |
+| `reporting readiness` / `overdue` / `summary` / `timeline` / `by-kind` / `section-load` / `figures` | Reporting reports |
 | `retention policy-add` / `policy-list` / `policy-show` / `policy-retire` | Retention policies |
 | `retention hold-place` / `hold-release` / `hold-list` | Legal holds |
 | `retention run-plan` / `run-status` / `run-list` | Archival runs |
