@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from rookery.cli_common import SubParsers, add_actor, add_command, add_group
 from rookery.coverage import coverage_report
 from rookery.people import ROLES
 from rookery.render import emit_record, emit_records
@@ -12,24 +13,22 @@ from rookery.store import Store
 from rookery.validation import parse_timestamp
 
 
-def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    shift = commands.add_parser("shift", help="manage staff and volunteer shifts")
-    shift_commands = shift.add_subparsers(dest="shift_command", required=True)
-    add = shift_commands.add_parser("add", help="schedule a shift")
-    add.add_argument("--actor", required=True)
+def register(commands: SubParsers) -> None:
+    shift_commands = add_group(commands, "shift", "manage staff and volunteer shifts")
+    add = add_command(shift_commands, "add", "schedule a shift", actor=True)
     add.add_argument("--person", required=True)
     add.add_argument("--role", required=True, choices=ROLES)
     add.add_argument("--starts-at", required=True, help="ISO-8601 with offset")
     add.add_argument("--ends-at", required=True, help="ISO-8601 with offset")
-    listing = shift_commands.add_parser("list", help="list shifts")
+    listing = add_command(shift_commands, "list", "list shifts")
     listing.add_argument("--person", default=None)
     listing.add_argument("--date", default=None, help="start date YYYY-MM-DD (UTC)")
     listing.add_argument("--status", choices=SHIFT_STATUSES, default=None)
-    cancel = shift_commands.add_parser("cancel", help="cancel a scheduled shift")
+    cancel = add_command(shift_commands, "cancel", "cancel a scheduled shift")
     cancel.add_argument("shift_id", type=int)
-    cancel.add_argument("--actor", required=True)
+    add_actor(cancel)
     cancel.add_argument("--reason", required=True)
-    coverage = shift_commands.add_parser("coverage", help="report understaffed cover")
+    coverage = add_command(shift_commands, "coverage", "report understaffed cover")
     coverage.add_argument("--starts-at", required=True, help="ISO-8601 with offset")
     coverage.add_argument("--ends-at", required=True, help="ISO-8601 with offset")
 

@@ -10,6 +10,7 @@ input/environment.
 from __future__ import annotations
 
 import argparse
+import logging
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -19,6 +20,7 @@ from rookery import (
     cli_care,
     cli_enclosures,
     cli_finance,
+    cli_operations,
     cli_patients,
     cli_people,
     cli_release,
@@ -27,9 +29,13 @@ from rookery import (
     cli_species,
     cli_stock,
 )
+from rookery.config import LOG_FORMATS, LOG_LEVELS, resolve_config
 from rookery.errors import RookeryError
+from rookery.observability import configure_logging
 from rookery.render import emit, emit_error
 from rookery.store import Store
+
+logger = logging.getLogger("rookery.cli")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -37,12 +43,25 @@ def build_parser() -> argparse.ArgumentParser:
         prog="rookery",
         description="Operations CLI for a wildlife rehabilitation centre.",
     )
-    parser.add_argument("--db", default="rookery.db", help="path to the centre database")
+    parser.add_argument("--db", default=None, help="path to the centre database (env ROOKERY_DB)")
     parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
+    parser.add_argument(
+        "--log-level",
+        choices=LOG_LEVELS,
+        default=None,
+        help="logging level (env ROOKERY_LOG_LEVEL, default WARNING)",
+    )
+    parser.add_argument(
+        "--log-format",
+        choices=LOG_FORMATS,
+        default=None,
+        help="log format on stderr (env ROOKERY_LOG_FORMAT, default text)",
+    )
     parser.add_argument("--version", action="version", version=f"rookery {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
 
     commands.add_parser("init", help="create or migrate the centre database")
+    cli_operations.register(commands)
     cli_species.register(commands)
     cli_enclosures.register(commands)
     cli_patients.register(commands)
@@ -59,14 +78,26 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    try:
+        config = resolve_config(db=args.db, log_level=args.log_level, log_format=args.log_format)
+    except RookeryError as error:
+        emit_error(error.code, error.message, as_json=args.json)
+        return error.exit_status
+    configure_logging(config)
     store: Store | None = None
     try:
-        store = Store(Path(args.db))
+        if args.command == "doctor":
+            return cli_operations.run_doctor(config.db, args)
+        if args.command == "backup":
+            return cli_operations.run_backup(config.db, args)
+        if args.command == "restore":
+            return cli_operations.run_restore(config.db, args)
+        store = Store(Path(config.db))
         if args.command == "init":
             emit(
-                {"database": args.db, "schema_version": store.schema_version},
+                {"database": config.db, "schema_version": store.schema_version},
                 as_json=args.json,
-                text=f"database ready at {args.db} (schema {store.schema_version})",
+                text=f"database ready at {config.db} (schema {store.schema_version})",
             )
             return 0
         if args.command == "enclosure":
@@ -87,8 +118,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cli_finance.run(store, args)
         if args.command == "stock":
             return cli_stock.run(store, args)
+        if args.command == "audit":
+            return cli_operations.run_audit(store, args)
+        if args.command == "export":
+            return cli_operations.run_export(store, args)
+        if args.command == "import":
+            return cli_operations.run_import(store, args)
         return cli_species.run(store, args)
     except RookeryError as error:
+        logger.warning(
+            "command %s failed: %s",
+            args.command,
+            error.message,
+            extra={"command": args.command, "error_code": error.code},
+        )
         emit_error(error.code, error.message, as_json=args.json)
         return error.exit_status
     finally:
