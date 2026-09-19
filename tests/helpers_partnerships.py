@@ -6,6 +6,7 @@ from datetime import date
 
 from rookery.partner_mous import PartnerMou, create_mou
 from rookery.partner_orgs import PartnerOrg, create_partner
+from rookery.partner_referrals import PartnerReferral, create_referral
 from rookery.store import Store
 
 
@@ -35,3 +36,24 @@ def make_mou(store: Store, **overrides: object) -> PartnerMou:
     }
     values.update(overrides)
     return create_mou(store, **values)  # type: ignore[arg-type]
+
+
+def make_referral(store: Store, **overrides: object) -> PartnerReferral:
+    if not store.connection.execute(
+        "SELECT 1 FROM partner_orgs WHERE slug = 'riverside-rescue'"
+    ).fetchone():
+        make_partner(store)
+    if not store.connection.execute("SELECT 1 FROM species WHERE slug = 'red-kite'").fetchone():
+        from helpers_seed import make_species
+
+        make_species(store)
+    values: dict[str, object] = {
+        "actor": "ada",
+        "partner_slug": "riverside-rescue",
+        "direction": "out",
+        "reason": "Specialist flight assessment",
+        "referred_on": date(2026, 6, 1),
+        "species_slug": "red-kite",
+    }
+    values.update(overrides)
+    return create_referral(store, **values)  # type: ignore[arg-type]
