@@ -73,3 +73,48 @@ def test_file_cli(db: str) -> None:
         == 0
     )
     assert run_cli(db, "drops", "file-list") == 0
+
+
+def test_error_cli(db: str) -> None:
+    _add_channel(db)
+    assert (
+        run_cli(
+            db,
+            "drops",
+            "receive",
+            "--actor",
+            "ada",
+            "--channel",
+            "lab-inbox",
+            "--filename",
+            "results.csv",
+            "--byte-size",
+            "90",
+            "--checksum",
+            "a1",
+            "--on",
+            "2027-01-05",
+        )
+        == 0
+    )
+    assert (
+        run_cli(
+            db,
+            "drops",
+            "error-add",
+            "--actor",
+            "ada",
+            "--file",
+            "1",
+            "--row",
+            "3",
+            "--code",
+            "bad-date",
+            "--message",
+            "not ISO",
+        )
+        == 0
+    )
+    assert run_cli(db, "drops", "error-list", "--file", "1") == 1
+    assert run_cli(db, "drops", "error-resolve", "1", "--actor", "bea") == 0
+    assert run_cli(db, "drops", "error-list", "--file", "1", "--unresolved") == 0

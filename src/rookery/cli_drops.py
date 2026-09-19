@@ -28,6 +28,7 @@ from rookery.drop_channels import (
     get_channel,
     list_channels,
 )
+from rookery.drop_errors import list_errors, record_error, resolve_error
 from rookery.drop_files import FILE_STATUSES, change_file_status, list_files, receive_file
 from rookery.store import Store
 from rookery.validation import parse_date
@@ -58,6 +59,14 @@ def register(subparsers: SubParsers) -> None:
     file_status.add_argument("--rows-accepted", type=int, default=None)
     files = add_command(group, "file-list", "list received files")
     add_optional(files, "--channel")
+    error = add_command(group, "error-add", "record a row error", actor=True)
+    add_required(error, "--code", "--message")
+    add_required_ints(error, "--file", "--row")
+    resolve = add_command(group, "error-resolve", "resolve a row error", actor=True)
+    resolve.add_argument("error_id", type=int)
+    errors = add_command(group, "error-list", "list row errors")
+    add_required_ints(errors, "--file")
+    errors.add_argument("--unresolved", action="store_true")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -105,6 +114,24 @@ def run(store: Store, args: argparse.Namespace) -> int:
             rows_accepted=args.rows_accepted,
         )
         return emit_one(received, args, f"file {received.id} {received.status}")
-    files = list_files(store, channel_slug=args.channel)
-    columns = ["id", "channel_slug", "filename", "byte_size", "status", "received_on"]
-    return emit_list(files, args, columns, "no received files")
+    if verb == "file-list":
+        files = list_files(store, channel_slug=args.channel)
+        columns = ["id", "channel_slug", "filename", "byte_size", "status", "received_on"]
+        return emit_list(files, args, columns, "no received files")
+    if verb == "error-add":
+        error = record_error(
+            store,
+            actor=args.actor,
+            file_id=args.file,
+            row_number=args.row,
+            code=args.code,
+            message=args.message,
+        )
+        return emit_one(error, args, f"error {error.id} row {error.row_number} {error.code}")
+    if verb == "error-resolve":
+        error = resolve_error(store, actor=args.actor, error_id=args.error_id)
+        return emit_one(error, args, f"error {error.id} resolved")
+    errors = list_errors(store, file_id=args.file, unresolved_only=args.unresolved)
+    columns = ["id", "file_id", "row_number", "code", "message", "resolved"]
+    emit_list(errors, args, columns, "no row errors")
+    return 1 if any(not error.resolved for error in errors) else 0
