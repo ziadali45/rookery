@@ -63,6 +63,39 @@ def test_safety_cli_risk(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     capsys.readouterr()
     assert run_cli_json(db, "safety", "risk-reviews", "raptor-handling") == 0
     assert len(json_rows(capsys)) == 1
+    assert (
+        run_cli_json(
+            db,
+            "safety",
+            "risk-action-add",
+            "raptor-handling",
+            "--actor",
+            "ada",
+            "--owner",
+            "kim-keeper",
+            "--title",
+            "Buy gauntlets",
+            "--due-on",
+            "2026-08-01",
+        )
+        == 0
+    )
+    action_id = json_out(capsys)["id"]
+    assert run_cli_json(db, "safety", "risk-actions", "--status", "open") == 0
+    assert len(json_rows(capsys)) == 1
+    assert (
+        run_cli(
+            db,
+            "safety",
+            "risk-action-done",
+            str(action_id),
+            "--actor",
+            "ada",
+            "--on",
+            "2026-07-20",
+        )
+        == 0
+    )
 
 
 def test_safety_cli_coshh_and_drills(db: str, capsys: pytest.CaptureFixture[str]) -> None:
