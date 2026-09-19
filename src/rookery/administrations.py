@@ -125,14 +125,7 @@ def administer_prevention(
                 "created_at": format_timestamp(moment),
             },
         )
-        store.audit(
-            actor=actor,
-            action="administer",
-            entity="patient",
-            entity_id=patient_code,
-            detail=f"{kind} {product_name}",
-            now=now,
-        )
+        store.audit(actor, "administer", "patient", patient_code, f"{kind} {product_name}", now)
     row = store.connection.execute(
         f"{_SELECT} WHERE prevention_administrations.id = ?", (dose_id,)
     ).fetchone()

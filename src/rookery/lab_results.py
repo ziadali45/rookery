@@ -112,12 +112,7 @@ def record_lab_result(
             },
         )
         store.audit(
-            actor=actor,
-            action="lab-result",
-            entity="patient",
-            entity_id=patient_code,
-            detail=f"{test_type_slug}={value_milli}",
-            now=now,
+            actor, "lab-result", "patient", patient_code, f"{test_type_slug}={value_milli}", now
         )
     return get_lab_result(store, result_id)
 
@@ -147,14 +142,7 @@ def review_lab_result(
             raise InvalidInputError(
                 f"lab result {result_id} already reviewed by {existing.reviewed_by_slug}"
             )
-        store.audit(
-            actor=actor,
-            action="lab-review",
-            entity="lab_result",
-            entity_id=str(result_id),
-            detail=f"by {reviewer_slug}",
-            now=now,
-        )
+        store.audit(actor, "lab-review", "lab_result", str(result_id), f"by {reviewer_slug}", now)
     return get_lab_result(store, result_id)
 
 
