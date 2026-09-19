@@ -17,7 +17,13 @@ from rookery.donations import (
     reverse_donation,
 )
 from rookery.donors import create_donor, list_donors
-from rookery.finance_reports import donations_by_fund, donations_by_month
+from rookery.finance_reports import (
+    costs_by_category,
+    costs_by_patient,
+    donations_by_fund,
+    donations_by_month,
+    net_position,
+)
 from rookery.money import format_cents, parse_cents
 from rookery.render import emit_record, emit_records
 from rookery.store import Store
@@ -73,6 +79,10 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     cost_list = cost_commands.add_parser("list", help="list costs")
     cost_list.add_argument("--category", choices=COST_CATEGORIES, default=None)
     cost_list.add_argument("--patient", default=None)
+    cost_report = cost_commands.add_parser("report", help="cost totals or net position")
+    cost_report.add_argument("--by", choices=("category", "patient", "net"), default="category")
+    cost_report.add_argument("--from", dest="start", default=None, help="YYYY-MM-DD")
+    cost_report.add_argument("--to", dest="end", default=None, help="YYYY-MM-DD")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -90,6 +100,28 @@ def run(store: Store, args: argparse.Namespace) -> int:
             )
             text = f"cost {cost.id}: {cost.category} {format_cents(cost.amount_cents)}"
             return emit_record(cost, as_json=args.json, text=text)
+        if args.cost_command == "report":
+            start = parse_date(args.start, field="from") if args.start else None
+            end = parse_date(args.end, field="to") if args.end else None
+            if args.by == "net":
+                position = net_position(store, start=start, end=end)
+                text = (
+                    f"donations net {format_cents(position.donations_net_cents)},"
+                    f" costs {format_cents(position.costs_cents)},"
+                    f" net {format_cents(position.net_cents)}"
+                )
+                return emit_record(position, as_json=args.json, text=text)
+            cost_rows = (
+                costs_by_category(store, start=start, end=end)
+                if args.by == "category"
+                else costs_by_patient(store, start=start, end=end)
+            )
+            return emit_records(
+                cost_rows,
+                as_json=args.json,
+                columns=["group_key", "cost_count", "total_cents"],
+                empty_text="no costs in period",
+            )
         return emit_records(
             list_costs(store, category=args.category, patient_code=args.patient),
             as_json=args.json,
