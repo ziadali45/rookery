@@ -64,7 +64,8 @@ class WorkOrder(DictRecord):
     updated_at: str
 
 
-def _enclosure_id(conn: sqlite3.Connection, slug: str) -> int:
+def enclosure_id(conn: sqlite3.Connection, slug: str) -> int:
+    """Enclosure row id inside a write transaction, or not-found."""
     row = conn.execute("SELECT id FROM enclosures WHERE slug = ?", (slug,)).fetchone()
     if row is None:
         raise NotFoundError(f"no such enclosure: {slug}")
@@ -90,7 +91,7 @@ def create_work_order(
     require_choice(priority, WORK_ORDER_PRIORITIES, field="priority")
     moment = stamp_now(now)
     with store.transaction() as conn:
-        enclosure_id = _enclosure_id(conn, enclosure_slug)
+        found_enclosure_id = enclosure_id(conn, enclosure_slug)
         assignee_id = None
         if assignee_slug is not None:
             person = require_active_person(
@@ -105,7 +106,7 @@ def create_work_order(
             "work_orders",
             {
                 "code": code,
-                "enclosure_id": enclosure_id,
+                "enclosure_id": found_enclosure_id,
                 "title": title,
                 "description": description.strip(),
                 "priority": priority,
