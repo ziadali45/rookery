@@ -15,6 +15,7 @@ from rookery.errors import InvalidInputError
 from rookery.money import require_positive
 from rookery.records import DictRecord, fetch_record, list_records
 from rookery.store import Store, create_slug_row
+from rookery.transitions import transition_slug_status
 from rookery.validation import (
     require_actor,
     require_choice,
@@ -122,3 +123,29 @@ def list_grants(
         " GROUP BY grants.id ORDER BY grants.ends_on, grants.slug",
         (status, status, funder, funder),
     )
+
+
+_ALLOWED: dict[str, frozenset[str]] = {
+    "applied": frozenset({"awarded", "declined"}),
+    "awarded": frozenset({"closed"}),
+    "declined": frozenset(),
+    "closed": frozenset(),
+}
+
+
+def change_grant_status(
+    store: Store, *, actor: str, slug: str, new_status: str, now: datetime | None = None
+) -> Grant:
+    transition_slug_status(
+        store,
+        table="grants",
+        label="grant",
+        entity="grant",
+        actor=actor,
+        slug=slug,
+        new_status=new_status,
+        statuses=GRANT_STATUSES,
+        allowed=_ALLOWED,
+        now=now,
+    )
+    return get_grant(store, slug)
