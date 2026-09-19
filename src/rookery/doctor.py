@@ -169,6 +169,14 @@ def _operational_findings(
             (format_timestamp(moment - timedelta(days=7)),),
         ).fetchone()[0]
     )
+    overdue_foster = int(
+        conn.execute(
+            "SELECT COUNT(*) FROM foster_placements p WHERE p.status = 'active'"
+            " AND date(COALESCE((SELECT MAX(c.checked_on) FROM foster_checkins c"
+            "  WHERE c.placement_id = p.id), p.starts_on), '+14 days') < ?",
+            (today.isoformat(),),
+        ).fetchone()[0]
+    )
     return [
         _count_finding("stale_intake", stale_intake, "intake report(s) open over 7 days"),
         _count_finding("overdue_tasks", overdue, "overdue pending care task(s)"),
@@ -182,6 +190,7 @@ def _operational_findings(
             expiring_stock,
             f"stock batch(es) with balance expiring within {within_days} days",
         ),
+        _count_finding("overdue_foster_checkins", overdue_foster, "overdue foster check-in(s)"),
     ]
 
 
