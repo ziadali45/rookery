@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StateTransitionError
-from rookery.intake import OPEN_INTAKE_STATUSES
+from rookery.intake import require_open_intake
 from rookery.people import ROLES, require_active_person
 from rookery.records import DictRecord, row_record
 from rookery.store import Store, insert_row
@@ -72,14 +72,7 @@ def assign_transport(
     dropoff_stamp = format_timestamp(dropoff_at) if dropoff_at is not None else None
     stamp = stamp_now(now)
     with store.transaction() as conn:
-        report = conn.execute(
-            "SELECT id, status, found_at FROM intake_reports WHERE code = ?",
-            (intake_code,),
-        ).fetchone()
-        if report is None:
-            raise NotFoundError(f"no such intake report: {intake_code}")
-        if str(report["status"]) not in OPEN_INTAKE_STATUSES:
-            raise StateTransitionError(f"intake report {intake_code} is not open")
+        report = require_open_intake(conn, intake_code)
         if pickup_stamp < str(report["found_at"]):
             raise InvalidInputError("pickup_at is before the animal was found")
         person = require_active_person(conn, person_slug, roles=frozenset(ROLES), label="driver")

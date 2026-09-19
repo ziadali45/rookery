@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from rookery.errors import InvalidInputError, NotFoundError, StateTransitionError
-from rookery.intake import OPEN_INTAKE_STATUSES, get_intake_report
+from rookery.errors import InvalidInputError
+from rookery.intake import get_intake_report, require_open_intake
 from rookery.patients import Patient, admit_patient
 from rookery.store import Store
 from rookery.validation import require_actor, stamp_now
@@ -43,17 +43,7 @@ def admit_from_intake(
     actor = require_actor(actor)
     stamp = stamp_now(now)
     with store.transaction() as conn:
-        row = conn.execute(
-            "SELECT intake_reports.*, species.slug AS species_slug"
-            " FROM intake_reports"
-            " LEFT JOIN species ON species.id = intake_reports.species_id"
-            " WHERE intake_reports.code = ?",
-            (code,),
-        ).fetchone()
-        if row is None:
-            raise NotFoundError(f"no such intake report: {code}")
-        if str(row["status"]) not in OPEN_INTAKE_STATUSES:
-            raise StateTransitionError(f"intake report {code} is not open")
+        row = require_open_intake(conn, code)
         resolved_species = species_slug or (
             str(row["species_slug"]) if row["species_slug"] is not None else None
         )

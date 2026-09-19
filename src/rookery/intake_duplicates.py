@@ -10,8 +10,14 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from rookery.errors import ConflictError, NotFoundError, StateTransitionError
-from rookery.intake import INTAKE_SELECT, OPEN_INTAKE_STATUSES, IntakeReport, get_intake_report
+from rookery.errors import ConflictError
+from rookery.intake import (
+    INTAKE_SELECT,
+    OPEN_INTAKE_STATUSES,
+    IntakeReport,
+    get_intake_report,
+    require_open_intake,
+)
 from rookery.records import row_record
 from rookery.store import Store
 from rookery.validation import format_timestamp, require_actor, require_positive_int, stamp_now
@@ -60,20 +66,8 @@ def mark_duplicate(
         raise ConflictError(f"intake report {code} cannot duplicate itself")
     stamp = stamp_now(now)
     with store.transaction() as conn:
-        rows = {
-            str(row["code"]): row
-            for row in conn.execute(
-                "SELECT code, status FROM intake_reports WHERE code IN (?, ?)",
-                (code, duplicate_of),
-            )
-        }
-        for wanted in (code, duplicate_of):
-            if wanted not in rows:
-                raise NotFoundError(f"no such intake report: {wanted}")
-        if str(rows[code]["status"]) not in OPEN_INTAKE_STATUSES:
-            raise StateTransitionError(f"intake report {code} is not open")
-        if str(rows[duplicate_of]["status"]) not in OPEN_INTAKE_STATUSES:
-            raise StateTransitionError(f"intake report {duplicate_of} is not open")
+        require_open_intake(conn, code)
+        require_open_intake(conn, duplicate_of)
         conn.execute(
             "UPDATE intake_reports SET status = 'closed', closed_at = ?,"
             " duplicate_of_id = (SELECT id FROM intake_reports WHERE code = ?),"
