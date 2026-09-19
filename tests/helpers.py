@@ -33,6 +33,7 @@ from helpers_cli import (
     set_budget_cli,
 )
 from helpers_clinical import ADMITTED, clinical_store, invoke, seed_glucose
+from helpers_fleet import make_vehicle
 from helpers_foster import foster_store, make_checked_carer, make_in_care_patient, make_placement
 from helpers_seed import (
     make_enclosure,
@@ -72,6 +73,7 @@ __all__ = [
     "make_placement",
     "make_species",
     "make_stock_item",
+    "make_vehicle",
     "qualify_person",
     "receive_batch_cli",
     "receive_stock",
