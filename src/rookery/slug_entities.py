@@ -22,6 +22,7 @@ from rookery.errors import InvalidInputError
 from rookery.records import list_records, row_record
 from rookery.schema_tables import TABLES
 from rookery.store import Store, create_slug_row, fetch_by_slug
+from rookery.validation import require_actor, require_name, slugify
 
 T = TypeVar("T")
 
@@ -112,6 +113,34 @@ class SlugEntity(Generic[T]):
             store, actor=actor, slug=slug, values=values, detail=detail, now=now, check=check
         )
         return self.get(store, slug)
+
+    def create_named(
+        self,
+        store: Store,
+        *,
+        actor: str,
+        name: str,
+        values: Mapping[str, object],
+        detail: str = "",
+        now: datetime | None = None,
+        check: Callable[[sqlite3.Connection], Mapping[str, object]] | None = None,
+    ) -> T:
+        """Create from a display name: actor, name, and slug handled once.
+
+        ``values`` carries the domain fields only; slug and name are
+        derived here so no creator repeats that preamble.
+        """
+        clean_name = require_name(name)
+        slug = slugify(clean_name)
+        return self.create(
+            store,
+            actor=require_actor(actor),
+            slug=slug,
+            values={**values, "slug": slug, "name": clean_name},
+            detail=detail,
+            now=now,
+            check=check,
+        )
 
     def list(self, store: Store) -> list[T]:
         # Table and order clause are allowlisted at declaration time.
