@@ -1,0 +1,119 @@
+"""Enclosure maintenance: work orders, inspections, and cleaning.
+
+A work order is a tracked job against one enclosure, not a note: it
+has a priority, a due date, an optional active assignee, and an
+explicit lifecycle. Critical open work blocks an enclosure returning
+to ``available`` (enforced in :mod:`rookery.enclosures` via
+:func:`open_critical_work`), so a known hazard cannot be housed over.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from dataclasses import dataclass
+from datetime import date, datetime
+
+from rookery.errors import ConflictError, NotFoundError
+from rookery.people import ROLES, require_active_person
+from rookery.records import DictRecord, row_record
+from rookery.store import Store, insert_row
+from rookery.validation import require_actor, require_choice, require_name, require_slug, stamp_now
+
+WORK_ORDER_PRIORITIES = ("low", "normal", "high", "critical")
+WORK_ORDER_STATUSES = ("open", "in-progress", "done", "cancelled")
+OPEN_WORK_STATUSES = ("open", "in-progress")
+
+_SELECT = (
+    "SELECT work_orders.*, enclosures.slug AS enclosure_slug,"
+    " people.slug AS assignee_slug FROM work_orders"
+    " JOIN enclosures ON enclosures.id = work_orders.enclosure_id"
+    " LEFT JOIN people ON people.id = work_orders.assignee_id"
+)
+
+
+@dataclass(frozen=True)
+class WorkOrder(DictRecord):
+    id: int
+    code: str
+    enclosure_slug: str
+    title: str
+    description: str
+    priority: str
+    status: str
+    assignee_slug: str | None
+    due_on: str
+    cost_id: int | None
+    completed_at: str | None
+    cancel_reason: str
+    created_at: str
+    updated_at: str
+
+
+def _enclosure_id(conn: sqlite3.Connection, slug: str) -> int:
+    row = conn.execute("SELECT id FROM enclosures WHERE slug = ?", (slug,)).fetchone()
+    if row is None:
+        raise NotFoundError(f"no such enclosure: {slug}")
+    return int(row["id"])
+
+
+def create_work_order(
+    store: Store,
+    *,
+    actor: str,
+    code: str,
+    enclosure_slug: str,
+    title: str,
+    due_on: date,
+    priority: str = "normal",
+    description: str = "",
+    assignee_slug: str | None = None,
+    now: datetime | None = None,
+) -> WorkOrder:
+    actor = require_actor(actor)
+    code = require_slug(code, field="code")
+    title = require_name(title, field="title")
+    require_choice(priority, WORK_ORDER_PRIORITIES, field="priority")
+    moment = stamp_now(now)
+    with store.transaction() as conn:
+        enclosure_id = _enclosure_id(conn, enclosure_slug)
+        assignee_id = None
+        if assignee_slug is not None:
+            person = require_active_person(
+                conn, assignee_slug, roles=frozenset(ROLES), label="assignee"
+            )
+            assignee_id = int(person["id"])
+        clash = conn.execute("SELECT id FROM work_orders WHERE code = ?", (code,)).fetchone()
+        if clash is not None:
+            raise ConflictError(f"work order already exists: {code}")
+        insert_row(
+            conn,
+            "work_orders",
+            {
+                "code": code,
+                "enclosure_id": enclosure_id,
+                "title": title,
+                "description": description.strip(),
+                "priority": priority,
+                "status": "open",
+                "assignee_id": assignee_id,
+                "due_on": due_on.isoformat(),
+                "created_at": moment,
+                "updated_at": moment,
+            },
+        )
+        store.audit(
+            actor=actor,
+            action="create",
+            entity="work-order",
+            entity_id=code,
+            detail=f"{enclosure_slug} priority={priority} due={due_on}",
+            now=now,
+        )
+    return get_work_order(store, code)
+
+
+def get_work_order(store: Store, code: str) -> WorkOrder:
+    row = store.connection.execute(_SELECT + " WHERE work_orders.code = ?", (code,)).fetchone()
+    if row is None:
+        raise NotFoundError(f"no such work order: {code}")
+    return row_record(WorkOrder, row)
