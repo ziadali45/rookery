@@ -3,9 +3,15 @@
 from __future__ import annotations
 
 import argparse
-from datetime import date
 
-from rookery.cli_common import add_actor, add_on_date, add_within_days, emit_list
+from rookery.cli_common import (
+    add_actor,
+    add_as_of,
+    add_on_date,
+    add_within_days,
+    emit_list,
+    parse_as_of,
+)
 from rookery.render import emit_record
 from rookery.stock_batches import list_batches, receive_batch
 from rookery.stock_items import STOCK_KINDS, STOCK_UNITS, create_stock_item, list_stock_items
@@ -80,9 +86,9 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
         ("value", "stock value in cents, usable vs expired"),
     ):
         report = stock_commands.add_parser(name, help=help_text)
-        report.add_argument("--as-of", default=None, help="YYYY-MM-DD; default today")
+        add_as_of(report)
     expiry = stock_commands.add_parser("expiry", help="expired and expiring batches")
-    expiry.add_argument("--as-of", default=None, help="YYYY-MM-DD; default today")
+    add_as_of(expiry)
     add_within_days(expiry)
 
 
@@ -152,7 +158,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             "no stock movements yet",
         )
     if args.stock_command in ("balance", "low", "expiry", "value"):
-        as_of = parse_date(args.as_of, field="as_of") if args.as_of else date.today()
+        as_of = parse_as_of(args)
         if args.stock_command == "value":
             value = stock_valuation(store, as_of=as_of)
             text = (

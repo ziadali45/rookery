@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import argparse
-from datetime import date
 
 from rookery.clearance import RESULTS, list_clearance_tests, record_clearance_test
 from rookery.cli_common import (
     SubParsers,
+    add_as_of,
     add_command,
     add_group,
     add_required,
@@ -15,6 +15,7 @@ from rookery.cli_common import (
     add_slug_command,
     add_to_status,
     emit_list,
+    parse_as_of,
     run_slug_show,
 )
 from rookery.cli_disease_reports import REPORT_VERBS, register_reports, run_report
@@ -95,7 +96,7 @@ def register(commands: SubParsers) -> None:
     tests = add_command(group, "clearance-tests", "list clearance tests")
     tests.add_argument("diagnosis_id", type=int)
     check = add_slug_command(group, "outbreak-check", "check outbreak threshold")
-    check.add_argument("--as-of", default=None)
+    add_as_of(check)
     check.add_argument("--window-days", type=int, default=30)
     declare = add_slug_command(group, "outbreak-declare", "declare an outbreak", actor=True)
     add_required(declare, "--on", "--by")
@@ -224,7 +225,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             "no clearance tests",
         )
     if verb == "outbreak-check":
-        as_of = parse_date(args.as_of, field="as-of") if args.as_of else date.today()
+        as_of = parse_as_of(args)
         check = check_outbreak(store, args.slug, as_of=as_of, window_days=args.window_days)
         return emit_record(
             check,
