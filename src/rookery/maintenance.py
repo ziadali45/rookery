@@ -115,14 +115,8 @@ def create_work_order(
                 "updated_at": moment,
             },
         )
-        store.audit(
-            actor=actor,
-            action="create",
-            entity="work-order",
-            entity_id=code,
-            detail=f"{enclosure_slug} priority={priority} due={due_on}",
-            now=now,
-        )
+        detail = f"{enclosure_slug} priority={priority} due={due_on}"
+        store.audit(actor, "create", "work-order", code, detail, now)
     return get_work_order(store, code)
 
 
@@ -206,12 +200,7 @@ def transition_work_order(
             (new_status, new_status, moment, new_status, reason.strip(), moment, code),
         )
         store.audit(
-            actor=actor,
-            action=f"status:{new_status}",
-            entity="work-order",
-            entity_id=code,
-            detail=f"{current} -> {new_status}",
-            now=now,
+            actor, f"status:{new_status}", "work-order", code, f"{current} -> {new_status}", now
         )
     return get_work_order(store, code)
 
@@ -235,14 +224,7 @@ def assign_work_order(
             "UPDATE work_orders SET assignee_id = ?, updated_at = ? WHERE code = ?",
             (int(person["id"]), moment, code),
         )
-        store.audit(
-            actor=actor,
-            action="assign",
-            entity="work-order",
-            entity_id=code,
-            detail=f"assignee={assignee_slug}",
-            now=now,
-        )
+        store.audit(actor, "assign", "work-order", code, f"assignee={assignee_slug}", now)
     return get_work_order(store, code)
 
 
@@ -265,14 +247,7 @@ def link_work_order_cost(
             "UPDATE work_orders SET cost_id = ?, updated_at = ? WHERE code = ?",
             (cost_id, moment, code),
         )
-        store.audit(
-            actor=actor,
-            action="link-cost",
-            entity="work-order",
-            entity_id=code,
-            detail=f"cost={cost_id}",
-            now=now,
-        )
+        store.audit(actor, "link-cost", "work-order", code, f"cost={cost_id}", now)
     return get_work_order(store, code)
 
 

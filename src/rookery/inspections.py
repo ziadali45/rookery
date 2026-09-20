@@ -123,14 +123,7 @@ def record_inspection(
                     "note": entry.note.strip(),
                 },
             )
-        store.audit(
-            actor=actor,
-            action="inspect",
-            entity="enclosure",
-            entity_id=enclosure_slug,
-            detail=f"{code} result={result}",
-            now=now,
-        )
+        store.audit(actor, "inspect", "enclosure", enclosure_slug, f"{code} result={result}", now)
     return get_inspection(store, code)
 
 
