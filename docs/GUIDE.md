@@ -279,6 +279,76 @@ returns its report to the queue. Report rates are basis points
 zero. Grouped reports accept `--csv`; every report accepts an
 inclusive `--from`/`--to` period (`utilisation` requires both).
 
+## Facility, training, and incidents
+
+The building and the people get the same treatment as the patients:
+explicit records, derived reports, no silent repair.
+
+```bash
+python -m rookery --db centre.db maintenance create wo-001 --actor ada \
+    --enclosure north-aviary --title "Repair mesh panel" \
+    --priority critical --due 2026-12-30 --assignee vera-vet
+python -m rookery --db centre.db maintenance overdue --on 2026-12-31
+python -m rookery --db centre.db maintenance summary --on 2026-12-31
+python -m rookery --db centre.db inspect record insp-001 --actor ada \
+    --enclosure north-aviary --inspector vera-vet --on 2026-12-27 \
+    --item mesh=pass --item locks=pass --item water=pass
+python -m rookery --db centre.db clean record --actor ada \
+    --enclosure north-aviary --by vera-vet --on 2026-12-27 --kind routine
+python -m rookery --db centre.db clean due --on 2026-12-31 --interval-days 2
+python -m rookery --db centre.db course create --actor ada \
+    --title "Raptor handling" --qualification handling-raptors \
+    --validity-days 365
+python -m rookery --db centre.db session schedule sess-001 --actor ada \
+    --course raptor-handling --trainer vera-vet \
+    --starts-at 2026-12-20T09:00:00+00:00 \
+    --ends-at 2026-12-20T12:00:00+00:00 --capacity 6
+python -m rookery --db centre.db enrol add sess-001 --actor ada \
+    --person victor-vet
+python -m rookery --db centre.db session complete sess-001 --actor ada \
+    --present victor-vet
+python -m rookery --db centre.db volunteer log --actor ada \
+    --person victor-vet --on 2026-12-27 --minutes 180 \
+    --activity "Aviary cleaning"
+python -m rookery --db centre.db incident report inc-001 --actor ada \
+    --kind near-miss --severity low \
+    --occurred-at 2026-12-27T10:00:00+00:00 --reported-by vera-vet \
+    --description "Gate latch stiff" --enclosure north-aviary
+python -m rookery --db centre.db incident action inc-001 --actor ada \
+    --title "Replace latch" --owner vera-vet --due 2026-12-30
+python -m rookery --db centre.db incident finish-action 1 --actor ada \
+    --to done
+python -m rookery --db centre.db incident close inc-001 --actor ada \
+    --note "Latch replaced and checked"
+python -m rookery --db centre.db incident rates
+```
+
+Work orders move `open` → `in-progress` → `done`, or are cancelled
+with a reason; an enclosure cannot return to `available` while
+critical work on it is open, and a cost can be linked to an order
+exactly once. An inspection's result is derived from its checklist
+items: any failed item fails the inspection and needs a note plus
+findings, and an all-`na` checklist is refused. Deep cleans name
+their disinfectant, and a quarantine enclosure only counts a
+quarantine-deep clean. `clean due` lists enclosures past the
+interval, including never-cleaned ones with unknown age.
+
+A granting course's trainer must hold the course qualification valid
+on the session start date. Enrolment waitlists explicitly when a
+session is full, and cancelling a seat promotes the longest-waiting
+learner in the same transaction. Completing a session requires an
+explicit `--present`/`--absent` mark for every enrolled learner;
+present learners receive the dated qualification, absent ones do
+not, and nobody is granted twice. Volunteer minutes are exact, with
+a sixteen-hour daily cap, and recognition thresholds derive from
+the logged total.
+
+Incidents link the people, patient, and enclosure involved; an
+escape must name the patient, and an injury or bite must name who
+was hurt. Follow-up actions carry an active owner and a due date,
+and an incident cannot close while any action is open. Rates are
+exact basis points of the incidents in the period.
+
 ## Reading the output
 
 Text output is for people; add `--json` before the command for scripts.

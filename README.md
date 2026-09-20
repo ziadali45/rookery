@@ -77,6 +77,27 @@ ready — released back where they belong.
   intake conversion. Rates are exact basis points; empty
   populations report unknown, never zero. Grouped reports emit
   text, JSON, or CSV.
+- **Facility care** — maintenance work orders per enclosure with
+  priority, an active assignee, a due date, and an optional linked
+  cost; an enclosure cannot return to `available` while critical work
+  is open. Checklist inspections derive pass/fail from their items
+  (a failed item needs a note and findings), cleaning records require
+  a named disinfectant for deep cleans and a quarantine-deep clean in
+  quarantine enclosures, and overdue work, per-enclosure load, and
+  cleaning-due reports are derived, never stored.
+- **Training and volunteer hours** — courses that may grant a dated
+  qualification, sessions whose trainer must hold that qualification
+  valid on the start date, enrolments with explicit waitlisting and
+  promotion in the transaction that frees a seat, and completion that
+  requires an explicit present/absent mark for every enrolled learner
+  before granting anyone. Volunteer hours log exact minutes with a
+  daily cap and derive recognition thresholds.
+- **Incidents** — injury, escape, bite, near-miss, and other reports
+  with severity and person/patient/enclosure links (an escape must
+  name the patient; injury and bite must name who was hurt),
+  follow-up actions with an active owner and due date, closure gated
+  on every action being done, and an incident-rate report in exact
+  basis points.
 - **Operations** — structured text/JSON logging on stderr, a `doctor`
   health check (integrity, foreign keys, permissions, schema,
   overdue tasks, expiring qualifications and stock), audit-trail
@@ -197,6 +218,46 @@ python -m rookery --db centre.db report admissions --by cause
 python -m rookery --db centre.db report release-rate
 python -m rookery --db centre.db report stay
 python -m rookery --db centre.db report intake --csv
+python -m rookery --db centre.db maintenance create wo-001 --actor ada \
+    --enclosure north-aviary --title "Repair mesh panel" \
+    --priority critical --due 2026-12-30 --assignee vera-vet
+python -m rookery --db centre.db maintenance overdue --on 2026-12-31
+python -m rookery --db centre.db maintenance move wo-001 --actor ada --to done
+python -m rookery --db centre.db inspect record insp-001 --actor ada \
+    --enclosure north-aviary --inspector vera-vet --on 2026-12-27 \
+    --item mesh=pass --item locks=pass --item water=pass
+python -m rookery --db centre.db clean record --actor ada \
+    --enclosure north-aviary --by vera-vet --on 2026-12-27 --kind routine
+python -m rookery --db centre.db clean due --on 2026-12-31 --interval-days 2
+python -m rookery --db centre.db course create --actor ada \
+    --title "Raptor handling" --qualification handling-raptors \
+    --validity-days 365
+python -m rookery --db centre.db people qualify vera-vet --actor ada \
+    --kind handling-raptors \
+    --issued-on 2026-01-10 --expires-on 2027-01-10
+python -m rookery --db centre.db session schedule sess-001 --actor ada \
+    --course raptor-handling --trainer vera-vet \
+    --starts-at 2026-12-20T09:00:00+00:00 \
+    --ends-at 2026-12-20T12:00:00+00:00 --capacity 6
+python -m rookery --db centre.db enrol add sess-001 --actor ada \
+    --person victor-vet
+python -m rookery --db centre.db session complete sess-001 --actor ada \
+    --present victor-vet
+python -m rookery --db centre.db volunteer log --actor ada \
+    --person victor-vet --on 2026-12-27 --minutes 180 \
+    --activity "Aviary cleaning"
+python -m rookery --db centre.db volunteer recognition
+python -m rookery --db centre.db incident report inc-001 --actor ada \
+    --kind near-miss --severity low \
+    --occurred-at 2026-12-27T10:00:00+00:00 --reported-by vera-vet \
+    --description "Gate latch stiff" --enclosure north-aviary
+python -m rookery --db centre.db incident action inc-001 --actor ada \
+    --title "Replace latch" --owner vera-vet --due 2026-12-30
+python -m rookery --db centre.db incident finish-action 1 --actor ada \
+    --to done
+python -m rookery --db centre.db incident close inc-001 --actor ada \
+    --note "Latch replaced and checked"
+python -m rookery --db centre.db incident rates
 python -m rookery --db centre.db doctor
 python -m rookery --db centre.db audit list --limit 5
 python -m rookery --db centre.db backup centre-backup.db
@@ -270,6 +331,16 @@ answer.
 | `report stay` / `mortality` / `utilisation` | Stay quartiles, mortality, unit-days |
 | `report staff-hours` / `cost-per-day` | Staff hours; cost per patient-day |
 | `report donation-conversion` / `intake` / `intake-conversion` | Conversion analytics |
+| `maintenance create` / `list` / `show` / `move` | Work orders and their lifecycle |
+| `maintenance assign` / `link-cost` / `overdue` / `summary` | Assignees, cost links, load reports |
+| `inspect record` / `list` / `items` | Checklist inspections, derived pass/fail |
+| `clean record` / `list` / `due` | Cleaning records and cleaning-due report |
+| `course create` / `list` | Training courses, optional qualification grant |
+| `session schedule` / `list` / `show` / `cancel` / `complete` | Sessions, attendance, grants |
+| `enrol add` / `cancel` / `list` | Enrolments and waitlist promotion |
+| `volunteer log` / `recognition` | Volunteer minutes and recognition thresholds |
+| `incident report` / `list` / `show` / `close` | Incident reports and gated closure |
+| `incident action` / `actions` / `finish-action` / `rates` | Follow-up actions; rate report |
 
 Run any command with `--help` for its exact flags.
 
