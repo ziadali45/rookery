@@ -212,3 +212,4 @@ def test_invasive_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert "zones 1/1" in capsys.readouterr().out
     assert run_cli_json(db, "habitat", "zone-area") == 0
     assert json_rows(capsys)[0]["area_sqm"] == 2400
+    assert run_cli(db, "habitat", "water-counts") == 1

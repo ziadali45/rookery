@@ -46,7 +46,7 @@ from rookery.store import Store
 from rookery.tree_reports import tree_surveys_due
 from rookery.tree_surveys import TREE_CONDITIONS, list_tree_surveys, record_tree_survey
 from rookery.validation import parse_date
-from rookery.water_reports import water_alerts
+from rookery.water_reports import water_alerts, water_verdict_counts
 from rookery.water_tests import WATER_VERDICTS, list_water_tests, record_water_test
 from rookery.zone_reports import zone_area_by_kind
 
@@ -113,6 +113,7 @@ def register(commands: SubParsers) -> None:
     summary = add_command(group, "summary", "habitat headline counts")
     add_as_of(summary)
     add_command(group, "zone-area", "grounds area by zone kind")
+    add_command(group, "water-counts", "water pass/fail counts by zone")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -225,6 +226,10 @@ def run(store: Store, args: argparse.Namespace) -> int:
         areas = zone_area_by_kind(store)
         columns = ["kind", "zones", "active_zones", "area_sqm"]
         return emit_list(areas, args, columns, "no grounds zones")
+    if verb == "water-counts":
+        counts = water_verdict_counts(store)
+        columns = ["zone_slug", "tests", "passes", "fails", "last_tested_on"]
+        return emit_list(counts, args, columns, "no water tests")
     summary = habitat_summary(store, as_of=parse_as_of(args))
     text = (
         f"zones {summary.active_zones}/{summary.zones} area {summary.total_area_sqm}sqm"
