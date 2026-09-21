@@ -121,6 +121,42 @@ def record_lab_result(
     return get_lab_result(store, result_id)
 
 
+def review_lab_result(
+    store: Store,
+    *,
+    actor: str,
+    result_id: int,
+    reviewer_slug: str,
+    now: datetime | None = None,
+) -> LabResult:
+    """Vet sign-off; a second review is refused, not overwritten."""
+    actor = require_actor(actor)
+    moment = current_moment(now)
+    with store.transaction() as conn:
+        reviewer = require_active_person(
+            conn, reviewer_slug, roles=frozenset({"vet"}), label="reviewer"
+        )
+        cursor = conn.execute(
+            "UPDATE lab_results SET reviewed_by_id = ?, reviewed_at = ?"
+            " WHERE id = ? AND reviewed_by_id IS NULL",
+            (int(reviewer["id"]), format_timestamp(moment), result_id),
+        )
+        if cursor.rowcount == 0:
+            existing = get_lab_result(store, result_id)
+            raise InvalidInputError(
+                f"lab result {result_id} already reviewed by {existing.reviewed_by_slug}"
+            )
+        store.audit(
+            actor=actor,
+            action="lab-review",
+            entity="lab_result",
+            entity_id=str(result_id),
+            detail=f"by {reviewer_slug}",
+            now=now,
+        )
+    return get_lab_result(store, result_id)
+
+
 def list_abnormal_lab_results(store: Store, *, unreviewed_only: bool = True) -> list[LabResult]:
     """Low/high results across open patients, oldest sample first."""
     return list_records(
