@@ -14,6 +14,7 @@ from rookery.lab_results import (
     review_lab_result,
 )
 from rookery.lab_types import create_lab_test_type, list_lab_test_types
+from rookery.prevention_due import list_prevention_due
 from rookery.prevention_rules import (
     PREVENTION_KINDS,
     create_prevention_rule,
@@ -46,6 +47,9 @@ def register(commands: SubParsers) -> None:
     give.add_argument("--quantity-milli", type=int, default=0)
     listing = add_command(prevention, "list", "list a patient's doses")
     listing.add_argument("patient")
+    due = add_command(prevention, "due", "list due and overdue doses")
+    due.add_argument("--as-of", required=True, help="YYYY-MM-DD")
+    due.add_argument("--all", action="store_true", help="include scheduled doses")
 
 
 def _register_lab(commands: SubParsers) -> None:
@@ -124,6 +128,17 @@ def _run_prevention(store: Store, args: argparse.Namespace) -> int:
             as_json=args.json,
             columns=["id", "administered_on", "kind", "product_name", "administered_by_slug"],
             empty_text="no prevention doses yet",
+        )
+    if args.prevention_command == "due":
+        return emit_records(
+            list_prevention_due(
+                store,
+                as_of=parse_date(args.as_of, field="as_of"),
+                include_scheduled=args.all,
+            ),
+            as_json=args.json,
+            columns=["patient_code", "kind", "product_name", "due_on", "status", "days_overdue"],
+            empty_text="no prevention doses due",
         )
     return emit_records(
         list_prevention_rules(store, species_slug=args.species),
