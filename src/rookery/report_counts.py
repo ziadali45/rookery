@@ -42,3 +42,20 @@ def sections_by_owner(store: Store) -> list[SectionOwnerLoad]:
         " COALESCE(SUM(word_count), 0) AS words"
         " FROM report_sections GROUP BY owner ORDER BY owner",
     )
+
+
+@dataclass(frozen=True)
+class FigureUnitCount(DictRecord):
+    unit: str
+    figures: int
+    verified: int
+
+
+def figures_by_unit(store: Store) -> list[FigureUnitCount]:
+    return list_records(
+        store.connection,
+        FigureUnitCount,
+        "SELECT unit, COUNT(*) AS figures,"
+        " COALESCE(SUM(verified_by != ''), 0) AS verified"
+        " FROM report_figures GROUP BY unit ORDER BY unit",
+    )
