@@ -109,12 +109,16 @@ class SlugEntity(Generic[T]):
         detail: str = "",
         now: datetime | None = None,
         check: Callable[[sqlite3.Connection], Mapping[str, object]] | None = None,
+        reader: Callable[[Store, str], T] | None = None,
     ) -> T:
-        """Insert and read back; validation stays with the caller."""
+        """Insert and read back; validation stays with the caller.
+
+        ``reader`` is for records whose read shape joins other tables.
+        """
         self.create_row(
             store, actor=actor, slug=slug, values=values, detail=detail, now=now, check=check
         )
-        return self.get(store, slug)
+        return reader(store, slug) if reader is not None else self.get(store, slug)
 
     def create_named(
         self,
@@ -126,6 +130,7 @@ class SlugEntity(Generic[T]):
         detail: str = "",
         now: datetime | None = None,
         check: Callable[[sqlite3.Connection], Mapping[str, object]] | None = None,
+        reader: Callable[[Store, str], T] | None = None,
     ) -> T:
         """Create from a display name: actor, name, and slug handled once.
 
@@ -142,6 +147,7 @@ class SlugEntity(Generic[T]):
             detail=detail,
             now=now,
             check=check,
+            reader=reader,
         )
 
     def transition(

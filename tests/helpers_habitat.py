@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 from helpers_seed import make_person
+from rookery.camera_traps import CameraTrap, deploy_trap
 from rookery.grounds_zones import GroundsZone, create_zone
 from rookery.invasive_control import InvasiveCase, record_treatment
 from rookery.store import Store
@@ -81,3 +82,19 @@ def make_invasive_case(store: Store, **overrides: object) -> InvasiveCase:
     }
     values.update(overrides)
     return record_treatment(store, **values)  # type: ignore[arg-type]
+
+
+def make_trap(store: Store, **overrides: object) -> CameraTrap:
+    if not store.connection.execute(
+        "SELECT 1 FROM grounds_zones WHERE slug = 'north-pond'"
+    ).fetchone():
+        make_zone(store)
+    values: dict[str, object] = {
+        "actor": "ada",
+        "name": "Pond Cam One",
+        "zone_slug": "north-pond",
+        "deployed_on": date(2026, 6, 1),
+        "battery_percent": 90,
+    }
+    values.update(overrides)
+    return deploy_trap(store, **values)  # type: ignore[arg-type]
