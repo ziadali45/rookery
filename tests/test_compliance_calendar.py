@@ -4,13 +4,15 @@ from __future__ import annotations
 
 from datetime import date
 
-from helpers import qualify_person
+from helpers import make_enclosure, qualify_person
 from helpers_funding import make_grant
 from helpers_permits import make_permit
 from helpers_research import make_project
 from rookery.compliance_calendar import compliance_calendar
 from rookery.foster_carers import create_carer, record_home_check
 from rookery.grant_deadlines import add_deadline
+from rookery.maintenance import create_work_order
+from rookery.permit_inspections import record_inspection
 from rookery.store import Store
 
 
@@ -57,4 +59,32 @@ def test_grant_and_foster_sources(store: Store) -> None:
     assert [(r.kind, r.due_on) for r in rows] == [
         ("grant-deadline", "2027-01-15"),
         ("home-check-expiry", "2027-01-20"),
+    ]
+
+
+def test_work_order_and_inspection_sources(store: Store) -> None:
+    make_enclosure(store)
+    create_work_order(
+        store,
+        actor="ada",
+        code="wo-001",
+        enclosure_slug="north-aviary",
+        title="Repair mesh",
+        due_on=date(2027, 1, 10),
+    )
+    permit = make_permit(store)
+    record_inspection(
+        store,
+        actor="ada",
+        permit_slug=permit.slug,
+        inspected_on=date(2026, 6, 1),
+        inspector="Rao",
+        outcome="pass",
+        next_due_on=date(2027, 1, 25),
+    )
+    rows = compliance_calendar(store, as_of=date(2026, 12, 1), within_days=90)
+    assert [(r.kind, r.due_on) for r in rows] == [
+        ("permit-expiry", "2027-01-01"),
+        ("work-order-due", "2027-01-10"),
+        ("permit-inspection-due", "2027-01-25"),
     ]
