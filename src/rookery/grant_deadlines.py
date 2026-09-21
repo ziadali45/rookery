@@ -1,0 +1,84 @@
+"""Grant reporting deadlines: dated obligations to the funder.
+
+A deadline belongs to one grant and is submitted once; overdue is
+derived from the due date, never stored, so it cannot go stale.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date, datetime
+
+from rookery.errors import ConflictError, NotFoundError
+from rookery.records import DictRecord, fetch_record
+from rookery.store import Store, insert_row
+from rookery.validation import require_actor, require_name, stamp_now
+
+
+@dataclass(frozen=True)
+class GrantDeadline(DictRecord):
+    id: int
+    grant_slug: str
+    label: str
+    due_on: str
+    submitted_on: str | None
+    note: str
+    created_at: str
+
+
+_SELECT = (
+    "SELECT grant_deadlines.*, grants.slug AS grant_slug FROM grant_deadlines"
+    " JOIN grants ON grants.id = grant_deadlines.grant_id"
+)
+
+
+def _get(store: Store, deadline_id: int) -> GrantDeadline:
+    return fetch_record(
+        store.connection,
+        GrantDeadline,
+        f"{_SELECT} WHERE grant_deadlines.id = ?",
+        (deadline_id,),
+        label="grant deadline",
+        key=deadline_id,
+    )
+
+
+def add_deadline(
+    store: Store,
+    *,
+    actor: str,
+    grant_slug: str,
+    label: str,
+    due_on: date,
+    note: str = "",
+    now: datetime | None = None,
+) -> GrantDeadline:
+    actor = require_actor(actor)
+    label = require_name(label, field="label")
+    with store.transaction() as conn:
+        grant = conn.execute(
+            "SELECT id, status FROM grants WHERE slug = ?", (grant_slug,)
+        ).fetchone()
+        if grant is None:
+            raise NotFoundError(f"no such grant: {grant_slug}")
+        if str(grant["status"]) in ("declined", "closed"):
+            raise ConflictError(f"grant {grant_slug} is {grant['status']}; no new deadlines")
+        clash = conn.execute(
+            "SELECT id FROM grant_deadlines WHERE grant_id = ? AND label = ?",
+            (int(grant["id"]), label),
+        ).fetchone()
+        if clash is not None:
+            raise ConflictError(f"deadline already exists: {grant_slug} {label}")
+        deadline_id = insert_row(
+            conn,
+            "grant_deadlines",
+            {
+                "grant_id": int(grant["id"]),
+                "label": label,
+                "due_on": due_on.isoformat(),
+                "note": note.strip(),
+                "created_at": stamp_now(now),
+            },
+        )
+        store.audit(actor, "deadline", "grant", grant_slug, f"{label} due {due_on}", now)
+    return _get(store, deadline_id)
