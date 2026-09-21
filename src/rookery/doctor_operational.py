@@ -154,6 +154,29 @@ def operational_findings(
             "SELECT COUNT(*) FROM coshh_substances WHERE status = 'in-use' AND review_due_on < ?",
             (today,),
         ),
+        (
+            "overdue_invasive_follow_ups",
+            "invasive follow-up(s) overdue",
+            "SELECT COUNT(*) FROM invasive_control"
+            " WHERE status != 'cleared' AND follow_up_due_on < ?",
+            (today,),
+        ),
+        (
+            "low_battery_traps",
+            "deployed camera trap(s) at or below 25% battery",
+            "SELECT COUNT(*) FROM camera_traps WHERE status = 'deployed'"
+            " AND battery_percent IS NOT NULL AND battery_percent <= 25",
+            (),
+        ),
+        (
+            "untested_wet_zones",
+            "pond/wetland zone(s) with no water test in 30 days",
+            "SELECT COUNT(*) FROM grounds_zones z"
+            " WHERE z.kind IN ('pond', 'wetland') AND z.status != 'closed'"
+            " AND NOT EXISTS (SELECT 1 FROM water_tests w WHERE w.zone_id = z.id"
+            "  AND w.tested_on >= date(?, '-30 days'))",
+            (today,),
+        ),
     ]
     return [
         count_finding(name, int(conn.execute(sql, params).fetchone()[0]), label)
