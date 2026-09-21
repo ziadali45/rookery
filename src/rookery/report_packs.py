@@ -90,3 +90,22 @@ def list_packs(
     store: Store, *, status: str | None = None, kind: str | None = None
 ) -> list[ReportPack]:
     return PACKS.list_filtered(store, status=status, kind=kind)
+
+
+def change_pack_status(
+    store: Store,
+    *,
+    actor: str,
+    slug: str,
+    new_status: str,
+    now: datetime | None = None,
+) -> ReportPack:
+    return PACKS.transition(
+        store,
+        actor=actor,
+        slug=slug,
+        new_status=new_status,
+        statuses=PACK_STATUSES,
+        allowed=_TRANSITIONS,
+        now=now,
+    )
