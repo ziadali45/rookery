@@ -154,3 +154,5 @@ def test_safety_cli_coshh_and_drills(db: str, capsys: pytest.CaptureFixture[str]
     assert run_cli_json(db, "safety", "drill-currency", "--as-of", "2026-06-01") == 1
     states = {row["kind"]: row["state"] for row in json_rows(capsys)}
     assert states["fire"] == "current" and states["evacuation"] == "never"
+    assert run_cli_json(db, "safety", "summary", "--as-of", "2026-06-01") == 0
+    assert json_out(capsys)["coshh_in_use"] == 1
