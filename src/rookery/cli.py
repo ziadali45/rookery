@@ -20,6 +20,7 @@ from rookery import (
     cli_care,
     cli_enclosures,
     cli_finance,
+    cli_operations,
     cli_patients,
     cli_people,
     cli_release,
@@ -60,6 +61,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
 
     commands.add_parser("init", help="create or migrate the centre database")
+    cli_operations.register(commands)
     cli_species.register(commands)
     cli_enclosures.register(commands)
     cli_patients.register(commands)
@@ -84,6 +86,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     configure_logging(config)
     store: Store | None = None
     try:
+        if args.command == "doctor":
+            return cli_operations.run_doctor(config.db, args)
         store = Store(Path(config.db))
         if args.command == "init":
             emit(
