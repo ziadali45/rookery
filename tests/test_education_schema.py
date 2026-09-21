@@ -11,3 +11,8 @@ def test_school_visits_table_exists(store: Store) -> None:
 def test_talks_table_exists(store: Store) -> None:
     assert BUILD_SCHEMA_VERSION >= 49
     assert "talks" in TABLES
+
+
+def test_feedback_table_exists(store: Store) -> None:
+    assert BUILD_SCHEMA_VERSION >= 50
+    assert "education_feedback" in TABLES
