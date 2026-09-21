@@ -54,3 +54,18 @@ def items_by_outcome(store: Store) -> list[ItemOutcomeCount]:
         ItemOutcomeCount,
         "SELECT outcome, COUNT(*) AS items FROM archival_items GROUP BY outcome ORDER BY outcome",
     )
+
+
+@dataclass(frozen=True)
+class DisposalMethodCount(DictRecord):
+    method: str
+    disposals: int
+
+
+def disposals_by_method(store: Store) -> list[DisposalMethodCount]:
+    return list_records(
+        store.connection,
+        DisposalMethodCount,
+        "SELECT method, COUNT(*) AS disposals FROM disposal_records"
+        " GROUP BY method ORDER BY method",
+    )
