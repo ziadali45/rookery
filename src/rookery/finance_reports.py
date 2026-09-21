@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records
 from rookery.store import Store
 from rookery.validation import require_period
 
@@ -36,7 +36,9 @@ def _donations_grouped(
 ) -> list[DonationTotal]:
     expression = _DONATION_GROUPS[group]
     start_text, end_text = require_period(start, end)
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        DonationTotal,
         # expression comes from the closed literal group allowlist.
         f"SELECT {expression} AS group_key,"  # nosec B608
         " COUNT(DISTINCT donations.id) AS donation_count,"
@@ -52,8 +54,7 @@ def _donations_grouped(
         " AND (? IS NULL OR donations.donated_on <= ?)"
         " GROUP BY group_key ORDER BY group_key",
         (start_text, start_text, end_text, end_text),
-    ).fetchall()
-    return [row_record(DonationTotal, row) for row in rows]
+    )
 
 
 def donations_by_month(
@@ -86,7 +87,9 @@ def _costs_grouped(
 ) -> list[CostTotal]:
     expression = _COST_GROUPS[group]
     start_text, end_text = require_period(start, end)
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        CostTotal,
         # expression comes from the closed literal group allowlist.
         f"SELECT {expression} AS group_key, COUNT(*) AS cost_count,"  # nosec B608
         " SUM(costs.amount_cents) AS total_cents FROM costs"
@@ -95,8 +98,7 @@ def _costs_grouped(
         " AND (? IS NULL OR costs.incurred_on <= ?)"
         " GROUP BY group_key ORDER BY group_key",
         (start_text, start_text, end_text, end_text),
-    ).fetchall()
-    return [row_record(CostTotal, row) for row in rows]
+    )
 
 
 def costs_by_category(
