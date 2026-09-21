@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 from rookery.errors import ConflictError, InvalidInputError
-from rookery.records import DictRecord, fetch_record, list_records
+from rookery.records import DictRecord, get_by_id, list_records
 from rookery.store import Store, insert_row
 from rookery.validation import (
     current_moment,
@@ -78,13 +78,13 @@ def record_feedback(
             },
         )
         store.audit(actor, "feedback:record", "education", label, f"score={score}", now)
-    return fetch_record(
+    return get_by_id(
         store.connection,
         Feedback,
-        f"{_SELECT} WHERE id = ?",
-        (feedback_id,),
+        _SELECT,
+        table="education_feedback",
         label="feedback",
-        key=feedback_id,
+        record_id=feedback_id,
     )
 
 
