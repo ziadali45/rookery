@@ -48,6 +48,7 @@ from rookery.tree_surveys import TREE_CONDITIONS, list_tree_surveys, record_tree
 from rookery.validation import parse_date
 from rookery.water_reports import water_alerts
 from rookery.water_tests import WATER_VERDICTS, list_water_tests, record_water_test
+from rookery.zone_reports import zone_area_by_kind
 
 _ZONE_COLUMNS = ["slug", "name", "kind", "area_sqm", "status"]
 
@@ -111,6 +112,7 @@ def register(commands: SubParsers) -> None:
     timeline.add_argument("--limit", type=int, default=100)
     summary = add_command(group, "summary", "habitat headline counts")
     add_as_of(summary)
+    add_command(group, "zone-area", "grounds area by zone kind")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -219,6 +221,10 @@ def run(store: Store, args: argparse.Namespace) -> int:
     if verb == "timeline":
         events = zone_timeline(store, args.zone, limit=args.limit)
         return emit_list(events, args, ["occurred_on", "kind", "detail"], "no zone events")
+    if verb == "zone-area":
+        areas = zone_area_by_kind(store)
+        columns = ["kind", "zones", "active_zones", "area_sqm"]
+        return emit_list(areas, args, columns, "no grounds zones")
     summary = habitat_summary(store, as_of=parse_as_of(args))
     text = (
         f"zones {summary.active_zones}/{summary.zones} area {summary.total_area_sqm}sqm"
