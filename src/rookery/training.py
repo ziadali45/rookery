@@ -11,18 +11,22 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from rookery.errors import InvalidInputError
-from rookery.people import QUALIFICATION_KINDS
+from rookery.errors import ConflictError, InvalidInputError, NotFoundError, PermissionRuleError
+from rookery.people import QUALIFICATION_KINDS, ROLES, is_qualified_on, require_active_person
 from rookery.records import DictRecord, row_record
-from rookery.store import Store, fetch_by_slug, insert_row, require_slug_free
+from rookery.store import Store, fetch_by_slug, insert_row, require_key_free, require_slug_free
 from rookery.validation import (
+    format_timestamp,
     require_actor,
     require_name,
     require_optional_choice,
     require_positive_int,
+    require_slug,
     slugify,
     stamp_now,
 )
+
+SESSION_STATUSES = ("scheduled", "completed", "cancelled")
 
 
 @dataclass(frozen=True)
@@ -82,3 +86,101 @@ def get_course(store: Store, slug: str) -> Course:
 def list_courses(store: Store) -> list[Course]:
     rows = store.connection.execute("SELECT * FROM courses ORDER BY title, id").fetchall()
     return [row_record(Course, row) for row in rows]
+
+
+@dataclass(frozen=True)
+class CourseSession(DictRecord):
+    id: int
+    code: str
+    course_slug: str
+    trainer_slug: str
+    starts_at: str
+    ends_at: str
+    capacity: int
+    location: str
+    status: str
+    cancel_reason: str
+    created_at: str
+    updated_at: str
+
+
+_SESSION_SELECT = (
+    "SELECT course_sessions.*, courses.slug AS course_slug,"
+    " people.slug AS trainer_slug FROM course_sessions"
+    " JOIN courses ON courses.id = course_sessions.course_id"
+    " JOIN people ON people.id = course_sessions.trainer_id"
+)
+
+
+def schedule_session(
+    store: Store,
+    *,
+    actor: str,
+    code: str,
+    course_slug: str,
+    trainer_slug: str,
+    starts_at: datetime,
+    ends_at: datetime,
+    capacity: int,
+    location: str = "",
+    now: datetime | None = None,
+) -> CourseSession:
+    """Schedule a session; a granting course needs a qualified trainer."""
+    actor = require_actor(actor)
+    code = require_slug(code, field="code")
+    require_positive_int(capacity, field="capacity")
+    if ends_at <= starts_at:
+        raise InvalidInputError("session ends_at must be after starts_at")
+    course = get_course(store, course_slug)
+    if course.qualification_kind is not None and not is_qualified_on(
+        store, trainer_slug, course.qualification_kind, starts_at.date()
+    ):
+        raise PermissionRuleError(
+            f"trainer {trainer_slug} must hold {course.qualification_kind} "
+            f"valid on {starts_at.date()} to teach {course_slug}"
+        )
+    moment = stamp_now(now)
+    with store.transaction() as conn:
+        trainer = require_active_person(conn, trainer_slug, roles=frozenset(ROLES), label="trainer")
+        require_key_free(conn, "course_sessions", "code", code, label="session")
+        overlap = conn.execute(
+            "SELECT code FROM course_sessions WHERE trainer_id = ?"
+            " AND status = 'scheduled' AND starts_at < ? AND ends_at > ?",
+            (int(trainer["id"]), format_timestamp(ends_at), format_timestamp(starts_at)),
+        ).fetchone()
+        if overlap is not None:
+            raise ConflictError(f"trainer {trainer_slug} already teaches {overlap['code']} then")
+        insert_row(
+            conn,
+            "course_sessions",
+            {
+                "code": code,
+                "course_id": course.id,
+                "trainer_id": int(trainer["id"]),
+                "starts_at": format_timestamp(starts_at),
+                "ends_at": format_timestamp(ends_at),
+                "capacity": capacity,
+                "location": location.strip(),
+                "status": "scheduled",
+                "created_at": moment,
+                "updated_at": moment,
+            },
+        )
+        store.audit(
+            actor=actor,
+            action="schedule",
+            entity="course-session",
+            entity_id=code,
+            detail=f"{course_slug} trainer={trainer_slug}",
+            now=now,
+        )
+    return get_session(store, code)
+
+
+def get_session(store: Store, code: str) -> CourseSession:
+    row = store.connection.execute(
+        _SESSION_SELECT + " WHERE course_sessions.code = ?", (code,)
+    ).fetchone()
+    if row is None:
+        raise NotFoundError(f"no such session: {code}")
+    return row_record(CourseSession, row)
