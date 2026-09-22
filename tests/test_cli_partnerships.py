@@ -147,3 +147,32 @@ def test_referral_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     capsys.readouterr()
     assert run_cli_json(db, "partners", "referral-flow") == 0
     assert json_rows(capsys)[0]["referrals"] == 1
+
+
+def test_protocol_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    _add_partner(db)
+    capsys.readouterr()
+    assert (
+        run_cli(
+            db,
+            "partners",
+            "protocol-add",
+            "--actor",
+            "ada",
+            "--partner",
+            "riverside-rescue",
+            "--title",
+            "Transfer handling protocol",
+            "--agreed-on",
+            "2026-01-15",
+            "--review-due-on",
+            "2027-01-15",
+        )
+        == 0
+    )
+    assert "v1" in capsys.readouterr().out
+    assert run_cli_json(db, "partners", "protocol-list", "--status", "current") == 0
+    assert json_rows(capsys)[0]["version"] == 1
+    assert run_cli(db, "partners", "protocol-review", "--as-of", "2027-02-01") == 1
+    capsys.readouterr()
+    assert run_cli(db, "partners", "protocol-withdraw", "1", "--actor", "ada") == 0

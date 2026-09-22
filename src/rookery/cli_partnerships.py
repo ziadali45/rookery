@@ -38,7 +38,14 @@ from rookery.partner_referrals import (
     create_referral,
     list_referrals,
 )
+from rookery.protocol_reports import protocols_due_for_review
 from rookery.referral_reports import referral_flow, stale_referrals
+from rookery.shared_protocols import (
+    PROTOCOL_STATUSES,
+    agree_protocol,
+    list_protocols,
+    withdraw_protocol,
+)
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -89,6 +96,19 @@ def register(subparsers: SubParsers) -> None:
     stale = add_command(group, "referral-stale", "pending referrals waiting too long")
     add_as_of(stale)
     stale.add_argument("--waiting-days", type=int, default=14)
+    protocol = add_command(group, "protocol-add", "agree a shared protocol", actor=True)
+    add_required(protocol, "--partner", "--title", "--agreed-on", "--review-due-on")
+    add_notes(protocol)
+    protocol_list = add_command(group, "protocol-list", "list shared protocols")
+    add_optional(protocol_list, "--partner")
+    add_status_filter(protocol_list, PROTOCOL_STATUSES)
+    protocol_withdraw = add_command(
+        group, "protocol-withdraw", "withdraw a current protocol", actor=True
+    )
+    protocol_withdraw.add_argument("protocol_id", type=int)
+    review = add_command(group, "protocol-review", "protocols due for review")
+    add_as_of(review)
+    add_within_days(review, 90)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -184,7 +204,33 @@ def run(store: Store, args: argparse.Namespace) -> int:
         flow = referral_flow(store)
         columns = ["partner_slug", "direction", "referrals", "completed", "declined", "pending"]
         return emit_list(flow, args, columns, "no referrals")
-    stale_rows = stale_referrals(store, as_of=parse_as_of(args), waiting_days=args.waiting_days)
-    columns = ["id", "partner_slug", "direction", "reason", "referred_on", "days_waiting"]
-    emit_list(stale_rows, args, columns, "no stale referrals")
-    return 1 if stale_rows else 0
+    if verb == "referral-stale":
+        stale_rows = stale_referrals(store, as_of=parse_as_of(args), waiting_days=args.waiting_days)
+        columns = ["id", "partner_slug", "direction", "reason", "referred_on", "days_waiting"]
+        emit_list(stale_rows, args, columns, "no stale referrals")
+        return 1 if stale_rows else 0
+    if verb == "protocol-add":
+        protocol = agree_protocol(
+            store,
+            actor=args.actor,
+            partner_slug=args.partner,
+            title=args.title,
+            agreed_on=parse_date(args.agreed_on, field="agreed-on"),
+            review_due_on=parse_date(args.review_due_on, field="review-due-on"),
+            notes=args.notes,
+        )
+        text = f"protocol {protocol.id} v{protocol.version} {protocol.title}: current"
+        return emit_one(protocol, args, text)
+    if verb == "protocol-list":
+        protocols = list_protocols(store, partner_slug=args.partner, status=args.status)
+        columns = ["id", "partner_slug", "title", "version", "review_due_on", "status"]
+        return emit_list(protocols, args, columns, "no shared protocols")
+    if verb == "protocol-withdraw":
+        protocol = withdraw_protocol(store, actor=args.actor, protocol_id=args.protocol_id)
+        return emit_one(protocol, args, f"protocol {protocol.id} withdrawn")
+    review_rows = protocols_due_for_review(
+        store, as_of=parse_as_of(args), within_days=args.within_days
+    )
+    columns = ["id", "partner_slug", "title", "version", "review_due_on", "days_remaining"]
+    emit_list(review_rows, args, columns, "no protocols due for review")
+    return 1 if any(row.days_remaining < 0 for row in review_rows) else 0
