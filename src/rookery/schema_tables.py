@@ -105,4 +105,5 @@ TABLES = (
     "water_tests",
     "tree_surveys",
     "invasive_control",
+    "camera_traps",
 )

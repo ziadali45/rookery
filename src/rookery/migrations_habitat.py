@@ -93,4 +93,25 @@ HABITAT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON invasive_control (zone_id, status, follow_up_due_on);
         """,
     ),
+    (
+        80,
+        """
+        CREATE TABLE camera_traps (
+            id INTEGER PRIMARY KEY,
+            slug TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            zone_id INTEGER NOT NULL REFERENCES grounds_zones (id),
+            status TEXT NOT NULL DEFAULT 'deployed'
+                CHECK (status IN ('deployed', 'stored', 'maintenance',
+                                  'retired')),
+            deployed_on TEXT,
+            battery_percent INTEGER CHECK (battery_percent BETWEEN 0 AND 100),
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            CHECK ((status = 'deployed') = (deployed_on IS NOT NULL))
+        );
+        CREATE INDEX camera_traps_zone_idx
+            ON camera_traps (zone_id, status, slug);
+        """,
+    ),
 )
