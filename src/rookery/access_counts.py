@@ -24,3 +24,17 @@ def profiles_by_format(store: Store) -> list[ProfileFormatCount]:
         " FROM access_profiles GROUP BY preferred_format"
         " ORDER BY preferred_format",
     )
+
+
+@dataclass(frozen=True)
+class RequestStatusCount(DictRecord):
+    status: str
+    requests: int
+
+
+def requests_by_status(store: Store) -> list[RequestStatusCount]:
+    return list_records(
+        store.connection,
+        RequestStatusCount,
+        "SELECT status, COUNT(*) AS requests FROM access_requests GROUP BY status ORDER BY status",
+    )
