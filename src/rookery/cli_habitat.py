@@ -43,7 +43,7 @@ from rookery.invasive_control import (
 )
 from rookery.invasive_reports import invasive_zone_load, overdue_follow_ups
 from rookery.store import Store
-from rookery.tree_reports import tree_surveys_due
+from rookery.tree_reports import latest_tree_conditions, tree_surveys_due
 from rookery.tree_surveys import TREE_CONDITIONS, list_tree_surveys, record_tree_survey
 from rookery.validation import parse_date
 from rookery.water_reports import water_alerts, water_verdict_counts
@@ -115,6 +115,7 @@ def register(commands: SubParsers) -> None:
     add_command(group, "zone-area", "grounds area by zone kind")
     add_command(group, "water-counts", "water pass/fail counts by zone")
     add_command(group, "zone-load", "monitoring load per zone")
+    add_command(group, "tree-conditions", "latest tree condition mix")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -243,6 +244,10 @@ def run(store: Store, args: argparse.Namespace) -> int:
             "tree_surveys",
         ]
         return emit_list(zone_rows, args, columns, "no grounds zones")
+    if verb == "tree-conditions":
+        conditions = latest_tree_conditions(store)
+        columns = ["condition", "zones", "trees", "dead_trees"]
+        return emit_list(conditions, args, columns, "no tree surveys")
     summary = habitat_summary(store, as_of=parse_as_of(args))
     text = (
         f"zones {summary.active_zones}/{summary.zones} area {summary.total_area_sqm}sqm"

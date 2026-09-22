@@ -522,7 +522,7 @@ answer.
 | `habitat tree-record` / `tree-list` / `tree-due` | Tree surveys and due queue |
 | `habitat invasive-record` / `invasive-list` / `invasive-status` | Invasive control cases |
 | `habitat invasive-overdue` / `invasive-load` | Follow-up queue; open area by zone |
-| `habitat timeline` / `summary` / `zone-area` / `water-counts` / `zone-load` | Habitat reports |
+| `habitat timeline` / `summary` / `zone-area` / `water-counts` / `zone-load` / `tree-conditions` | Habitat reports |
 | `traps deploy` / `list` / `show` / `status` / `battery` / `low-battery` | Camera traps |
 | `traps capture-record` / `capture-list` / `capture-summary` / `captures-by-zone` | Captures |
 | `partners add` / `list` / `show` / `status` | Partner organisations |
