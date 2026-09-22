@@ -46,4 +46,28 @@ PARTNERSHIP_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON partner_mous (partner_id, status, ends_on);
         """,
     ),
+    (
+        84,
+        """
+        CREATE TABLE partner_referrals (
+            id INTEGER PRIMARY KEY,
+            partner_id INTEGER NOT NULL REFERENCES partner_orgs (id),
+            direction TEXT NOT NULL CHECK (direction IN ('in', 'out')),
+            patient_id INTEGER REFERENCES patients (id),
+            species_id INTEGER REFERENCES species (id),
+            reason TEXT NOT NULL,
+            referred_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending'
+                CHECK (status IN ('pending', 'accepted', 'declined',
+                                  'completed', 'cancelled')),
+            decided_on TEXT,
+            completed_on TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            CHECK (patient_id IS NOT NULL OR species_id IS NOT NULL)
+        );
+        CREATE INDEX partner_referrals_partner_idx
+            ON partner_referrals (partner_id, direction, status, referred_on);
+        """,
+    ),
 )

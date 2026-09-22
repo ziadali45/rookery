@@ -109,4 +109,5 @@ TABLES = (
     "trap_captures",
     "partner_orgs",
     "partner_mous",
+    "partner_referrals",
 )
