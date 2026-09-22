@@ -114,4 +114,5 @@ TABLES = (
     "report_packs",
     "report_sections",
     "report_figures",
+    "report_approvals",
 )

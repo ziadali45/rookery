@@ -70,4 +70,20 @@ REPORTING_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON report_figures (pack_id, unit, label);
         """,
     ),
+    (
+        89,
+        """
+        CREATE TABLE report_approvals (
+            id INTEGER PRIMARY KEY,
+            pack_id INTEGER NOT NULL REFERENCES report_packs (id),
+            approver TEXT NOT NULL,
+            decision TEXT NOT NULL CHECK (decision IN ('approved', 'changes-requested')),
+            decided_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+        );
+        CREATE INDEX report_approvals_pack_idx
+            ON report_approvals (pack_id, decided_on, id);
+        """,
+    ),
 )

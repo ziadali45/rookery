@@ -23,3 +23,7 @@ def test_report_figures_table_exists(store: Store) -> None:
     assert BUILD_SCHEMA_VERSION >= 88 and "report_figures" in TABLES
     columns = {row["name"] for row in store.connection.execute("PRAGMA table_info(report_figures)")}
     assert {"pack_id", "label", "value", "unit", "source", "verified_by"} <= columns
+
+
+def test_report_approvals_table_exists(store: Store) -> None:
+    assert BUILD_SCHEMA_VERSION >= 89 and "report_approvals" in TABLES
