@@ -16,6 +16,7 @@ from rookery.cli_common import (
     add_required,
     add_required_ints,
     emit_list,
+    emit_one,
     parse_optional_date,
 )
 from rookery.enrichment_items import (
@@ -26,7 +27,6 @@ from rookery.enrichment_items import (
 from rookery.enrichment_overdue import overdue_rotations
 from rookery.enrichment_rotations import end_rotation, list_rotations, start_rotation
 from rookery.enrichment_sessions import list_sessions, log_session
-from rookery.render import emit_record
 from rookery.species import HABITATS
 from rookery.store import Store
 from rookery.validation import parse_date
@@ -73,7 +73,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             habitat=args.habitat,
             lifespan_days=args.lifespan_days,
         )
-        return emit_record(item, as_json=args.json, text=f"enrichment item {item.slug} created")
+        return emit_one(item, args, f"enrichment item {item.slug} created")
     if verb == "item-list":
         items = list_enrichment_items(store, habitat=args.habitat, kind=args.kind)
         columns = ["slug", "name", "kind", "habitat", "lifespan_days"]
@@ -87,7 +87,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             starts_on=parse_date(args.on, field="on"),
         )
         text = f"rotation {rotation.id}: {rotation.item_slug} in {rotation.enclosure_slug}"
-        return emit_record(rotation, as_json=args.json, text=text)
+        return emit_one(rotation, args, text)
     if verb == "rotation-list":
         rotations = list_rotations(
             store, enclosure_slug=args.enclosure, active_only=args.active_only
@@ -101,7 +101,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             rotation_id=args.rotation_id,
             removed_on=parse_date(args.on, field="on"),
         )
-        return emit_record(rotation, as_json=args.json, text=f"rotation {rotation.id} removed")
+        return emit_one(rotation, args, f"rotation {rotation.id} removed")
     if verb == "session":
         record = log_session(
             store,
@@ -113,7 +113,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             note=args.notes,
         )
         text = f"session {record.id}: engagement {record.engagement}/5"
-        return emit_record(record, as_json=args.json, text=text)
+        return emit_one(record, args, text)
     if verb == "session-list":
         sessions = list_sessions(store, args.rotation_id)
         columns = ["id", "observed_on", "engagement", "observer_slug"]
