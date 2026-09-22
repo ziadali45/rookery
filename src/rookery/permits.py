@@ -49,7 +49,7 @@ class Permit(DictRecord):
 
 PERMITS = SlugEntity(table="permits", label="permit", entity="permit", record_type=Permit)
 
-_SELECT = (
+PERMIT_SELECT = (
     "SELECT permits.*, CASE"
     " WHEN permits.status != 'active' THEN permits.status"
     " WHEN ? < permits.issued_on THEN 'not-yet-issued'"
@@ -60,7 +60,7 @@ _SELECT = (
 )
 
 
-def _params(as_of: date) -> tuple[str, str, str]:
+def permit_select_params(as_of: date) -> tuple[str, str, str]:
     day = as_of.isoformat()
     return (day, day, day)
 
@@ -69,8 +69,8 @@ def get_permit(store: Store, slug: str, *, as_of: date | None = None) -> Permit:
     return fetch_record(
         store.connection,
         Permit,
-        f"{_SELECT} WHERE permits.slug = ?",
-        (*_params(as_of or date.today()), slug),
+        f"{PERMIT_SELECT} WHERE permits.slug = ?",
+        (*permit_select_params(as_of or date.today()), slug),
         label="permit",
         key=slug,
     )
@@ -132,12 +132,12 @@ def list_permits(
     return list_records(
         store.connection,
         Permit,
-        f"{_SELECT} WHERE (? IS NULL OR permits.permit_type = ?)"
+        f"{PERMIT_SELECT} WHERE (? IS NULL OR permits.permit_type = ?)"
         " AND (? IS NULL OR permits.status = ?)"
         " AND (? IS NULL OR permits.authority = ?)"
         " ORDER BY permits.expires_on, permits.slug",
         (
-            *_params(as_of or date.today()),
+            *permit_select_params(as_of or date.today()),
             permit_type,
             permit_type,
             status,
