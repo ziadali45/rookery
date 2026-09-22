@@ -101,20 +101,20 @@ class Store:
         for version, sql in MIGRATIONS:
             if version <= current:
                 continue
+            # executescript commits any open transaction first, so the
+            # BEGIN/COMMIT pair must live inside the script itself. The
+            # version is an int from the migration table above, never
+            # caller input.
+            if current == 0 and version == MIGRATIONS[0][0]:
+                record = f"INSERT INTO schema_version (version) VALUES ({int(version)});"
+            else:
+                record = f"UPDATE schema_version SET version = {int(version)};"
+            script = f"BEGIN IMMEDIATE;\n{sql}\n{record}\nCOMMIT;"
             try:
-                self.connection.execute("BEGIN IMMEDIATE")
-                self.connection.executescript(sql)
-                if current == 0 and version == MIGRATIONS[0][0]:
-                    self.connection.execute(
-                        "INSERT INTO schema_version (version) VALUES (?)", (version,)
-                    )
-                else:
-                    self.connection.execute(
-                        "UPDATE schema_version SET version = ?", (version,)
-                    )
-                self.connection.execute("COMMIT")
+                self.connection.executescript(script)
             except sqlite3.Error as exc:
-                self.connection.execute("ROLLBACK")
+                if self.connection.in_transaction:
+                    self.connection.execute("ROLLBACK")
                 raise StorageError(f"migration {version} failed: {exc}") from exc
             current = version
 
