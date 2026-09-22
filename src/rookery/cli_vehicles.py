@@ -25,6 +25,7 @@ from rookery.fuel import list_fuel, record_fuel
 from rookery.store import Store
 from rookery.validation import parse_date, parse_timestamp
 from rookery.vehicle_bookings import book_vehicle, cancel_booking, list_bookings
+from rookery.vehicle_defects import DEFECT_SEVERITIES, fix_defect, list_defects, report_defect
 from rookery.vehicle_reports import due_vehicles, vehicle_costs
 from rookery.vehicle_services import SERVICE_KINDS, list_services, record_service
 from rookery.vehicles import (
@@ -88,6 +89,15 @@ def register(commands: SubParsers) -> None:
     drivers = add_command(group, "drivers", "driving licences expiring or expired")
     add_as_of(drivers)
     add_within_days(drivers, 90)
+    defect = add_slug_command(group, "defect", "report a vehicle defect", actor=True)
+    add_required(defect, "--person", "--on", "--description")
+    defect.add_argument("--severity", required=True, choices=DEFECT_SEVERITIES)
+    defects = add_command(group, "defects", "list vehicle defects")
+    defects.add_argument("--vehicle", default=None)
+    add_choice_filter(defects, "--status", ("open", "fixed"))
+    fix = add_command(group, "defect-fix", "mark a defect fixed", actor=True)
+    fix.add_argument("defect_id", type=int)
+    add_required(fix, "--on")
     cancel = add_command(group, "booking-cancel", "cancel a booking", actor=True)
     cancel.add_argument("code")
     add_required(cancel, "--reason")
@@ -207,6 +217,32 @@ def run(store: Store, args: argparse.Namespace) -> int:
             "no licences expiring",
         )
         return 1 if any(row.state == "overdue" for row in licence_rows) else 0
+    if verb == "defect":
+        defect = report_defect(
+            store,
+            actor=args.actor,
+            vehicle_slug=args.slug,
+            reported_by_slug=args.person,
+            reported_on=parse_date(args.on, field="on"),
+            severity=args.severity,
+            description=args.description,
+        )
+        return emit_one(defect, args, f"defect {defect.id}: {defect.severity}")
+    if verb == "defects":
+        return emit_list(
+            list_defects(store, vehicle_slug=args.vehicle, status=args.status),
+            args,
+            ["id", "vehicle_slug", "reported_on", "severity", "description", "status"],
+            "no defects recorded",
+        )
+    if verb == "defect-fix":
+        defect = fix_defect(
+            store,
+            actor=args.actor,
+            defect_id=args.defect_id,
+            fixed_on=parse_date(args.on, field="on"),
+        )
+        return emit_one(defect, args, f"defect {defect.id} fixed")
     if verb == "booking-cancel":
         booking = cancel_booking(store, actor=args.actor, code=args.code, reason=args.reason)
         return emit_one(booking, args, f"booking {booking.code} cancelled")
