@@ -545,7 +545,7 @@ answer.
 | `drops channel-add` / `channel-list` / `channel-show` / `channel-status` | Drop channels |
 | `drops receive` / `file-status` / `file-list` | Received files |
 | `drops error-add` / `error-resolve` / `error-list` | Row errors |
-| `drops health` / `summary` | Channel health; counts |
+| `drops health` / `summary` / `by-kind` | Channel health; counts |
 | `access profile-add` / `profile-list` / `profile-show` / `profile-status` | Access profiles |
 | `access request-add` / `request-status` / `request-list` / `summary` | Document requests; counts |
 
