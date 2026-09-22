@@ -75,6 +75,30 @@ CSV_EXPORTS: dict[str, tuple[tuple[str, ...], str]] = {
         " JOIN vehicles v ON v.id = f.vehicle_id"
         " JOIN people pe ON pe.id = f.person_id ORDER BY f.filled_on, f.id",
     ),
+    "equipment": (
+        (
+            "slug",
+            "name",
+            "category",
+            "status",
+            "location",
+            "calibration_due_on",
+            "test_due_on",
+            "replacement_cents",
+        ),
+        "SELECT slug, name, category, status, location,"
+        " COALESCE(calibration_due_on, '') AS calibration_due_on,"
+        " COALESCE(test_due_on, '') AS test_due_on, replacement_cents"
+        " FROM equipment ORDER BY slug",
+    ),
+    "equipment-loans": (
+        ("equipment", "borrower", "checked_out_on", "due_on", "returned_on"),
+        "SELECT e.slug AS equipment, pe.slug AS borrower, l.checked_out_on,"
+        " l.due_on, COALESCE(l.returned_on, '') AS returned_on"
+        " FROM equipment_loans l"
+        " JOIN equipment e ON e.id = l.equipment_id"
+        " JOIN people pe ON pe.id = l.person_id ORDER BY l.due_on, l.id",
+    ),
 }
 
 
