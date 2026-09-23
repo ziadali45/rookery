@@ -10,12 +10,12 @@ refusal: no partial issue is ever recorded quietly.
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import date, datetime, timezone
 
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError
 from rookery.patients import require_open_patient
-from rookery.records import row_record
+from rookery.records import DictRecord, row_record
 from rookery.stock_batches import record_movement
 from rookery.stock_items import require_stock_item_id
 from rookery.store import Store
@@ -31,7 +31,7 @@ MOVEMENT_KINDS = ("receive", "issue", "waste", "adjust")
 
 
 @dataclass(frozen=True)
-class StockMovement:
+class StockMovement(DictRecord):
     id: int
     batch_id: int
     item_slug: str
@@ -44,30 +44,21 @@ class StockMovement:
     occurred_on: str
     created_at: str
 
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
-
 
 @dataclass(frozen=True)
-class IssueAllocation:
+class IssueAllocation(DictRecord):
     batch_id: int
     lot_code: str
     quantity_milli: int
     expiry_on: str
 
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
-
 
 @dataclass(frozen=True)
-class IssueResult:
+class IssueResult(DictRecord):
     item_slug: str
     quantity_milli: int
     patient_code: str | None
     allocations: tuple[IssueAllocation, ...]
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
 
 
 def _batch_balance(conn: sqlite3.Connection, batch_id: int) -> int:

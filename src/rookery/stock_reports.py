@@ -9,16 +9,16 @@ nearest cent per batch, then sums exact cents.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import date, timedelta
 
-from rookery.records import row_record
+from rookery.records import DictRecord, row_record
 from rookery.store import Store
 from rookery.validation import require_non_negative_int
 
 
 @dataclass(frozen=True)
-class ItemBalance:
+class ItemBalance(DictRecord):
     item_slug: str
     name: str
     kind: str
@@ -27,9 +27,6 @@ class ItemBalance:
     usable_milli: int
     expired_milli: int
     reorder_threshold_milli: int
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
 
 
 _BALANCE_SELECT = (
@@ -57,7 +54,7 @@ def item_balances(store: Store, *, as_of: date) -> list[ItemBalance]:
 
 
 @dataclass(frozen=True)
-class ExpiryEntry:
+class ExpiryEntry(DictRecord):
     batch_id: int
     item_slug: str
     lot_code: str
@@ -65,9 +62,6 @@ class ExpiryEntry:
     expiry_on: str
     days_until_expiry: int
     status: str  # "expired" or "expiring"
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
 
 
 def expiry_report(store: Store, *, as_of: date, within_days: int = 30) -> list[ExpiryEntry]:
@@ -94,25 +88,19 @@ def expiry_report(store: Store, *, as_of: date, within_days: int = 30) -> list[E
 
 
 @dataclass(frozen=True)
-class ItemValue:
+class ItemValue(DictRecord):
     item_slug: str
     usable_value_cents: int
     expired_value_cents: int
 
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
-
 
 @dataclass(frozen=True)
-class Valuation:
+class Valuation(DictRecord):
     as_of: str
     items: tuple[ItemValue, ...]
     usable_value_cents: int
     expired_value_cents: int
     total_value_cents: int
-
-    def to_dict(self) -> dict[str, object]:
-        return asdict(self)
 
 
 def stock_valuation(store: Store, *, as_of: date) -> Valuation:
