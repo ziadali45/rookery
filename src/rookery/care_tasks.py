@@ -11,7 +11,6 @@ never disagree with the due time.
 
 from __future__ import annotations
 
-import sqlite3
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, time, timedelta, timezone
 
@@ -24,6 +23,7 @@ from rookery.errors import (
     StateTransitionError,
 )
 from rookery.medications import dose_milli_mg
+from rookery.records import row_record
 from rookery.store import Store
 from rookery.validation import format_timestamp, require_actor, require_name
 from rookery.weights import weight_summary
@@ -74,35 +74,11 @@ _SELECT = (
 )
 
 
-def _from_row(row: sqlite3.Row) -> CareTask:
-    return CareTask(
-        id=int(row["id"]),
-        care_plan_id=int(row["care_plan_id"]),
-        patient_code=str(row["patient_code"]),
-        medication_item_id=(
-            int(row["medication_item_id"]) if row["medication_item_id"] is not None else None
-        ),
-        kind=str(row["kind"]),
-        title=str(row["title"]),
-        due_at=str(row["due_at"]),
-        status=str(row["status"]),
-        completed_by_slug=(
-            str(row["completed_by_slug"]) if row["completed_by_slug"] is not None else None
-        ),
-        completed_at=str(row["completed_at"]) if row["completed_at"] is not None else None,
-        dose_milli_mg=int(row["dose_milli_mg"]) if row["dose_milli_mg"] is not None else None,
-        weight_g=int(row["weight_g"]) if row["weight_g"] is not None else None,
-        skip_reason=str(row["skip_reason"]),
-        created_at=str(row["created_at"]),
-        updated_at=str(row["updated_at"]),
-    )
-
-
 def get_care_task(store: Store, task_id: int) -> CareTask:
     row = store.connection.execute(f"{_SELECT} WHERE care_tasks.id = ?", (task_id,)).fetchone()
     if row is None:
         raise NotFoundError(f"no such care task: {task_id}")
-    return _from_row(row)
+    return row_record(CareTask, row)
 
 
 def _due_times(
@@ -223,7 +199,7 @@ def list_care_tasks(
             format_timestamp(datetime.now(timezone.utc)),
         ),
     ).fetchall()
-    return [_from_row(row) for row in rows]
+    return [row_record(CareTask, row) for row in rows]
 
 
 def overdue_care_tasks(store: Store, *, now: datetime | None = None) -> list[CareTask]:
@@ -234,7 +210,7 @@ def overdue_care_tasks(store: Store, *, now: datetime | None = None) -> list[Car
         " ORDER BY care_tasks.due_at, care_tasks.id",
         (moment,),
     ).fetchall()
-    return [_from_row(row) for row in rows]
+    return [row_record(CareTask, row) for row in rows]
 
 
 def complete_care_task(
