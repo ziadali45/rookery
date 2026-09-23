@@ -1,12 +1,13 @@
 import pytest
 
+from helpers import invoke
 from rookery.errors import ConflictError, InvalidInputError
 from rookery.prevention_rules import create_prevention_rule, list_prevention_rules
 from rookery.store import Store
 
 
 def make_rule(store: Store, **overrides: object) -> object:
-    kwargs: dict[str, object] = {
+    defaults = {
         "actor": "ada",
         "species_slug": "red-kite",
         "kind": "deworming",
@@ -14,8 +15,7 @@ def make_rule(store: Store, **overrides: object) -> object:
         "interval_days": 90,
         "grace_days": 7,
     }
-    kwargs.update(overrides)
-    return create_prevention_rule(store, **kwargs)  # type: ignore[arg-type]
+    return invoke(create_prevention_rule, store, defaults, overrides)
 
 
 def test_create_and_list_rules(seeded_store: Store) -> None:

@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from helpers import clinical_store, make_stock_item, receive_stock
+from helpers import clinical_store, invoke, make_stock_item, receive_stock
 from rookery.administrations import administer_prevention, list_administrations
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError
 from rookery.prevention_rules import create_prevention_rule
@@ -15,7 +15,7 @@ def store() -> Store:
 
 
 def dose(store: Store, **overrides: object) -> object:
-    kwargs: dict[str, object] = {
+    defaults = {
         "actor": "ada",
         "patient_code": "kite-001",
         "kind": "deworming",
@@ -23,8 +23,7 @@ def dose(store: Store, **overrides: object) -> object:
         "administered_on": date(2026, 12, 21),
         "administered_by_slug": "vera-vet",
     }
-    kwargs.update(overrides)
-    return administer_prevention(store, **kwargs)  # type: ignore[arg-type]
+    return invoke(administer_prevention, store, defaults, overrides)
 
 
 def test_administer_with_linked_rule(store: Store) -> None:
