@@ -29,6 +29,7 @@ from rookery.validation import (
     require_choice,
     require_email,
     require_name,
+    require_optional_choice,
     slugify,
 )
 
@@ -128,10 +129,8 @@ def get_person(store: Store, slug: str) -> Person:
 def list_people(
     store: Store, *, role: str | None = None, status: str | None = None
 ) -> list[Person]:
-    if role is not None:
-        require_choice(role, ROLES, field="role")
-    if status is not None:
-        require_choice(status, PERSON_STATUSES, field="status")
+    require_optional_choice(role, ROLES, field="role")
+    require_optional_choice(status, PERSON_STATUSES, field="status")
     rows = store.connection.execute(
         "SELECT * FROM people"
         " WHERE (? IS NULL OR role = ?)"

@@ -22,6 +22,7 @@ from rookery.validation import (
     require_actor,
     require_choice,
     require_name,
+    require_optional_choice,
     require_positive_int,
     slugify,
     stamp_now,
@@ -107,10 +108,8 @@ def get_enclosure(store: Store, slug: str) -> Enclosure:
 def list_enclosures(
     store: Store, *, habitat: str | None = None, status: str | None = None
 ) -> list[Enclosure]:
-    if habitat is not None:
-        require_choice(habitat, HABITATS, field="habitat")
-    if status is not None:
-        require_choice(status, ENCLOSURE_STATUSES, field="status")
+    require_optional_choice(habitat, HABITATS, field="habitat")
+    require_optional_choice(status, ENCLOSURE_STATUSES, field="status")
     rows = store.connection.execute(
         "SELECT * FROM enclosures"
         " WHERE (? IS NULL OR habitat = ?)"
