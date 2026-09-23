@@ -125,6 +125,14 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "coshh_substances",
         "safety_drills",
     ),
+    "habitat": (
+        "grounds_zones",
+        "water_tests",
+        "tree_surveys",
+        "invasive_control",
+        "camera_traps",
+        "trap_captures",
+    ),
     "audit": ("audit_log",),
 }
 
