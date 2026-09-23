@@ -193,7 +193,24 @@ def _operational_findings(
             "  WHERE i.diagnosis_id = d.id AND i.status = 'active')"
         ).fetchone()[0]
     )
+    unconfirmed_visits = int(
+        conn.execute(
+            "SELECT COUNT(*) FROM school_visits WHERE status = 'booked'"
+            " AND visit_on BETWEEN ? AND date(?, '+7 days')",
+            (today.isoformat(), today.isoformat()),
+        ).fetchone()[0]
+    )
+    unlinked_fees = int(
+        conn.execute(
+            "SELECT COUNT(*) FROM school_visits WHERE status = 'completed'"
+            " AND fee_cents > 0 AND donation_id IS NULL"
+        ).fetchone()[0]
+    )
     return [
+        _count_finding(
+            "unconfirmed_visits", unconfirmed_visits, "visit(s) booked within 7 days unconfirmed"
+        ),
+        _count_finding("unlinked_visit_fees", unlinked_fees, "completed visit fee(s) unlinked"),
         _count_finding("overdue_isolations", overdue_isolations, "overdue isolation(s)"),
         _count_finding("active_outbreaks", active_outbreaks, "active outbreak(s)"),
         _count_finding(

@@ -17,6 +17,7 @@ from helpers import (
     seed_active_care_plan,
 )
 from helpers_disease import disease_store, make_diagnosis, make_isolation
+from helpers_education import education_store, make_visit
 from rookery.care_tasks import generate_care_tasks
 from rookery.doctor import inspect_database
 from rookery.errors import InvalidInputError
@@ -148,3 +149,14 @@ def test_disease_findings_warn(tmp_path: Path) -> None:
     statuses = {finding.check: finding.status for finding in report.findings}
     assert statuses["overdue_isolations"] == "warn"
     assert statuses["unisolated_confirmed"] == "ok"
+
+
+def test_education_findings_warn(tmp_path: Path) -> None:
+    path = tmp_path / "centre.db"
+    store = education_store(Store(path))
+    make_visit(store)
+    store.close()
+    moment = datetime(2027, 1, 10, 9, 0, tzinfo=timezone.utc)
+    report = inspect_database(path, now=moment)
+    statuses = {finding.check: finding.status for finding in report.findings}
+    assert statuses["unconfirmed_visits"] == "warn"
