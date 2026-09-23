@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import InvalidInputError, NotFoundError
-from rookery.patients import require_open_patient, require_patient_id
+from rookery.patient_refs import require_open_patient, require_patient_id
 from rookery.records import DictRecord, row_record
 from rookery.store import Store
 from rookery.validation import (

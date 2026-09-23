@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import InvalidInputError, NotFoundError, StateTransitionError
-from rookery.patients import require_patient_id
+from rookery.patient_refs import require_patient_id
 from rookery.records import DictRecord, row_record
 from rookery.store import Store
 from rookery.validation import (
