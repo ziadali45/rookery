@@ -46,6 +46,26 @@ def overdue_follow_ups(store: Store, *, as_of: date) -> list[InvasiveFollowUp]:
     )
 
 
+@dataclass(frozen=True)
+class InvasiveMethodLoad(DictRecord):
+    method: str
+    cases: int
+    cleared: int
+    area_sqm: int
+
+
+def invasive_by_method(store: Store) -> list[InvasiveMethodLoad]:
+    return list_records(
+        store.connection,
+        InvasiveMethodLoad,
+        "SELECT method, COUNT(*) AS cases,"
+        " SUM(status = 'cleared') AS cleared,"
+        " SUM(area_sqm) AS area_sqm"
+        " FROM invasive_control GROUP BY method"
+        " ORDER BY area_sqm DESC, method",
+    )
+
+
 def invasive_zone_load(store: Store) -> list[InvasiveZoneLoad]:
     return list_records(
         store.connection,
