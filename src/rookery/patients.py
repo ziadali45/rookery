@@ -42,6 +42,16 @@ PATIENT_STATUSES = (
 TERMINAL_STATUSES = frozenset({"released", "deceased", "transferred"})
 SEXES = ("unknown", "female", "male")
 AGE_CLASSES = ("juvenile", "subadult", "adult", "unknown")
+ADMISSION_CAUSES = (
+    "injured",
+    "orphaned",
+    "sick",
+    "entangled",
+    "displaced",
+    "confiscated",
+    "other",
+    "unknown",
+)
 
 _ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
     "admitted": frozenset({"stabilising", "deceased", "transferred"}),
@@ -65,6 +75,7 @@ class Patient(DictRecord):
     quarantined: bool
     sex: str
     age_class: str
+    admission_cause: str
     weight_g: int | None
     found_location: str
     condition_notes: str
@@ -98,6 +109,7 @@ def admit_patient(
     name: str,
     sex: str = "unknown",
     age_class: str = "unknown",
+    admission_cause: str = "unknown",
     weight_g: int | None = None,
     found_location: str = "",
     condition_notes: str = "",
@@ -111,6 +123,7 @@ def admit_patient(
     name = require_name(name)
     require_choice(sex, SEXES, field="sex")
     require_choice(age_class, AGE_CLASSES, field="age_class")
+    require_choice(admission_cause, ADMISSION_CAUSES, field="admission_cause")
     if weight_g is not None:
         require_positive_int(weight_g, field="weight_g")
     moment = now if now is not None else datetime.now(timezone.utc)
@@ -145,8 +158,9 @@ def admit_patient(
         conn.execute(
             "INSERT INTO patients"
             " (code, species_id, enclosure_id, name, status, quarantined, sex, age_class,"
-            "  weight_g, found_location, condition_notes, admitted_at, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, 'admitted', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "  admission_cause, weight_g, found_location, condition_notes,"
+            "  admitted_at, created_at, updated_at)"
+            " VALUES (?, ?, ?, ?, 'admitted', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 code,
                 int(species_row["id"]),
@@ -155,6 +169,7 @@ def admit_patient(
                 int(quarantined),
                 sex,
                 age_class,
+                admission_cause,
                 weight_g,
                 found_location.strip(),
                 condition_notes.strip(),
