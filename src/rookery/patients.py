@@ -18,7 +18,7 @@ from rookery.errors import ConflictError, NotFoundError
 from rookery.housing import validate_housing
 from rookery.housing_stays import close_stay, open_stay
 from rookery.patient_refs import TERMINAL_STATUSES
-from rookery.records import DictRecord, list_records, row_record
+from rookery.records import DictRecord, list_filtered, row_record
 from rookery.release_gate import require_release_clearance
 from rookery.species import get_species
 from rookery.store import Store, require_key_free
@@ -205,14 +205,16 @@ def list_patients(
 ) -> list[Patient]:
     if status is not None:
         require_choice(status, PATIENT_STATUSES, field="status")
-    return list_records(
+    return list_filtered(
         store.connection,
         Patient,
-        f"{_SELECT} WHERE (? IS NULL OR patients.status = ?)"
-        " AND (? IS NULL OR species.slug = ?)"
-        " AND (? IS NULL OR enclosures.slug = ?)"
-        " ORDER BY patients.admitted_at, patients.id",
-        (status, status, species_slug, species_slug, enclosure_slug, enclosure_slug),
+        _SELECT,
+        filters={
+            "patients.status": status,
+            "species.slug": species_slug,
+            "enclosures.slug": enclosure_slug,
+        },
+        order_by="patients.admitted_at, patients.id",
     )
 
 
