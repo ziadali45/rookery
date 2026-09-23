@@ -38,7 +38,7 @@ _ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
     "cancelled": frozenset(),
 }
 
-_SELECT = (
+WORK_ORDER_SELECT = (
     "SELECT work_orders.*, enclosures.slug AS enclosure_slug,"
     " people.slug AS assignee_slug FROM work_orders"
     " JOIN enclosures ON enclosures.id = work_orders.enclosure_id"
@@ -129,7 +129,9 @@ def create_work_order(
 
 
 def get_work_order(store: Store, code: str) -> WorkOrder:
-    row = store.connection.execute(_SELECT + " WHERE work_orders.code = ?", (code,)).fetchone()
+    row = store.connection.execute(
+        WORK_ORDER_SELECT + " WHERE work_orders.code = ?", (code,)
+    ).fetchone()
     if row is None:
         raise NotFoundError(f"no such work order: {code}")
     return row_record(WorkOrder, row)
@@ -147,7 +149,7 @@ def list_work_orders(
     require_optional_choice(status, WORK_ORDER_STATUSES, field="status")
     require_optional_choice(priority, WORK_ORDER_PRIORITIES, field="priority")
     rows = store.connection.execute(
-        _SELECT + " WHERE (? IS NULL OR enclosures.slug = ?)"
+        WORK_ORDER_SELECT + " WHERE (? IS NULL OR enclosures.slug = ?)"
         " AND (? IS NULL OR work_orders.status = ?)"
         " AND (? IS NULL OR work_orders.priority = ?)"
         " AND (? IS NULL OR people.slug = ?)"
@@ -273,17 +275,6 @@ def link_work_order_cost(
     return get_work_order(store, code)
 
 
-def overdue_work_orders(store: Store, *, on: date) -> list[WorkOrder]:
-    """Open work past its due date on ``on``, oldest due first."""
-    rows = store.connection.execute(
-        _SELECT + " WHERE work_orders.status IN ('open', 'in-progress')"
-        " AND work_orders.due_on < ?"
-        " ORDER BY work_orders.due_on, work_orders.id",
-        (on.isoformat(),),
-    ).fetchall()
-    return [row_record(WorkOrder, row) for row in rows]
-
-
 def open_critical_work(conn: sqlite3.Connection, enclosure_id: int) -> int:
     """Open critical orders against an enclosure, read inside the lock."""
     row = conn.execute(
@@ -293,41 +284,3 @@ def open_critical_work(conn: sqlite3.Connection, enclosure_id: int) -> int:
         (enclosure_id,),
     ).fetchone()
     return int(row["total"])
-
-
-@dataclass(frozen=True)
-class EnclosureMaintenance(DictRecord):
-    enclosure_slug: str
-    open_orders: int
-    open_critical: int
-    overdue_orders: int
-    completed_orders: int
-    linked_cost_cents: int
-    oldest_open_due_on: str | None
-
-
-def maintenance_summary(store: Store, *, on: date) -> list[EnclosureMaintenance]:
-    """Per-enclosure maintenance load and linked cost, one grouped query.
-
-    Downtime pressure is derived, never stored: open and overdue counts
-    plus the oldest open due date show how long work has waited.
-    """
-    rows = store.connection.execute(
-        "SELECT enclosures.slug AS enclosure_slug,"
-        " SUM(CASE WHEN work_orders.status IN ('open', 'in-progress') THEN 1 ELSE 0 END)"
-        " AS open_orders,"
-        " SUM(CASE WHEN work_orders.status IN ('open', 'in-progress')"
-        " AND work_orders.priority = 'critical' THEN 1 ELSE 0 END) AS open_critical,"
-        " SUM(CASE WHEN work_orders.status IN ('open', 'in-progress')"
-        " AND work_orders.due_on < ? THEN 1 ELSE 0 END) AS overdue_orders,"
-        " SUM(CASE WHEN work_orders.status = 'done' THEN 1 ELSE 0 END) AS completed_orders,"
-        " COALESCE(SUM(costs.amount_cents), 0) AS linked_cost_cents,"
-        " MIN(CASE WHEN work_orders.status IN ('open', 'in-progress')"
-        " THEN work_orders.due_on END) AS oldest_open_due_on"
-        " FROM enclosures"
-        " JOIN work_orders ON work_orders.enclosure_id = enclosures.id"
-        " LEFT JOIN costs ON costs.id = work_orders.cost_id"
-        " GROUP BY enclosures.slug ORDER BY enclosures.slug",
-        (on.isoformat(),),
-    ).fetchall()
-    return [row_record(EnclosureMaintenance, row) for row in rows]
