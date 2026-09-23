@@ -40,3 +40,17 @@ def runs_by_status(store: Store) -> list[RunStatusCount]:
         " COALESCE(SUM(items_done), 0) AS items_done"
         " FROM archival_runs GROUP BY status ORDER BY status",
     )
+
+
+@dataclass(frozen=True)
+class ItemOutcomeCount(DictRecord):
+    outcome: str
+    items: int
+
+
+def items_by_outcome(store: Store) -> list[ItemOutcomeCount]:
+    return list_records(
+        store.connection,
+        ItemOutcomeCount,
+        "SELECT outcome, COUNT(*) AS items FROM archival_items GROUP BY outcome ORDER BY outcome",
+    )
