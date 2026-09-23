@@ -83,3 +83,11 @@ def test_export_import_cli(db: str, tmp_path: Path, capsys: pytest.CaptureFixtur
     broken = tmp_path / "broken.json"
     broken.write_text("{not json")
     assert run_cli(target, "import", str(broken), "--actor", "ada") == 2
+
+
+def test_export_csv_cli(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    capsys.readouterr()
+    assert run_cli(db, "export", "--csv", "patients") == 0
+    assert capsys.readouterr().out.startswith("code,name,species,")
+    assert run_cli_json(db, "export", "--csv", "patients") == 2
+    assert "invalid_input" in capsys.readouterr().err
