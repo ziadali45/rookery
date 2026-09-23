@@ -8,13 +8,17 @@ from rookery.clearance import RESULTS, list_clearance_tests, record_clearance_te
 from rookery.cli_common import (
     SubParsers,
     add_as_of,
+    add_choice_filter,
     add_command,
     add_group,
+    add_notes,
     add_required,
     add_required_ints,
     add_slug_command,
+    add_status_filter,
     add_to_status,
     emit_list,
+    emit_one,
     parse_as_of,
     run_slug_show,
 )
@@ -46,7 +50,6 @@ from rookery.outbreaks import (
     declare_outbreak,
     list_outbreaks,
 )
-from rookery.render import emit_record
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -64,16 +67,16 @@ def register(commands: SubParsers) -> None:
     add.add_argument("--outbreak-threshold", type=int, default=3)
     add.add_argument("--notifiable", action="store_true")
     listing = add_command(group, "condition-list", "list condition protocols")
-    listing.add_argument("--category", choices=CATEGORIES, default=None)
+    add_choice_filter(listing, "--category", CATEGORIES)
     add_slug_command(group, "condition-show", "show one condition protocol")
     diagnose = add_command(group, "diagnose", "record a diagnosis", actor=True)
     add_required(diagnose, "--patient", "--condition", "--on", "--by")
     diagnose.add_argument("--status", choices=OPEN_STATUSES, default="suspected")
     diagnose.add_argument("--examination", type=int, default=None)
-    diagnose.add_argument("--notes", default="")
+    add_notes(diagnose)
     diagnoses = add_command(group, "diagnoses", "list diagnoses for a patient")
     add_required(diagnoses, "--patient")
-    diagnoses.add_argument("--status", choices=DIAGNOSIS_STATUSES, default=None)
+    add_status_filter(diagnoses, DIAGNOSIS_STATUSES)
     status = add_command(group, "diagnosis-status", "confirm or rule out", actor=True)
     status.add_argument("diagnosis_id", type=int)
     add_to_status(status, DIAGNOSIS_STATUSES)
@@ -81,7 +84,7 @@ def register(commands: SubParsers) -> None:
     isolate.add_argument("diagnosis_id", type=int)
     add_required(isolate, "--on")
     isolations = add_command(group, "isolations", "list isolations")
-    isolations.add_argument("--status", choices=ISOLATION_STATUSES, default=None)
+    add_status_filter(isolations, ISOLATION_STATUSES)
     breach = add_command(group, "isolation-breach", "record a breach", actor=True)
     breach.add_argument("isolation_id", type=int)
     add_required(breach, "--reason")
@@ -102,7 +105,7 @@ def register(commands: SubParsers) -> None:
     add_required(declare, "--on", "--by")
     declare.add_argument("--window-days", type=int, default=30)
     outbreaks = add_command(group, "outbreaks", "list outbreaks")
-    outbreaks.add_argument("--status", choices=("active", "closed"), default=None)
+    add_status_filter(outbreaks, ("active", "closed"))
     close = add_command(group, "outbreak-close", "close an outbreak", actor=True)
     close.add_argument("outbreak_id", type=int)
     add_required(close, "--on")
@@ -126,18 +129,10 @@ def run(store: Store, args: argparse.Namespace) -> int:
             outbreak_threshold=args.outbreak_threshold,
             notifiable=args.notifiable,
         )
-        return emit_record(
-            condition,
-            as_json=args.json,
-            text=f"{condition.slug} isolation={condition.isolation_days}d",
-        )
+        return emit_one(condition, args, f"{condition.slug} isolation={condition.isolation_days}d")
     if verb == "condition-list":
-        return emit_list(
-            list_conditions(store, category=args.category),
-            args,
-            _CONDITION_COLUMNS,
-            "no conditions",
-        )
+        conditions = list_conditions(store, category=args.category)
+        return emit_list(conditions, args, _CONDITION_COLUMNS, "no conditions")
     if verb == "condition-show":
         return run_slug_show(
             CONDITIONS,
@@ -157,23 +152,16 @@ def run(store: Store, args: argparse.Namespace) -> int:
             examination_id=args.examination,
             notes=args.notes,
         )
-        return emit_record(
-            diagnosis, as_json=args.json, text=f"diagnosis {diagnosis.id} {diagnosis.status}"
-        )
+        return emit_one(diagnosis, args, f"diagnosis {diagnosis.id} {diagnosis.status}")
     if verb == "diagnoses":
-        return emit_list(
-            list_diagnoses(store, args.patient, status=args.status),
-            args,
-            ["id", "condition_slug", "diagnosed_on", "status"],
-            "no diagnoses",
-        )
+        rows = list_diagnoses(store, args.patient, status=args.status)
+        columns = ["id", "condition_slug", "diagnosed_on", "status"]
+        return emit_list(rows, args, columns, "no diagnoses")
     if verb == "diagnosis-status":
         diagnosis = transition_diagnosis(
             store, actor=args.actor, diagnosis_id=args.diagnosis_id, new_status=args.to
         )
-        return emit_record(
-            diagnosis, as_json=args.json, text=f"diagnosis {diagnosis.id} {diagnosis.status}"
-        )
+        return emit_one(diagnosis, args, f"diagnosis {diagnosis.id} {diagnosis.status}")
     if verb == "isolate":
         isolation = start_isolation(
             store,
@@ -181,23 +169,16 @@ def run(store: Store, args: argparse.Namespace) -> int:
             diagnosis_id=args.diagnosis_id,
             starts_on=parse_date(args.on, field="on"),
         )
-        return emit_record(
-            isolation,
-            as_json=args.json,
-            text=f"isolation {isolation.id} until {isolation.ends_on}",
-        )
+        return emit_one(isolation, args, f"isolation {isolation.id} until {isolation.ends_on}")
     if verb == "isolations":
-        return emit_list(
-            list_isolations(store, status=args.status),
-            args,
-            ["id", "patient_code", "condition_slug", "ends_on", "status"],
-            "no isolations",
-        )
+        isolations = list_isolations(store, status=args.status)
+        columns = ["id", "patient_code", "condition_slug", "ends_on", "status"]
+        return emit_list(isolations, args, columns, "no isolations")
     if verb == "isolation-breach":
         isolation = breach_isolation(
             store, actor=args.actor, isolation_id=args.isolation_id, reason=args.reason
         )
-        return emit_record(isolation, as_json=args.json, text=f"isolation {isolation.id} breached")
+        return emit_one(isolation, args, f"isolation {isolation.id} breached")
     if verb == "isolation-complete":
         isolation = complete_isolation(
             store,
@@ -205,7 +186,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             isolation_id=args.isolation_id,
             completed_on=parse_date(args.on, field="on"),
         )
-        return emit_record(isolation, as_json=args.json, text=f"isolation {isolation.id} completed")
+        return emit_one(isolation, args, f"isolation {isolation.id} completed")
     if verb == "clearance":
         test = record_clearance_test(
             store,
@@ -216,22 +197,15 @@ def run(store: Store, args: argparse.Namespace) -> int:
             recorded_by_slug=args.by,
             lab_result_id=args.lab_result,
         )
-        return emit_record(test, as_json=args.json, text=f"clearance {test.id} {test.result}")
+        return emit_one(test, args, f"clearance {test.id} {test.result}")
     if verb == "clearance-tests":
-        return emit_list(
-            list_clearance_tests(store, args.diagnosis_id),
-            args,
-            ["id", "tested_on", "result"],
-            "no clearance tests",
-        )
+        tests = list_clearance_tests(store, args.diagnosis_id)
+        return emit_list(tests, args, ["id", "tested_on", "result"], "no clearance tests")
     if verb == "outbreak-check":
         as_of = parse_as_of(args)
         check = check_outbreak(store, args.slug, as_of=as_of, window_days=args.window_days)
-        return emit_record(
-            check,
-            as_json=args.json,
-            text=f"{check.condition_slug} cases={check.confirmed_cases}/{check.threshold}",
-        )
+        text = f"{check.condition_slug} cases={check.confirmed_cases}/{check.threshold}"
+        return emit_one(check, args, text)
     if verb == "outbreak-declare":
         outbreak = declare_outbreak(
             store,
@@ -241,16 +215,11 @@ def run(store: Store, args: argparse.Namespace) -> int:
             declared_by_slug=args.by,
             window_days=args.window_days,
         )
-        return emit_record(
-            outbreak, as_json=args.json, text=f"outbreak {outbreak.id} {outbreak.status}"
-        )
+        return emit_one(outbreak, args, f"outbreak {outbreak.id} {outbreak.status}")
     if verb == "outbreaks":
-        return emit_list(
-            list_outbreaks(store, status=args.status),
-            args,
-            ["id", "condition_slug", "declared_on", "case_count", "status"],
-            "no outbreaks",
-        )
+        outbreaks = list_outbreaks(store, status=args.status)
+        columns = ["id", "condition_slug", "declared_on", "case_count", "status"]
+        return emit_list(outbreaks, args, columns, "no outbreaks")
     if verb == "outbreak-close":
         outbreak = close_outbreak(
             store,
@@ -259,5 +228,5 @@ def run(store: Store, args: argparse.Namespace) -> int:
             closed_on=parse_date(args.on, field="on"),
             closure_note=args.note,
         )
-        return emit_record(outbreak, as_json=args.json, text=f"outbreak {outbreak.id} closed")
+        return emit_one(outbreak, args, f"outbreak {outbreak.id} closed")
     raise AssertionError(f"unhandled disease verb: {verb}")
