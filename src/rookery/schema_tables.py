@@ -83,4 +83,5 @@ TABLES = (
     "permit_inspections",
     "research_projects",
     "research_samples",
+    "sample_custody_events",
 )
