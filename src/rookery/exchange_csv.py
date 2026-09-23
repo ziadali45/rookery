@@ -53,6 +53,28 @@ CSV_EXPORTS: dict[str, tuple[tuple[str, ...], str]] = {
         " JOIN people pe ON pe.id = t.person_id"
         " ORDER BY t.pickup_at, t.id",
     ),
+    "vehicles": (
+        (
+            "slug",
+            "name",
+            "registration",
+            "kind",
+            "status",
+            "service_due_on",
+            "mot_due_on",
+            "insurance_due_on",
+            "odometer_km",
+        ),
+        "SELECT slug, name, registration, kind, status, service_due_on,"
+        " mot_due_on, insurance_due_on, odometer_km FROM vehicles ORDER BY slug",
+    ),
+    "fuel": (
+        ("vehicle", "driver", "filled_on", "milli_litres", "cost_cents", "odometer_km"),
+        "SELECT v.slug AS vehicle, pe.slug AS driver, f.filled_on, f.milli_litres,"
+        " f.cost_cents, f.odometer_km FROM fuel_logs f"
+        " JOIN vehicles v ON v.id = f.vehicle_id"
+        " JOIN people pe ON pe.id = f.person_id ORDER BY f.filled_on, f.id",
+    ),
 }
 
 
