@@ -11,6 +11,7 @@ from rookery.finance_reports import (
     costs_by_patient,
     donations_by_fund,
     donations_by_month,
+    net_position,
 )
 from rookery.store import Store
 
@@ -95,3 +96,19 @@ def test_costs_by_category_and_patient(store: Store) -> None:
         ("general", 3750),
         ("kite-001", 1250),
     ]
+
+
+def test_net_position(store: Store) -> None:
+    seed_donations(store)
+    record_cost(
+        store, actor="ada", category="food", amount_cents=4000, incurred_on=date(2026, 12, 6)
+    )
+    position = net_position(store)
+    assert position.donations_gross_cents == 15000
+    assert position.donations_reversed_cents == 2500
+    assert position.donations_net_cents == 12500
+    assert position.costs_cents == 4000
+    assert position.net_cents == 8500
+    december = net_position(store, start=date(2026, 12, 1), end=date(2026, 12, 31))
+    assert december.donations_net_cents == 5000
+    assert december.net_cents == 1000
