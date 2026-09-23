@@ -177,7 +177,28 @@ def _operational_findings(
             (today.isoformat(),),
         ).fetchone()[0]
     )
+    overdue_isolations = int(
+        conn.execute(
+            "SELECT COUNT(*) FROM isolations WHERE status = 'active' AND ends_on < ?",
+            (today.isoformat(),),
+        ).fetchone()[0]
+    )
+    active_outbreaks = int(
+        conn.execute("SELECT COUNT(*) FROM outbreaks WHERE status = 'active'").fetchone()[0]
+    )
+    unisolated = int(
+        conn.execute(
+            "SELECT COUNT(*) FROM diagnoses d WHERE d.status = 'confirmed'"
+            " AND NOT EXISTS (SELECT 1 FROM isolations i"
+            "  WHERE i.diagnosis_id = d.id AND i.status = 'active')"
+        ).fetchone()[0]
+    )
     return [
+        _count_finding("overdue_isolations", overdue_isolations, "overdue isolation(s)"),
+        _count_finding("active_outbreaks", active_outbreaks, "active outbreak(s)"),
+        _count_finding(
+            "unisolated_confirmed", unisolated, "confirmed case(s) without active isolation"
+        ),
         _count_finding("stale_intake", stale_intake, "intake report(s) open over 7 days"),
         _count_finding("overdue_tasks", overdue, "overdue pending care task(s)"),
         _count_finding(
