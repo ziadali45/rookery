@@ -1,6 +1,6 @@
 import pytest
 
-from helpers import json_rows, run_cli, run_cli_json
+from helpers import json_out, json_rows, run_cli, run_cli_json
 
 
 def test_donor_cli_round_trip(db: str, capsys: pytest.CaptureFixture[str]) -> None:
@@ -13,3 +13,33 @@ def test_donor_cli_round_trip(db: str, capsys: pytest.CaptureFixture[str]) -> No
     assert "conflict" in capsys.readouterr().err
     assert run_cli_json(db, "donor", "list") == 0
     assert json_rows(capsys)[0]["slug"] == "moor-trust"
+
+
+DONATE_ADD = (
+    "donate",
+    "add",
+    "--actor",
+    "ada",
+    "--receipt",
+    "rcpt-001",
+    "--method",
+    "transfer",
+    "--on",
+    "2026-12-20",
+)
+
+
+def test_donate_add_and_list_cli(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert run_cli(db, "donor", "add", "--actor", "ada", "--name", "Moor Trust") == 0
+    capsys.readouterr()
+    assert run_cli(db, *DONATE_ADD, "--amount", "25.005") == 2
+    assert "fractional cent" in capsys.readouterr().err
+    assert run_cli_json(db, *DONATE_ADD, "--amount", "250.00", "--donor", "moor-trust") == 0
+    payload = json_out(capsys)
+    assert payload["amount_cents"] == 25000
+    assert payload["status"] == "active"
+    anonymous = (*DONATE_ADD[:5], "rcpt-002", *DONATE_ADD[6:])
+    assert run_cli(db, *anonymous, "--amount", "5.00") == 0
+    assert "from anonymous" in capsys.readouterr().out
+    assert run_cli_json(db, "donate", "list", "--donor", "moor-trust") == 0
+    assert [row["receipt_code"] for row in json_rows(capsys)] == ["rcpt-001"]

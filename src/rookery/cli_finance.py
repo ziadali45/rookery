@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import argparse
 
+from rookery.donations import DONATION_METHODS, list_donations, record_donation
 from rookery.donors import create_donor, list_donors
+from rookery.money import format_cents, parse_cents
 from rookery.render import emit_record, emit_records
 from rookery.store import Store
+from rookery.validation import parse_date
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -23,8 +26,47 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     donor_add.add_argument("--notes", default="")
     donor_commands.add_parser("list", help="list donors")
 
+    donate = commands.add_parser("donate", help="record and report donations")
+    donate_commands = donate.add_subparsers(dest="donate_command", required=True)
+    donate_add = donate_commands.add_parser("add", help="record a donation")
+    donate_add.add_argument("--actor", required=True)
+    donate_add.add_argument("--receipt", required=True, help="unique receipt code")
+    donate_add.add_argument("--amount", required=True, help="decimal amount, e.g. 25.00")
+    donate_add.add_argument("--method", required=True, choices=DONATION_METHODS)
+    donate_add.add_argument("--on", required=True, help="donation date YYYY-MM-DD")
+    donate_add.add_argument("--donor", default=None, help="donor slug; omit for anonymous")
+    donate_add.add_argument("--fund", default=None, help="restricted fund slug")
+    donate_add.add_argument("--notes", default="")
+    donate_list = donate_commands.add_parser("list", help="list donations")
+    donate_list.add_argument("--donor", default=None)
+    donate_list.add_argument("--fund", default=None)
+
 
 def run(store: Store, args: argparse.Namespace) -> int:
+    if args.command == "donate":
+        if args.donate_command == "add":
+            donation = record_donation(
+                store,
+                actor=args.actor,
+                receipt_code=args.receipt,
+                amount_cents=parse_cents(args.amount),
+                method=args.method,
+                donated_on=parse_date(args.on, field="on"),
+                donor_slug=args.donor,
+                fund=args.fund,
+                notes=args.notes,
+            )
+            text = (
+                f"donation {donation.receipt_code}: {format_cents(donation.amount_cents)}"
+                f" from {donation.donor_slug or 'anonymous'}"
+            )
+            return emit_record(donation, as_json=args.json, text=text)
+        return emit_records(
+            list_donations(store, donor_slug=args.donor, fund=args.fund),
+            as_json=args.json,
+            columns=["receipt_code", "donor_slug", "net_cents", "status", "fund", "donated_on"],
+            empty_text="no donations yet",
+        )
     if args.donor_command == "add":
         donor = create_donor(
             store, actor=args.actor, name=args.name, email=args.email, notes=args.notes
