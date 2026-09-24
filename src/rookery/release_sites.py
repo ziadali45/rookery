@@ -11,10 +11,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StateTransitionError
+from rookery.errors import InvalidInputError, NotFoundError, StateTransitionError
 from rookery.records import DictRecord, row_record
 from rookery.species import HABITATS
-from rookery.store import Store
+from rookery.store import Store, fetch_by_slug, insert_row, require_slug_free
 from rookery.validation import require_actor, require_choice, require_name, slugify, stamp_now
 
 SITE_STATUSES = ("active", "retired")
@@ -63,33 +63,28 @@ def create_release_site(
     slug = slugify(name)
     stamp = stamp_now(now)
     with store.transaction() as conn:
-        existing = conn.execute("SELECT id FROM release_sites WHERE slug = ?", (slug,)).fetchone()
-        if existing is not None:
-            raise ConflictError(f"release site already exists: {slug}")
-        conn.execute(
-            "INSERT INTO release_sites"
-            " (slug, name, habitat, latitude_microdeg, longitude_microdeg,"
-            "  suitability_notes, status, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?)",
-            (
-                slug,
-                name,
-                habitat,
-                latitude_microdeg,
-                longitude_microdeg,
-                suitability_notes.strip(),
-                stamp,
-                stamp,
-            ),
+        require_slug_free(conn, "release_sites", slug, label="release site")
+        insert_row(
+            conn,
+            "release_sites",
+            {
+                "slug": slug,
+                "name": name,
+                "habitat": habitat,
+                "latitude_microdeg": latitude_microdeg,
+                "longitude_microdeg": longitude_microdeg,
+                "suitability_notes": suitability_notes.strip(),
+                "status": "active",
+                "created_at": stamp,
+                "updated_at": stamp,
+            },
         )
         store.audit(actor=actor, action="create", entity="release_site", entity_id=slug, now=now)
     return get_release_site(store, slug)
 
 
 def get_release_site(store: Store, slug: str) -> ReleaseSite:
-    row = store.connection.execute("SELECT * FROM release_sites WHERE slug = ?", (slug,)).fetchone()
-    if row is None:
-        raise NotFoundError(f"no such release site: {slug}")
+    row = fetch_by_slug(store.connection, "release_sites", slug, label="release site")
     return row_record(ReleaseSite, row)
 
 
