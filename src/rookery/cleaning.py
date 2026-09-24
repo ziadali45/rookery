@@ -13,7 +13,7 @@ from datetime import date, datetime
 from rookery.errors import ConflictError, InvalidInputError
 from rookery.maintenance import enclosure_id
 from rookery.people import ROLES, require_active_person
-from rookery.records import DictRecord, fetch_record, list_records
+from rookery.records import DictRecord, get_by_id, list_records
 from rookery.store import Store, insert_row
 from rookery.validation import (
     current_moment,
@@ -93,13 +93,13 @@ def record_cleaning(
         store.audit(
             actor, "clean", "enclosure", enclosure_slug, f"kind={kind} on={cleaned_on}", now
         )
-    return fetch_record(
+    return get_by_id(
         store.connection,
         CleaningRecord,
-        _SELECT + " WHERE cleaning_records.id = ?",
-        (record_id,),
+        _SELECT,
+        table="cleaning_records",
         label="cleaning record",
-        key=record_id,
+        record_id=record_id,
     )
 
 
