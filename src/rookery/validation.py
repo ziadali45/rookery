@@ -132,3 +132,23 @@ def require_not_future_timestamp(moment_value: datetime, moment: datetime, *, fi
     if moment_value > moment:
         raise InvalidInputError(f"{field} is in the future: {stamp}")
     return stamp
+
+
+def require_period(start: date | None, end: date | None) -> tuple[str | None, str | None]:
+    """Inclusive report period as ISO text; reversed periods refused."""
+    if start is not None and end is not None and end < start:
+        raise InvalidInputError(f"period end {end} is before start {start}")
+    return (
+        start.isoformat() if start is not None else None,
+        end.isoformat() if end is not None else None,
+    )
+
+
+def basis_points(part: int, whole: int) -> int | None:
+    """Exact share in basis points, half-up; None when whole is zero.
+
+    A rate over an empty population is unknown, never a silent zero.
+    """
+    if whole <= 0:
+        return None
+    return (part * 20000 + whole) // (2 * whole)
