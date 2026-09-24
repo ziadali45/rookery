@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.cli_common import SubParsers, add_actor, add_command, add_group
+from rookery.cli_common import SubParsers, add_actor, add_command, add_group, add_status_filter
 from rookery.coverage import coverage_report
 from rookery.people import ROLES
 from rookery.render import emit_record, emit_records
@@ -23,7 +23,7 @@ def register(commands: SubParsers) -> None:
     listing = add_command(shift_commands, "list", "list shifts")
     listing.add_argument("--person", default=None)
     listing.add_argument("--date", default=None, help="start date YYYY-MM-DD (UTC)")
-    listing.add_argument("--status", choices=SHIFT_STATUSES, default=None)
+    add_status_filter(listing, SHIFT_STATUSES)
     cancel = add_command(shift_commands, "cancel", "cancel a scheduled shift")
     cancel.add_argument("shift_id", type=int)
     add_actor(cancel)

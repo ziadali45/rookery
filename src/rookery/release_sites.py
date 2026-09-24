@@ -15,7 +15,14 @@ from rookery.errors import InvalidInputError, NotFoundError, StateTransitionErro
 from rookery.records import DictRecord, row_record
 from rookery.species import HABITATS
 from rookery.store import Store, fetch_by_slug, insert_row, require_slug_free
-from rookery.validation import require_actor, require_choice, require_name, slugify, stamp_now
+from rookery.validation import (
+    require_actor,
+    require_choice,
+    require_name,
+    require_optional_choice,
+    slugify,
+    stamp_now,
+)
 
 SITE_STATUSES = ("active", "retired")
 MAX_LATITUDE_MICRODEG = 90_000_000
@@ -91,10 +98,8 @@ def get_release_site(store: Store, slug: str) -> ReleaseSite:
 def list_release_sites(
     store: Store, *, habitat: str | None = None, status: str | None = None
 ) -> list[ReleaseSite]:
-    if habitat is not None:
-        require_choice(habitat, HABITATS, field="habitat")
-    if status is not None:
-        require_choice(status, SITE_STATUSES, field="status")
+    require_optional_choice(habitat, HABITATS, field="habitat")
+    require_optional_choice(status, SITE_STATUSES, field="status")
     rows = store.connection.execute(
         "SELECT * FROM release_sites"
         " WHERE (? IS NULL OR habitat = ?) AND (? IS NULL OR status = ?)"

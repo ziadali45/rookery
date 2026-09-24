@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.cli_common import add_command, add_group
+from rookery.cli_common import add_command, add_group, add_status_filter, parse_optional_timestamp
 from rookery.render import emit_record, emit_records
 from rookery.store import Store
 from rookery.transports import (
@@ -29,7 +29,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     assign.add_argument("--dropoff-at", default=None)
     assign.add_argument("--vehicle", default="")
     listing = add_command(transport, "list", "list transports")
-    listing.add_argument("--status", choices=TRANSPORT_STATUSES, default=None)
+    add_status_filter(listing, TRANSPORT_STATUSES)
     listing.add_argument("--person", default=None)
     show = add_command(transport, "show", "show one transport")
     show.add_argument("code")
@@ -49,9 +49,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             intake_code=args.intake,
             person_slug=args.person,
             pickup_at=parse_timestamp(args.pickup_at, field="pickup_at"),
-            dropoff_at=(
-                parse_timestamp(args.dropoff_at, field="dropoff_at") if args.dropoff_at else None
-            ),
+            dropoff_at=parse_optional_timestamp(args.dropoff_at, field="dropoff_at"),
             vehicle=args.vehicle,
         )
         text = f"transport {record.code}: {record.person_slug} collects {record.intake_code}"
@@ -70,9 +68,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             code=args.code,
             new_status=args.to,
             reason=args.reason,
-            dropoff_at=(
-                parse_timestamp(args.dropoff_at, field="dropoff_at") if args.dropoff_at else None
-            ),
+            dropoff_at=parse_optional_timestamp(args.dropoff_at, field="dropoff_at"),
         )
         return emit_record(
             record, as_json=args.json, text=f"transport {record.code} {record.status}"

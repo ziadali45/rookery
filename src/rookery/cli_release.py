@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.cli_common import add_actor
+from rookery.cli_common import add_actor, add_status_filter
 from rookery.errors import InvalidInputError
 from rookery.release_assessments import (
     assess_release,
@@ -40,7 +40,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     site_add.add_argument("--suitability-notes", default="")
     site_list = site_commands.add_parser("list", help="list release sites")
     site_list.add_argument("--habitat", choices=HABITATS, default=None)
-    site_list.add_argument("--status", choices=SITE_STATUSES, default=None)
+    add_status_filter(site_list, SITE_STATUSES)
     site_retire = site_commands.add_parser("retire", help="retire a release site")
     site_retire.add_argument("slug")
     add_actor(site_retire)

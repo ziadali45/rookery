@@ -20,6 +20,7 @@ from rookery.analytics_stay import length_of_stay
 from rookery.analytics_transports import transport_summary
 from rookery.analytics_utilisation import enclosure_utilisation
 from rookery.cli_common import add_command, add_group, add_period, parse_period
+from rookery.errors import InvalidInputError
 from rookery.render import Record, emit_record, emit_records, emit_records_csv
 from rookery.store import Store
 
@@ -109,7 +110,8 @@ def run(store: Store, args: argparse.Namespace) -> int:
             empty_text="no closed patients in period",
         )
     if args.report_command == "utilisation":
-        assert start is not None and end is not None
+        if start is None or end is None:
+            raise InvalidInputError("utilisation report needs --from and --to")
         used = enclosure_utilisation(store, start=start, end=end)
         text = (
             f"occupied {used.occupied_unit_days} of {used.capacity_unit_days}"

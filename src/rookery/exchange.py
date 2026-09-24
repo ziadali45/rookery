@@ -23,7 +23,16 @@ BUNDLE_VERSION = 1
 # Entity groups in foreign-key dependency order (see store.TABLES).
 GROUPS: dict[str, tuple[str, ...]] = {
     "reference": ("species", "enclosures", "release_sites", "stock_items"),
-    "people": ("people", "qualifications", "shifts"),
+    "people": (
+        "people",
+        "qualifications",
+        "shifts",
+        "courses",
+        "course_sessions",
+        "enrolments",
+        "attendance_records",
+        "volunteer_hours",
+    ),
     "clinical": (
         "patients",
         "weight_records",
@@ -39,6 +48,14 @@ GROUPS: dict[str, tuple[str, ...]] = {
     ),
     "stock": ("stock_batches", "stock_movements"),
     "finance": ("donors", "donations", "donation_reversals", "costs"),
+    "facility": (
+        "work_orders",
+        "inspections",
+        "inspection_items",
+        "cleaning_records",
+        "incidents",
+        "incident_actions",
+    ),
     "audit": ("audit_log",),
 }
 
@@ -131,15 +148,16 @@ def import_bundle(store: Store, bundle: object, *, actor: str) -> BundleReport:
     report = validate_bundle(store, bundle)
     if not report.valid:
         raise InvalidInputError("invalid bundle: " + "; ".join(report.errors))
-    assert isinstance(bundle, dict)
+    if not isinstance(bundle, dict) or not isinstance(bundle.get("tables"), dict):
+        raise InvalidInputError("invalid bundle: tables must be an object")
     tables = bundle["tables"]
-    assert isinstance(tables, dict)
     with store.transaction() as conn:
         for table in TABLES:
             entries = tables.get(table)
             if not entries:
                 continue
-            existing = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            # table iterates the TABLES allowlist, never caller text.
+            existing = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]  # nosec B608
             if existing:
                 raise ConflictError(
                     f"table {table} already has {existing} row(s); import needs an empty database"
@@ -223,7 +241,8 @@ def export_bundle(
 ) -> dict[str, object]:
     tables: dict[str, list[dict[str, object]]] = {}
     for table in group_tables(group):
-        rows = store.connection.execute(f"SELECT * FROM {table} ORDER BY id").fetchall()
+        # table comes from group_tables over the TABLES allowlist.
+        rows = store.connection.execute(f"SELECT * FROM {table} ORDER BY id").fetchall()  # nosec B608
         tables[table] = [dict(row) for row in rows]
     return {
         "format": BUNDLE_FORMAT,

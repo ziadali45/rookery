@@ -7,6 +7,7 @@ import pytest
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StorageError
 from rookery.migrations import MIGRATIONS as MIGRATION_TABLE
 from rookery.migrations_clinical import CLINICAL_MIGRATIONS
+from rookery.migrations_facility import FACILITY_MIGRATIONS
 from rookery.migrations_foundation import FOUNDATION_MIGRATIONS
 from rookery.migrations_intake import INTAKE_MIGRATIONS
 from rookery.migrations_release_finance import RELEASE_FINANCE_MIGRATIONS
@@ -18,6 +19,7 @@ from rookery.store import (
     fetch_by_slug,
     insert_row,
     json_id_list,
+    require_key_free,
     require_slug_free,
     sort_column,
 )
@@ -30,7 +32,11 @@ def test_migrations_live_in_their_own_module() -> None:
 
 def test_migration_groups_partition_the_sequence() -> None:
     groups = (
-        FOUNDATION_MIGRATIONS + CLINICAL_MIGRATIONS + RELEASE_FINANCE_MIGRATIONS + INTAKE_MIGRATIONS
+        FOUNDATION_MIGRATIONS
+        + CLINICAL_MIGRATIONS
+        + RELEASE_FINANCE_MIGRATIONS
+        + INTAKE_MIGRATIONS
+        + FACILITY_MIGRATIONS
     )
     assert groups == MIGRATIONS
     assert [version for version, _sql in FOUNDATION_MIGRATIONS] == list(range(1, 7))
@@ -165,6 +171,8 @@ def test_insert_row_binds_values_and_guards_identifiers() -> None:
             require_slug_free(conn, "donors", "grace", label="donor")
             with pytest.raises(ConflictError, match="donor already exists: ada"):
                 require_slug_free(conn, "donors", "ada", label="donor")
+            with pytest.raises(InvalidInputError, match="key-check"):
+                require_key_free(conn, "donors", "name; DROP", "x", label="donor")
             with pytest.raises(InvalidInputError):
                 insert_row(conn, "donors; DROP TABLE donors", {"slug": "x"})
             with pytest.raises(InvalidInputError):

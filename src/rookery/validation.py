@@ -107,6 +107,15 @@ def require_choice(value: str, choices: tuple[str, ...], *, field: str) -> str:
     return value
 
 
+def require_optional_choice(
+    value: str | None, choices: tuple[str, ...], *, field: str
+) -> str | None:
+    """Validate an optional list filter; absence stays absence."""
+    if value is not None:
+        require_choice(value, choices, field=field)
+    return value
+
+
 def require_positive_int(value: int, *, field: str) -> int:
     if value <= 0:
         raise InvalidInputError(f"{field} must be positive: {value}")

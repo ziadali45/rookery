@@ -37,7 +37,8 @@ def _donations_grouped(
     expression = _DONATION_GROUPS[group]
     start_text, end_text = require_period(start, end)
     rows = store.connection.execute(
-        f"SELECT {expression} AS group_key,"
+        # expression comes from the closed literal group allowlist.
+        f"SELECT {expression} AS group_key,"  # nosec B608
         " COUNT(DISTINCT donations.id) AS donation_count,"
         " SUM(donations.amount_cents) AS gross_cents,"
         " COALESCE(SUM(reversals.amount_cents), 0) AS reversed_cents,"
@@ -86,7 +87,8 @@ def _costs_grouped(
     expression = _COST_GROUPS[group]
     start_text, end_text = require_period(start, end)
     rows = store.connection.execute(
-        f"SELECT {expression} AS group_key, COUNT(*) AS cost_count,"
+        # expression comes from the closed literal group allowlist.
+        f"SELECT {expression} AS group_key, COUNT(*) AS cost_count,"  # nosec B608
         " SUM(costs.amount_cents) AS total_cents FROM costs"
         " LEFT JOIN patients ON patients.id = costs.patient_id"
         " WHERE (? IS NULL OR costs.incurred_on >= ?)"

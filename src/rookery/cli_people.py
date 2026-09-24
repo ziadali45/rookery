@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from datetime import date
 
-from rookery.cli_common import SubParsers, add_actor, add_command, add_group
+from rookery.cli_common import SubParsers, add_actor, add_command, add_group, add_status_filter
 from rookery.people import (
     PERSON_STATUSES,
     QUALIFICATION_KINDS,
@@ -33,7 +33,7 @@ def register(commands: SubParsers) -> None:
 
     listing = add_command(people_commands, "list", "list people")
     listing.add_argument("--role", choices=ROLES, default=None)
-    listing.add_argument("--status", choices=PERSON_STATUSES, default=None)
+    add_status_filter(listing, PERSON_STATUSES)
 
     show = add_command(people_commands, "show", "show one person")
     show.add_argument("slug")

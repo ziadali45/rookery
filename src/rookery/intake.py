@@ -13,10 +13,10 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
 
-from rookery.errors import ConflictError, NotFoundError, StateTransitionError
+from rookery.errors import NotFoundError, StateTransitionError
 from rookery.patients import AGE_CLASSES
 from rookery.records import DictRecord, row_record
-from rookery.store import Store, insert_row
+from rookery.store import Store, insert_row, require_key_free
 from rookery.validation import (
     current_moment,
     require_actor,
@@ -161,9 +161,7 @@ def create_intake_report(
             if row is None:
                 raise NotFoundError(f"no such species: {species_slug}")
             species_id = int(row["id"])
-        clash = conn.execute("SELECT id FROM intake_reports WHERE code = ?", (code,)).fetchone()
-        if clash is not None:
-            raise ConflictError(f"intake report already exists: {code}")
+        require_key_free(conn, "intake_reports", "code", code, label="intake report")
         insert_row(
             conn,
             "intake_reports",

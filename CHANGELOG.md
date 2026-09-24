@@ -5,6 +5,35 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-28
+
+### Added
+
+- Facility care: enclosure maintenance work orders with priority,
+  active assignee, due date, and one-time cost linking; an enclosure
+  cannot return to available with open critical work. Checklist
+  inspections with derived pass/fail, cleaning records with the
+  disinfectant and quarantine deep-clean rules, and overdue,
+  per-enclosure summary, and cleaning-due reports.
+- Training: courses with optional dated qualification grants,
+  sessions requiring a trainer qualified on the start date,
+  enrolments with waitlist promotion, completion granting only
+  explicitly present learners, and volunteer hours with recognition
+  thresholds.
+- Incidents: typed incident reports with person/patient/enclosure
+  links, follow-up actions with owner and due date, closure gated
+  on completed actions, and an incident-rate report.
+- Bandit security lint in CI; production asserts replaced with
+  explicit checks and allowlisted SQL suppressions justified inline.
+
+### Changed
+
+- Schema version 30 (work orders, inspections, cleaning, courses,
+  sessions, enrolments, attendance, volunteer hours, incidents, and
+  incident actions); export/import groups cover the new tables.
+- Shared record fetch/list helpers and an enrolments module split
+  out of training.
+
 ## [0.11.1] - 2026-12-28
 
 ### Added
