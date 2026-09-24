@@ -8,7 +8,13 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.donations import DONATION_METHODS, list_donations, record_donation
+from rookery.donations import (
+    DONATION_METHODS,
+    REVERSAL_KINDS,
+    list_donations,
+    record_donation,
+    reverse_donation,
+)
 from rookery.donors import create_donor, list_donors
 from rookery.money import format_cents, parse_cents
 from rookery.render import emit_record, emit_records
@@ -40,6 +46,13 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     donate_list = donate_commands.add_parser("list", help="list donations")
     donate_list.add_argument("--donor", default=None)
     donate_list.add_argument("--fund", default=None)
+    donate_void = donate_commands.add_parser("void", help="void or refund a donation")
+    donate_void.add_argument("receipt")
+    donate_void.add_argument("--actor", required=True)
+    donate_void.add_argument("--kind", required=True, choices=REVERSAL_KINDS)
+    donate_void.add_argument("--amount", required=True, help="decimal amount to reverse")
+    donate_void.add_argument("--reason", required=True)
+    donate_void.add_argument("--on", required=True, help="reversal date YYYY-MM-DD")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -59,6 +72,21 @@ def run(store: Store, args: argparse.Namespace) -> int:
             text = (
                 f"donation {donation.receipt_code}: {format_cents(donation.amount_cents)}"
                 f" from {donation.donor_slug or 'anonymous'}"
+            )
+            return emit_record(donation, as_json=args.json, text=text)
+        if args.donate_command == "void":
+            donation = reverse_donation(
+                store,
+                actor=args.actor,
+                receipt_code=args.receipt,
+                kind=args.kind,
+                amount_cents=parse_cents(args.amount),
+                reason=args.reason,
+                reversed_on=parse_date(args.on, field="on"),
+            )
+            text = (
+                f"donation {donation.receipt_code} {donation.status}:"
+                f" net {format_cents(donation.net_cents)}"
             )
             return emit_record(donation, as_json=args.json, text=text)
         return emit_records(
