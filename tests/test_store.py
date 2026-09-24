@@ -7,6 +7,7 @@ import pytest
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StorageError
 from rookery.migrations import MIGRATIONS as MIGRATION_TABLE
 from rookery.migrations_clinical import CLINICAL_MIGRATIONS
+from rookery.migrations_clinical_depth import CLINICAL_DEPTH_MIGRATIONS
 from rookery.migrations_facility import FACILITY_MIGRATIONS
 from rookery.migrations_foundation import FOUNDATION_MIGRATIONS
 from rookery.migrations_intake import INTAKE_MIGRATIONS
@@ -37,6 +38,7 @@ def test_migration_groups_partition_the_sequence() -> None:
         + RELEASE_FINANCE_MIGRATIONS
         + INTAKE_MIGRATIONS
         + FACILITY_MIGRATIONS
+        + CLINICAL_DEPTH_MIGRATIONS
     )
     assert groups == MIGRATIONS
     assert [version for version, _sql in FOUNDATION_MIGRATIONS] == list(range(1, 7))

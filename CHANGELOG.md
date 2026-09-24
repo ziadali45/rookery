@@ -5,6 +5,29 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-28
+
+### Added
+
+- Laboratory: test types in exact milli-units, optional per-species
+  reference ranges, append-only results with a derived
+  low/normal/high/unknown flag, an abnormal list, and one-time
+  veterinary review sign-off.
+- Prevention: vaccination and deworming schedule rules per species,
+  append-only administrations that may draw stock FEFO in the same
+  transaction, and a derived due/overdue list.
+- Behaviour: ethogram observations with welfare points and a
+  duration-weighted welfare summary.
+- Patient timeline unioning examinations, weights, care tasks, and
+  incidents with kind filter and pagination.
+
+### Changed
+
+- Schema version 33 (laboratory, prevention, and behaviour tables);
+  export/import groups cover the new tables.
+- Shared range validation, not-before-admission rule, and CLI list
+  rendering.
+
 ## [0.12.0] - 2026-12-28
 
 ### Added

@@ -15,6 +15,7 @@ from rookery.validation import (
     require_name,
     require_optional_choice,
     require_period,
+    require_range,
     slugify,
     stamp_now,
 )
@@ -24,6 +25,13 @@ def test_actor_must_be_named() -> None:
     assert require_actor("  ada  ") == "ada"
     with pytest.raises(InvalidInputError):
         require_actor("   ")
+
+
+def test_range_is_inclusive_and_refuses_outside() -> None:
+    assert require_range(1, field="score", low=1, high=9) == 1
+    assert require_range(9, field="score", low=1, high=9) == 9
+    with pytest.raises(InvalidInputError):
+        require_range(10, field="score", low=1, high=9)
 
 
 def test_name_must_not_be_blank() -> None:

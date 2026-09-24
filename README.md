@@ -98,6 +98,22 @@ ready — released back where they belong.
   follow-up actions with an active owner and due date, closure gated
   on every action being done, and an incident-rate report in exact
   basis points.
+- **Laboratory** — `lab type-add` / `lab type-list` define measurable
+  test types in exact milli-units; `lab range-set` / `lab range-list`
+  record optional per-species reference ranges; `lab record` /
+  `lab list` keep append-only results with a derived low/normal/high
+  flag (unknown where no range is recorded); `lab abnormal` lists
+  low/high results awaiting `lab review` vet sign-off.
+- **Prevention** — `prevention rule-add` / `prevention rule-list`
+  schedule vaccination and deworming intervals per species;
+  `prevention administer` records a dose (optionally drawing stock)
+  and `prevention list` shows a patient's dose history;
+  `prevention due` derives due and overdue doses from that history.
+- **Behaviour** — `behaviour record` / `behaviour list` log ethogram
+  observations with welfare points per code (`behaviour codes`);
+  `behaviour welfare` derives a duration-weighted welfare band.
+- **Timeline** — `timeline show` unions examinations, weights, care
+  tasks, and incidents chronologically, with kind filter and paging.
 - **Operations** — structured text/JSON logging on stderr, a `doctor`
   health check (integrity, foreign keys, permissions, schema,
   overdue tasks, expiring qualifications and stock), audit-trail
@@ -161,6 +177,29 @@ python -m rookery --db centre.db exam add --actor ada --patient kite-001 \
     --examiner vera-vet --examined-at 2026-12-21T11:00:00+00:00 \
     --findings "Wing droop, alert, eating" --prognosis fair \
     --body-condition 4 --temperature-milli-c 40500
+python -m rookery --db centre.db lab type-add --actor ada \
+    --name Glucose --unit mmol/L
+python -m rookery --db centre.db lab range-set --actor ada \
+    --test-type glucose --species red-kite \
+    --low-milli 8000 --high-milli 16000
+python -m rookery --db centre.db lab record --actor ada \
+    --patient kite-001 --test-type glucose --value-milli 20000 \
+    --sampled-at 2026-12-21T12:00:00+00:00 --recorded-by vera-vet
+python -m rookery --db centre.db lab abnormal
+python -m rookery --db centre.db lab review 1 --actor ada --reviewer vera-vet
+python -m rookery --db centre.db prevention rule-add --actor ada \
+    --species red-kite --kind deworming --product Fenbendazole \
+    --interval-days 90 --grace-days 7
+python -m rookery --db centre.db prevention administer --actor ada \
+    --patient kite-001 --kind deworming --product Fenbendazole \
+    --on 2026-12-21 --by vera-vet --rule-id 1
+python -m rookery --db centre.db prevention due --as-of 2027-04-01
+python -m rookery --db centre.db behaviour record --actor ada \
+    --patient kite-001 --observer vera-vet \
+    --observed-at 2026-12-21T13:00:00+00:00 \
+    --duration-minutes 30 --code feeding
+python -m rookery --db centre.db behaviour welfare kite-001
+python -m rookery --db centre.db timeline show kite-001
 python -m rookery --db centre.db care-plan create --actor ada \
     --patient kite-001 --created-by vera-vet \
     --starts-on 2026-12-21 --ends-on 2026-12-28 \
