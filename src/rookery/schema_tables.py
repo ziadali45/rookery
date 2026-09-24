@@ -107,4 +107,5 @@ TABLES = (
     "invasive_control",
     "camera_traps",
     "trap_captures",
+    "partner_orgs",
 )
