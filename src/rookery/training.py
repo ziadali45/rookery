@@ -265,6 +265,64 @@ def enrol(
     return get_enrolment(store, session_code, person_slug)
 
 
+def cancel_enrolment(
+    store: Store,
+    *,
+    actor: str,
+    session_code: str,
+    person_slug: str,
+    now: datetime | None = None,
+) -> Enrolment:
+    """Cancel an enrolment, promoting the longest-waiting learner."""
+    actor = require_actor(actor)
+    moment = stamp_now(now)
+    with store.transaction() as conn:
+        row = conn.execute(
+            "SELECT enrolments.id, enrolments.status, enrolments.session_id"
+            " FROM enrolments"
+            " JOIN course_sessions ON course_sessions.id = enrolments.session_id"
+            " JOIN people ON people.id = enrolments.person_id"
+            " WHERE course_sessions.code = ? AND people.slug = ?",
+            (session_code, person_slug),
+        ).fetchone()
+        if row is None:
+            raise NotFoundError(f"no enrolment for {person_slug} in {session_code}")
+        if str(row["status"]) == "cancelled":
+            raise ConflictError(f"{person_slug} already cancelled {session_code}")
+        was_enrolled = str(row["status"]) == "enrolled"
+        conn.execute(
+            "UPDATE enrolments SET status = 'cancelled', updated_at = ? WHERE id = ?",
+            (moment, int(row["id"])),
+        )
+        promoted: str | None = None
+        if was_enrolled:
+            waiting = conn.execute(
+                "SELECT enrolments.id, people.slug AS slug FROM enrolments"
+                " JOIN people ON people.id = enrolments.person_id"
+                " WHERE enrolments.session_id = ? AND enrolments.status = 'waitlisted'"
+                " ORDER BY enrolments.enrolled_at, enrolments.id LIMIT 1",
+                (int(row["session_id"]),),
+            ).fetchone()
+            if waiting is not None:
+                conn.execute(
+                    "UPDATE enrolments SET status = 'enrolled', updated_at = ? WHERE id = ?",
+                    (moment, int(waiting["id"])),
+                )
+                promoted = str(waiting["slug"])
+        detail = f"person={person_slug}"
+        if promoted is not None:
+            detail += f"; promoted={promoted}"
+        store.audit(
+            actor=actor,
+            action="enrol:cancelled",
+            entity="course-session",
+            entity_id=session_code,
+            detail=detail,
+            now=now,
+        )
+    return get_enrolment(store, session_code, person_slug)
+
+
 def get_enrolment(store: Store, session_code: str, person_slug: str) -> Enrolment:
     row = store.connection.execute(
         _ENROLMENT_SELECT + " WHERE course_sessions.code = ? AND people.slug = ?",
