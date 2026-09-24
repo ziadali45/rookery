@@ -10,7 +10,9 @@ from rookery.cli_common import (
     add_command,
     add_group,
     add_notes,
+    add_optional,
     add_required,
+    add_required_ints,
     add_slug_command,
     add_status_filter,
     add_to_status,
@@ -25,6 +27,7 @@ from rookery.report_packs import (
     get_pack,
     list_packs,
 )
+from rookery.report_sections import SECTION_STATUSES, add_section, advance_section, list_sections
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -41,6 +44,16 @@ def register(subparsers: SubParsers) -> None:
     add_slug_command(group, "pack-show", "show one reporting pack")
     status = add_slug_command(group, "pack-status", "move a pack along its flow", actor=True)
     add_to_status(status, PACK_STATUSES)
+    section = add_command(group, "section-add", "add a pack section", actor=True)
+    add_required(section, "--pack", "--title", "--owner")
+    add_required_ints(section, "--position")
+    add_notes(section)
+    sections = add_command(group, "section-list", "list pack sections")
+    add_optional(sections, "--pack")
+    advance = add_command(group, "section-advance", "advance a section", actor=True)
+    advance.add_argument("section_id", type=int)
+    add_to_status(advance, SECTION_STATUSES)
+    add_required_ints(advance, "--word-count")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -64,5 +77,29 @@ def run(store: Store, args: argparse.Namespace) -> int:
     if verb == "pack-show":
         pack = get_pack(store, args.slug)
         return emit_one(pack, args, f"{pack.slug} {pack.name} {pack.status}")
-    pack = change_pack_status(store, actor=args.actor, slug=args.slug, new_status=args.to)
-    return emit_one(pack, args, f"pack {pack.slug} {pack.status}")
+    if verb == "pack-status":
+        pack = change_pack_status(store, actor=args.actor, slug=args.slug, new_status=args.to)
+        return emit_one(pack, args, f"pack {pack.slug} {pack.status}")
+    if verb == "section-add":
+        section = add_section(
+            store,
+            actor=args.actor,
+            pack_slug=args.pack,
+            title=args.title,
+            owner=args.owner,
+            position=args.position,
+            notes=args.notes,
+        )
+        return emit_one(section, args, f"section {section.id} {section.title} pending")
+    if verb == "section-list":
+        sections = list_sections(store, pack_slug=args.pack)
+        columns = ["id", "pack_slug", "position", "title", "owner", "status", "word_count"]
+        return emit_list(sections, args, columns, "no report sections")
+    section = advance_section(
+        store,
+        actor=args.actor,
+        section_id=args.section_id,
+        new_status=args.to,
+        word_count=args.word_count,
+    )
+    return emit_one(section, args, f"section {section.id} {section.status}")

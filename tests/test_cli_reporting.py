@@ -45,3 +45,41 @@ def test_pack_cli_round_trip(db: str, capsys: object) -> None:
         )
         == 0
     )
+
+
+def test_section_cli(db: str) -> None:
+    _add_pack(db)
+    assert (
+        run_cli(
+            db,
+            "reporting",
+            "section-add",
+            "--actor",
+            "ada",
+            "--pack",
+            "annual-report-2026",
+            "--title",
+            "Outcomes",
+            "--owner",
+            "bea",
+            "--position",
+            "1",
+        )
+        == 0
+    )
+    assert run_cli(db, "reporting", "section-list", "--pack", "annual-report-2026") == 0
+    assert (
+        run_cli(
+            db,
+            "reporting",
+            "section-advance",
+            "1",
+            "--actor",
+            "bea",
+            "--to",
+            "drafted",
+            "--word-count",
+            "250",
+        )
+        == 0
+    )
