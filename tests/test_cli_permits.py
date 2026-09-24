@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from helpers import json_out, json_rows, run_cli, run_cli_json
+from helpers import add_species_cli, json_out, json_rows, run_cli, run_cli_json
 
 
 def _add(db: str) -> int:
@@ -62,3 +62,42 @@ def test_permit_status_command(db: str, capsys: pytest.CaptureFixture[str]) -> N
         run_cli(db, "permit", "status", "keeping-permit-2026", "--actor", "ada", "--to", "revoked")
         == 2
     )
+
+
+def test_permit_coverage_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert _add(db) == 0
+    assert add_species_cli(db) == 0
+    capsys.readouterr()
+    assert (
+        run_cli(
+            db,
+            "permit",
+            "cover",
+            "keeping-permit-2026",
+            "--actor",
+            "ada",
+            "--species",
+            "red-kite",
+            "--max-individuals",
+            "5",
+        )
+        == 0
+    )
+    assert "covers red-kite" in capsys.readouterr().out
+    assert run_cli_json(db, "permit", "coverage") == 0
+    assert json_rows(capsys)[0]["max_individuals"] == 5
+    assert (
+        run_cli(
+            db,
+            "permit",
+            "uncover",
+            "keeping-permit-2026",
+            "--actor",
+            "ada",
+            "--species",
+            "red-kite",
+        )
+        == 0
+    )
+    capsys.readouterr()
+    assert run_cli(db, "permit", "coverage") == 1
