@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import argparse
 
-from rookery.budget_reports import budget_forecast, budget_total, budget_variance
+from rookery.budget_reports import (
+    budget_forecast,
+    budget_total,
+    budget_variance,
+    monthly_actuals,
+)
 from rookery.budgets import list_budgets, monthly_phasing, set_budget
 from rookery.cli_common import SubParsers, add_command, add_group, add_required, emit_list
 from rookery.costs import COST_CATEGORIES
@@ -32,6 +37,9 @@ def register(commands: SubParsers) -> None:
     add_required(forecast, "--as-of")
     total = add_command(group, "total", "whole-year budget total")
     total.add_argument("--year", required=True, type=int)
+    monthly = add_command(group, "monthly", "phased plan against monthly actuals")
+    monthly.add_argument("--year", required=True, type=int)
+    monthly.add_argument("--category", required=True, choices=COST_CATEGORIES)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -45,6 +53,10 @@ def run(store: Store, args: argparse.Namespace) -> int:
         )
         text = f"budget {budget.year} {budget.category} {format_cents(budget.amount_cents)}"
         return emit_record(budget, as_json=args.json, text=text)
+    if args.budget_command == "monthly":
+        month_rows = monthly_actuals(store, year=args.year, category=args.category)
+        columns = ["month", "phased_cents", "actual_cents", "cumulative_actual_cents"]
+        return emit_list(month_rows, args, columns, "no budget months")
     if args.budget_command == "total":
         total_row = budget_total(store, year=args.year)
         text = (
