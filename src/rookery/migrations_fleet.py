@@ -245,4 +245,28 @@ FLEET_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON safety_drills (kind, held_on, id);
         """,
     ),
+    (
+        73,
+        """
+        CREATE TABLE vehicle_bookings (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            vehicle_id INTEGER NOT NULL REFERENCES vehicles (id),
+            person_id INTEGER NOT NULL REFERENCES people (id),
+            starts_at TEXT NOT NULL,
+            ends_at TEXT NOT NULL,
+            purpose TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'booked'
+                CHECK (status IN ('booked', 'completed', 'cancelled')),
+            cancel_reason TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            CHECK (ends_at > starts_at),
+            CHECK ((status = 'cancelled') = (cancel_reason != ''))
+        );
+        CREATE INDEX vehicle_bookings_vehicle_idx
+            ON vehicle_bookings (vehicle_id, status, starts_at);
+        CREATE INDEX vehicle_bookings_person_idx
+            ON vehicle_bookings (person_id, status, starts_at);
+        """,
+    ),
 )
