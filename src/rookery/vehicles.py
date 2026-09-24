@@ -16,12 +16,8 @@ from rookery.records import DictRecord
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store, require_key_free
 from rookery.transitions import transition_slug_status
-from rookery.validation import (
-    require_actor,
-    require_choice,
-    require_name,
-    require_non_negative_int,
-)
+from rookery.validation import due_state as derive_due_state
+from rookery.validation import require_actor, require_choice, require_name, require_non_negative_int
 
 VEHICLE_KINDS = ("van", "pickup", "car", "trailer", "boat")
 VEHICLE_STATUSES = ("active", "maintenance", "retired")
@@ -54,11 +50,7 @@ class Vehicle(DictRecord):
         return min(self.service_due_on, self.mot_due_on, self.insurance_due_on)
 
     def due_state(self, as_of: date) -> str:
-        """overdue / due-soon / clear, derived from the earliest due date."""
-        days = (date.fromisoformat(self.next_due_on()) - as_of).days
-        if days < 0:
-            return "overdue"
-        return "due-soon" if days <= DUE_SOON_DAYS else "clear"
+        return derive_due_state(self.next_due_on(), as_of, warn_days=DUE_SOON_DAYS)
 
     def overdue_items(self, as_of: date) -> list[str]:
         items = (

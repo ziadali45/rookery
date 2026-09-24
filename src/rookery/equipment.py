@@ -14,6 +14,7 @@ from rookery.records import DictRecord
 from rookery.slug_entities import SlugEntity
 from rookery.store import Store
 from rookery.transitions import transition_slug_status
+from rookery.validation import due_state as derive_due_state
 from rookery.validation import require_actor, require_choice, require_non_negative_int
 
 EQUIPMENT_CATEGORIES = ("medical", "capture", "housing", "kitchen", "office", "safety")
@@ -47,13 +48,7 @@ class Equipment(DictRecord):
         return min(dues) if dues else None
 
     def due_state(self, as_of: date) -> str:
-        due = self.next_due_on()
-        if due is None:
-            return "clear"
-        days = (date.fromisoformat(due) - as_of).days
-        if days < 0:
-            return "overdue"
-        return "due-soon" if days <= 30 else "clear"
+        return derive_due_state(self.next_due_on(), as_of)
 
 
 EQUIPMENT = SlugEntity("equipment", "equipment", "equipment", Equipment)
