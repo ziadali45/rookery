@@ -81,6 +81,18 @@ _SOURCES = (
     " FROM risk_assessments WHERE status != 'closed'",
     "SELECT 'coshh-review' AS kind, slug AS label, review_due_on AS due_on"
     " FROM coshh_substances WHERE status = 'in-use'",
+    "SELECT 'tree-survey-due' AS kind, grounds_zones.slug AS label,"
+    " tree_surveys.next_due_on AS due_on FROM tree_surveys"
+    " JOIN grounds_zones ON grounds_zones.id = tree_surveys.zone_id"
+    " WHERE grounds_zones.status != 'closed'"
+    " AND tree_surveys.id = (SELECT newest.id FROM tree_surveys newest"
+    "  WHERE newest.zone_id = tree_surveys.zone_id"
+    "  ORDER BY newest.surveyed_on DESC, newest.id DESC LIMIT 1)",
+    "SELECT 'invasive-follow-up' AS kind,"
+    " grounds_zones.slug || ':' || invasive_control.species_name AS label,"
+    " invasive_control.follow_up_due_on AS due_on FROM invasive_control"
+    " JOIN grounds_zones ON grounds_zones.id = invasive_control.zone_id"
+    " WHERE invasive_control.status != 'cleared'",
 )
 
 
