@@ -81,3 +81,69 @@ def test_mou_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
         )
         == 0
     )
+
+
+def test_referral_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    _add_partner(db)
+    assert (
+        run_cli(
+            db,
+            "species",
+            "add",
+            "--actor",
+            "ada",
+            "--name",
+            "Red kite",
+            "--diet-class",
+            "carnivore",
+            "--habitat",
+            "aviary",
+            "--size-class",
+            "large",
+        )
+        == 0
+    )
+    capsys.readouterr()
+    assert (
+        run_cli(
+            db,
+            "partners",
+            "referral-add",
+            "--actor",
+            "ada",
+            "--partner",
+            "riverside-rescue",
+            "--direction",
+            "out",
+            "--reason",
+            "Specialist flight assessment",
+            "--on",
+            "2026-06-01",
+            "--species",
+            "red-kite",
+        )
+        == 0
+    )
+    assert "pending" in capsys.readouterr().out
+    assert run_cli_json(db, "partners", "referral-list", "--direction", "out") == 0
+    assert json_rows(capsys)[0]["status"] == "pending"
+    assert run_cli(db, "partners", "referral-stale", "--as-of", "2026-06-20") == 1
+    capsys.readouterr()
+    assert (
+        run_cli(
+            db,
+            "partners",
+            "referral-status",
+            "1",
+            "--actor",
+            "ada",
+            "--to",
+            "accepted",
+            "--on",
+            "2026-06-21",
+        )
+        == 0
+    )
+    capsys.readouterr()
+    assert run_cli_json(db, "partners", "referral-flow") == 0
+    assert json_rows(capsys)[0]["referrals"] == 1

@@ -31,6 +31,14 @@ from rookery.partner_orgs import (
     get_partner,
     list_partners,
 )
+from rookery.partner_referrals import (
+    REFERRAL_DIRECTIONS,
+    REFERRAL_STATUSES,
+    change_referral_status,
+    create_referral,
+    list_referrals,
+)
+from rookery.referral_reports import referral_flow, stale_referrals
 from rookery.store import Store
 from rookery.validation import parse_date
 
@@ -62,6 +70,25 @@ def register(subparsers: SubParsers) -> None:
     expiring = add_command(group, "mou-expiring", "MOUs expired or expiring soon")
     add_as_of(expiring)
     add_within_days(expiring, 90)
+    referral = add_command(group, "referral-add", "refer in or out", actor=True)
+    add_required(referral, "--partner", "--reason", "--on")
+    referral.add_argument("--direction", required=True, choices=REFERRAL_DIRECTIONS)
+    add_optional(referral, "--patient", "--species")
+    add_notes(referral)
+    referral_list = add_command(group, "referral-list", "list referrals")
+    add_optional(referral_list, "--partner")
+    add_choice_filter(referral_list, "--direction", REFERRAL_DIRECTIONS)
+    add_status_filter(referral_list, REFERRAL_STATUSES)
+    referral_status = add_command(
+        group, "referral-status", "accept, decline, complete, cancel", actor=True
+    )
+    referral_status.add_argument("referral_id", type=int)
+    add_to_status(referral_status, REFERRAL_STATUSES)
+    add_required(referral_status, "--on")
+    add_command(group, "referral-flow", "referral flow by partner")
+    stale = add_command(group, "referral-stale", "pending referrals waiting too long")
+    add_as_of(stale)
+    stale.add_argument("--waiting-days", type=int, default=14)
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -119,7 +146,45 @@ def run(store: Store, args: argparse.Namespace) -> int:
             reason=args.reason,
         )
         return emit_one(mou, args, f"MOU {mou.id} terminated {mou.terminated_on}")
-    rows = mous_expiring(store, as_of=parse_as_of(args), within_days=args.within_days)
-    columns = ["id", "partner_slug", "title", "ends_on", "days_remaining", "state"]
-    emit_list(rows, args, columns, "no MOUs expiring")
-    return 1 if any(row.state == "expired" for row in rows) else 0
+    if verb == "mou-expiring":
+        rows = mous_expiring(store, as_of=parse_as_of(args), within_days=args.within_days)
+        columns = ["id", "partner_slug", "title", "ends_on", "days_remaining", "state"]
+        emit_list(rows, args, columns, "no MOUs expiring")
+        return 1 if any(row.state == "expired" for row in rows) else 0
+    if verb == "referral-add":
+        referral = create_referral(
+            store,
+            actor=args.actor,
+            partner_slug=args.partner,
+            direction=args.direction,
+            reason=args.reason,
+            referred_on=parse_date(args.on, field="on"),
+            patient_code=args.patient,
+            species_slug=args.species,
+            notes=args.notes,
+        )
+        text = f"referral {referral.id} {referral.direction} {referral.partner_slug}: pending"
+        return emit_one(referral, args, text)
+    if verb == "referral-list":
+        referrals = list_referrals(
+            store, partner_slug=args.partner, direction=args.direction, status=args.status
+        )
+        columns = ["id", "partner_slug", "direction", "species_slug", "status", "referred_on"]
+        return emit_list(referrals, args, columns, "no referrals")
+    if verb == "referral-status":
+        referral = change_referral_status(
+            store,
+            actor=args.actor,
+            referral_id=args.referral_id,
+            new_status=args.to,
+            on=parse_date(args.on, field="on"),
+        )
+        return emit_one(referral, args, f"referral {referral.id} {referral.status}")
+    if verb == "referral-flow":
+        flow = referral_flow(store)
+        columns = ["partner_slug", "direction", "referrals", "completed", "declined", "pending"]
+        return emit_list(flow, args, columns, "no referrals")
+    stale_rows = stale_referrals(store, as_of=parse_as_of(args), waiting_days=args.waiting_days)
+    columns = ["id", "partner_slug", "direction", "reason", "referred_on", "days_waiting"]
+    emit_list(stale_rows, args, columns, "no stale referrals")
+    return 1 if stale_rows else 0
