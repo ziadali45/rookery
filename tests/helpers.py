@@ -272,3 +272,22 @@ def qualify_person(
         issued_on=issued_on,
         expires_on=expires_on,
     )
+
+
+def add_shift_cli(db: str, *extra: str) -> int:
+    return run_cli(
+        db,
+        "shift",
+        "add",
+        "--actor",
+        "ada",
+        "--person",
+        "vera-vet",
+        "--role",
+        "vet",
+        "--starts-at",
+        "2026-12-22T08:00:00+00:00",
+        "--ends-at",
+        "2026-12-22T16:00:00+00:00",
+        *extra,
+    )
