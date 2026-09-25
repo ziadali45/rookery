@@ -216,6 +216,26 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX medication_items_plan_idx ON medication_items (care_plan_id, id);
         """,
     ),
+    (
+        10,
+        """
+        CREATE TABLE shifts (
+            id INTEGER PRIMARY KEY,
+            person_id INTEGER NOT NULL REFERENCES people (id),
+            role TEXT NOT NULL
+                CHECK (role IN ('keeper', 'vet', 'vet-nurse', 'volunteer', 'coordinator')),
+            starts_at TEXT NOT NULL,
+            ends_at TEXT NOT NULL CHECK (ends_at > starts_at),
+            status TEXT NOT NULL DEFAULT 'scheduled'
+                CHECK (status IN ('scheduled', 'cancelled')),
+            cancel_reason TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX shifts_person_idx ON shifts (person_id, status, starts_at, ends_at);
+        CREATE INDEX shifts_window_idx ON shifts (status, starts_at, ends_at);
+        """,
+    ),
 )
 
 _SORTABLE_COLUMNS = frozenset({"id", "created_at", "name", "slug"})
