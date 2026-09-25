@@ -74,3 +74,7 @@ def test_talk_cli(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert "talk 1" in capsys.readouterr().out
     assert run_cli_json(db, "education", "talks") == 0
     assert json_rows(capsys)[0]["topic"] == "species"
+    assert run_cli(db, "education", "income") == 0
+    assert "total_cents=0" in capsys.readouterr().out
+    assert run_cli(db, "education", "feedback-summary") == 0
+    assert "responses=0" in capsys.readouterr().out
