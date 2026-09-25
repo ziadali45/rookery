@@ -118,4 +118,5 @@ TABLES = (
     "report_distributions",
     "retention_policies",
     "retention_holds",
+    "archival_runs",
 )

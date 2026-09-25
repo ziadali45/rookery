@@ -9,3 +9,7 @@ def test_retention_policies_table_exists(store: Store) -> None:
 
 def test_retention_holds_table_exists(store: Store) -> None:
     assert BUILD_SCHEMA_VERSION >= 92 and "retention_holds" in TABLES
+
+
+def test_archival_runs_table_exists(store: Store) -> None:
+    assert BUILD_SCHEMA_VERSION >= 93 and "archival_runs" in TABLES
