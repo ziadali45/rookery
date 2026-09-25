@@ -8,6 +8,7 @@ from helpers import make_person
 from rookery.errors import NotFoundError
 from rookery.people import get_person
 from rookery.research_projects import ResearchProject, create_project
+from rookery.research_status import change_project_status
 from rookery.store import Store
 
 
@@ -34,4 +35,15 @@ def make_project(
         ethics_approved_on=ethics_approved_on,
         ethics_expires_on=ethics_expires_on,
         starts_on=starts_on,
+    )
+
+
+def make_active_project(store: Store, **kwargs: object) -> ResearchProject:
+    project = make_project(store, **kwargs)  # type: ignore[arg-type]
+    return change_project_status(
+        store,
+        actor="ada",
+        slug=project.slug,
+        new_status="active",
+        on=date.fromisoformat(project.starts_on),
     )
