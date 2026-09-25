@@ -48,6 +48,8 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "lab_test_types",
         "lab_reference_ranges",
         "lab_results",
+        "prevention_rules",
+        "prevention_administrations",
     ),
     "stock": ("stock_batches", "stock_movements"),
     "finance": ("donors", "donations", "donation_reversals", "costs"),
