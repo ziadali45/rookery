@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+from datetime import date
+
+from helpers_seed import make_person
 from rookery.grounds_zones import GroundsZone, create_zone
 from rookery.store import Store
+from rookery.water_tests import WaterTest, record_water_test
 
 
 def make_zone(store: Store, **overrides: object) -> GroundsZone:
@@ -15,3 +19,24 @@ def make_zone(store: Store, **overrides: object) -> GroundsZone:
     }
     values.update(overrides)
     return create_zone(store, **values)  # type: ignore[arg-type]
+
+
+def make_water_test(store: Store, **overrides: object) -> WaterTest:
+    if not store.connection.execute(
+        "SELECT 1 FROM grounds_zones WHERE slug = 'north-pond'"
+    ).fetchone():
+        make_zone(store)
+    if not store.connection.execute("SELECT 1 FROM people WHERE slug = 'vera-vet'").fetchone():
+        make_person(store)
+    values: dict[str, object] = {
+        "actor": "ada",
+        "zone_slug": "north-pond",
+        "tested_on": date(2026, 6, 1),
+        "ph_milli": 7200,
+        "dissolved_oxygen_milli": 8200,
+        "ammonia_milli": 120,
+        "temperature_milli_c": 17400,
+        "tested_by_slug": "vera-vet",
+    }
+    values.update(overrides)
+    return record_water_test(store, **values)  # type: ignore[arg-type]
