@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 
-from helpers import make_person
+from helpers import make_driver
 from rookery.analytics_transports import transport_summary
 from rookery.store import Store
 from rookery.transports import assign_transport, transition_transport
@@ -8,7 +8,7 @@ from test_intake import FOUND, NOW, make_report
 
 
 def test_transport_summary(store: Store) -> None:
-    make_person(store, name="Kim Keeper", email="kim@example.org", role="keeper")
+    make_driver(store)
     make_report(store)
     assign_transport(
         store,
