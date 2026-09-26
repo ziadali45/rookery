@@ -15,6 +15,7 @@ from rookery.cli_common import (
     add_within_days,
     emit_list,
     parse_as_of,
+    parse_optional_date,
 )
 from rookery.education_feedback import list_feedback, record_feedback
 from rookery.education_reports import (
@@ -104,7 +105,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             visit_id=args.visit_id,
             new_status=args.to,
             reason=args.reason,
-            on=parse_date(args.on, field="on") if args.on else None,
+            on=parse_optional_date(args.on, field="on"),
         )
         return emit_record(visit, as_json=args.json, text=f"visit {visit.id} {visit.status}")
     if args.education_command == "visit-fee":
@@ -138,7 +139,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             talk_id=args.talk_id,
             new_status=args.to,
             reason=args.reason,
-            on=parse_date(args.on, field="on") if args.on else None,
+            on=parse_optional_date(args.on, field="on"),
         )
         return emit_record(talk, as_json=args.json, text=f"talk {talk.id} {talk.status}")
     verb = args.education_command

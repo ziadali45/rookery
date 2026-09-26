@@ -15,6 +15,7 @@ from rookery.cli_common import (
     add_to_status,
     emit_list,
     parse_as_of,
+    parse_optional_date,
 )
 from rookery.cli_permit_reports import REPORT_VERBS, register_reports, run_report
 from rookery.permit_conditions import (
@@ -145,9 +146,7 @@ def run(store: Store, args: argparse.Namespace) -> int:
             inspector=args.inspector,
             outcome=args.outcome,
             findings=args.findings,
-            next_due_on=(
-                parse_date(args.next_due_on, field="next-due-on") if args.next_due_on else None
-            ),
+            next_due_on=parse_optional_date(args.next_due_on, field="next-due-on"),
         )
         return emit_record(
             inspection,
