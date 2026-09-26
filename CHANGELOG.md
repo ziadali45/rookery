@@ -5,6 +5,29 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-28
+
+### Added
+
+- Permits: types, issuing authority, derived validity, species
+  coverage with caps, renewal history and reminders, authority
+  inspections, condition checks, expiry/coverage-gap/portfolio
+  reports, and a protected-species release gate.
+- Research: ethics-gated projects and renewal, samples under live
+  approval with append-only chain of custody, milestones,
+  publications log, inventory/ageing/holder/workload reports, and
+  an anonymised aggregate export.
+- Compliance calendar unifying permit, ethics, qualification,
+  grant, home-check, work-order, inspection, milestone, and
+  obligation deadlines, plus obligations register, summary counts,
+  doctor warnings, and exchange groups.
+
+### Changed
+
+- Shared CLI flag builders (as-of, status target, within-days,
+  optional on-date), table-driven doctor checks and research
+  report verbs, and shared permit select fragments.
+
 ## [0.17.0] - 2026-12-28
 
 ### Added
