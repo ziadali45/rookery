@@ -121,3 +121,4 @@ def test_error_cli(db: str) -> None:
     assert run_cli(db, "drops", "health") == 0
     assert run_cli(db, "drops", "summary") == 0
     assert run_cli(db, "drops", "by-kind") == 0
+    assert run_cli(db, "drops", "files") == 0

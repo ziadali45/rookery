@@ -28,7 +28,7 @@ from rookery.drop_channels import (
     get_channel,
     list_channels,
 )
-from rookery.drop_counts import channels_by_kind
+from rookery.drop_counts import channels_by_kind, files_by_status
 from rookery.drop_errors import list_errors, record_error, resolve_error
 from rookery.drop_files import FILE_STATUSES, change_file_status, list_files, receive_file
 from rookery.drop_health import channel_health
@@ -73,6 +73,7 @@ def register(subparsers: SubParsers) -> None:
     add_command(group, "health", "acceptance and errors per channel")
     add_command(group, "summary", "file-drop headline counts")
     add_command(group, "by-kind", "channels by kind")
+    add_command(group, "files", "files by status")
 
 
 def run(store: Store, args: argparse.Namespace) -> int:
@@ -157,6 +158,10 @@ def run(store: Store, args: argparse.Namespace) -> int:
     if verb == "by-kind":
         return emit_list(
             channels_by_kind(store), args, ["kind", "channels", "active"], "no drop channels"
+        )
+    if verb == "files":
+        return emit_list(
+            files_by_status(store), args, ["status", "files", "bytes_total"], "no drop files"
         )
     summary = drop_summary(store)
     text = (
