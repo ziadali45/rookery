@@ -40,3 +40,20 @@ def files_by_status(store: Store) -> list[FileStatusCount]:
         " COALESCE(SUM(byte_size), 0) AS bytes_total"
         " FROM drop_files GROUP BY status ORDER BY status",
     )
+
+
+@dataclass(frozen=True)
+class ErrorCodeCount(DictRecord):
+    code: str
+    errors: int
+    unresolved: int
+
+
+def errors_by_code(store: Store) -> list[ErrorCodeCount]:
+    return list_records(
+        store.connection,
+        ErrorCodeCount,
+        "SELECT code, COUNT(*) AS errors,"
+        " COALESCE(SUM(resolved = 0), 0) AS unresolved"
+        " FROM drop_file_errors GROUP BY code ORDER BY code",
+    )
