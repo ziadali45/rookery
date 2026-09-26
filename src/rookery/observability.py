@@ -74,14 +74,19 @@ class CommandMetrics:
     def __init__(self) -> None:
         self._counts: dict[tuple[str, int], int] = {}
 
-    def record(self, *, command: str, exit_status: int) -> int:
+    def record(self, *, command: str, exit_status: int, duration_ms: int = 0) -> int:
         key = (command, exit_status)
         self._counts[key] = self._counts.get(key, 0) + 1
         logging.getLogger("rookery.metrics").info(
-            "command %s exited %d",
+            "command %s exited %d in %d ms",
             command,
             exit_status,
-            extra={"command": command, "error_code": str(exit_status)},
+            duration_ms,
+            extra={
+                "command": command,
+                "error_code": str(exit_status),
+                "duration_ms": duration_ms,
+            },
         )
         return self._counts[key]
 
