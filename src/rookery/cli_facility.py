@@ -16,6 +16,7 @@ from rookery.cli_common import (
     add_required,
     add_required_ints,
     add_status_filter,
+    add_to_status,
     emit_list,
     parse_optional_date,
 )
@@ -61,7 +62,7 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     show.add_argument("code")
     move = add_command(maintenance, "move", "move a work order", actor=True)
     move.add_argument("code")
-    move.add_argument("--to", required=True, choices=WORK_ORDER_STATUSES)
+    add_to_status(move, WORK_ORDER_STATUSES)
     move.add_argument("--reason", default="")
     assign = add_command(maintenance, "assign", "assign a work order", actor=True)
     assign.add_argument("code")
