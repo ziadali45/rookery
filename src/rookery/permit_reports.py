@@ -3,32 +3,30 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 
 from rookery.permits import PERMIT_SELECT, Permit, permit_select_params
 from rookery.records import DictRecord, list_records
 from rookery.store import Store
-from rookery.validation import require_non_negative_int
+from rookery.validation import expiry_window
 
 
 def expiring_permits(store: Store, *, as_of: date, within_days: int = 90) -> list[Permit]:
     """Active permits expiring inside the renewal window, soonest first."""
-    require_non_negative_int(within_days, field="within_days")
-    horizon = as_of + timedelta(days=within_days)
+    start, horizon = expiry_window(as_of, within_days)
     return list_records(
         store.connection,
         Permit,
         f"{PERMIT_SELECT} WHERE permits.status = 'active'"
         " AND permits.expires_on BETWEEN ? AND ?"
         " ORDER BY permits.expires_on, permits.slug",
-        (*permit_select_params(as_of), as_of.isoformat(), horizon.isoformat()),
+        (*permit_select_params(as_of), start, horizon),
     )
 
 
 def renewal_reminders(store: Store, *, as_of: date, within_days: int = 90) -> list[Permit]:
     """Expiring permits with no renewal recorded in the last year."""
-    require_non_negative_int(within_days, field="within_days")
-    horizon = as_of + timedelta(days=within_days)
+    start, horizon = expiry_window(as_of, within_days)
     return list_records(
         store.connection,
         Permit,
@@ -39,12 +37,7 @@ def renewal_reminders(store: Store, *, as_of: date, within_days: int = 90) -> li
         "  WHERE permit_renewals.permit_id = permits.id"
         "  AND permit_renewals.renewed_on > date(?, '-365 days'))"
         " ORDER BY permits.expires_on, permits.slug",
-        (
-            *permit_select_params(as_of),
-            as_of.isoformat(),
-            horizon.isoformat(),
-            as_of.isoformat(),
-        ),
+        (*permit_select_params(as_of), start, horizon, start),
     )
 
 
