@@ -8,12 +8,12 @@ first-class case, represented by no donor at all rather than a fake
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 
 from rookery.errors import ConflictError, NotFoundError
 from rookery.records import DictRecord, row_record
 from rookery.store import Store
-from rookery.validation import format_timestamp, require_actor, require_email, require_name, slugify
+from rookery.validation import require_actor, require_email, require_name, slugify, stamp_now
 
 
 @dataclass(frozen=True)
@@ -40,7 +40,7 @@ def create_donor(
     name = require_name(name)
     email = require_email(email) if email.strip() else ""
     slug = slugify(name)
-    stamp = format_timestamp(now if now is not None else datetime.now(timezone.utc))
+    stamp = stamp_now(now)
     with store.transaction() as conn:
         existing = conn.execute("SELECT id FROM donors WHERE slug = ?", (slug,)).fetchone()
         if existing is not None:

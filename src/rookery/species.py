@@ -9,18 +9,18 @@ Patients point at a species; housing and release rules read from here.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 
 from rookery.errors import ConflictError, NotFoundError
 from rookery.records import DictRecord, row_record
 from rookery.store import Store
 from rookery.validation import (
-    format_timestamp,
     require_actor,
     require_choice,
     require_name,
     require_positive_int,
     slugify,
+    stamp_now,
 )
 
 DIET_CLASSES = ("carnivore", "herbivore", "omnivore", "insectivore", "piscivore")
@@ -77,7 +77,7 @@ def create_species(
     if release_min_weight_g is not None:
         require_positive_int(release_min_weight_g, field="release_min_weight_g")
     slug = slugify(name)
-    moment = format_timestamp(now if now is not None else datetime.now(timezone.utc))
+    moment = stamp_now(now)
     with store.transaction() as conn:
         existing = conn.execute("SELECT id FROM species WHERE slug = ?", (slug,)).fetchone()
         if existing is not None:
@@ -127,7 +127,7 @@ def list_species(
 
 def archive_species(store: Store, *, actor: str, slug: str, now: datetime | None = None) -> Species:
     actor = require_actor(actor)
-    moment = format_timestamp(now if now is not None else datetime.now(timezone.utc))
+    moment = stamp_now(now)
     with store.transaction() as conn:
         row = conn.execute("SELECT archived_at FROM species WHERE slug = ?", (slug,)).fetchone()
         if row is None:

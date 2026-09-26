@@ -9,19 +9,13 @@ sightings keep pointing at the place they named.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 
 from rookery.errors import ConflictError, InvalidInputError, NotFoundError, StateTransitionError
 from rookery.records import DictRecord, row_record
 from rookery.species import HABITATS
 from rookery.store import Store
-from rookery.validation import (
-    format_timestamp,
-    require_actor,
-    require_choice,
-    require_name,
-    slugify,
-)
+from rookery.validation import require_actor, require_choice, require_name, slugify, stamp_now
 
 SITE_STATUSES = ("active", "retired")
 MAX_LATITUDE_MICRODEG = 90_000_000
@@ -67,7 +61,7 @@ def create_release_site(
     require_choice(habitat, HABITATS, field="habitat")
     _require_coordinates(latitude_microdeg, longitude_microdeg)
     slug = slugify(name)
-    stamp = format_timestamp(now if now is not None else datetime.now(timezone.utc))
+    stamp = stamp_now(now)
     with store.transaction() as conn:
         existing = conn.execute("SELECT id FROM release_sites WHERE slug = ?", (slug,)).fetchone()
         if existing is not None:
@@ -119,7 +113,7 @@ def retire_release_site(
     store: Store, *, actor: str, slug: str, now: datetime | None = None
 ) -> ReleaseSite:
     actor = require_actor(actor)
-    stamp = format_timestamp(now if now is not None else datetime.now(timezone.utc))
+    stamp = stamp_now(now)
     with store.transaction() as conn:
         row = conn.execute("SELECT status FROM release_sites WHERE slug = ?", (slug,)).fetchone()
         if row is None:
