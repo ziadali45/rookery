@@ -10,12 +10,12 @@ weighing it was based on.
 
 from __future__ import annotations
 
-import sqlite3
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 
 from rookery.errors import InvalidInputError, NotFoundError
 from rookery.patients import require_open_patient, require_patient_id
+from rookery.records import row_record
 from rookery.store import Store
 from rookery.validation import (
     format_timestamp,
@@ -57,18 +57,6 @@ class WeightSummary:
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
-
-
-def _from_row(row: sqlite3.Row) -> WeightRecord:
-    return WeightRecord(
-        id=int(row["id"]),
-        patient_code=str(row["patient_code"]),
-        weight_g=int(row["weight_g"]),
-        recorded_at=str(row["recorded_at"]),
-        actor=str(row["actor"]),
-        note=str(row["note"]),
-        created_at=str(row["created_at"]),
-    )
 
 
 def _basis_points(change_g: int, base_g: int) -> int:
@@ -129,7 +117,7 @@ def record_weight(
         " WHERE weight_records.id = ?",
         (record_id,),
     ).fetchone()
-    return _from_row(row)
+    return row_record(WeightRecord, row)
 
 
 def list_weights(store: Store, patient_code: str) -> list[WeightRecord]:
@@ -141,7 +129,7 @@ def list_weights(store: Store, patient_code: str) -> list[WeightRecord]:
         " ORDER BY weight_records.recorded_at, weight_records.id",
         (patient_code,),
     ).fetchall()
-    return [_from_row(row) for row in rows]
+    return [row_record(WeightRecord, row) for row in rows]
 
 
 def weight_summary(store: Store, patient_code: str) -> WeightSummary:
