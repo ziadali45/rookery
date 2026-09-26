@@ -16,7 +16,7 @@ from datetime import datetime
 
 from rookery.errors import ConflictError
 from rookery.maintenance import open_critical_work
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.species import HABITATS, SIZE_CLASS_UNITS, Species
 from rookery.store import Store, create_slug_row, fetch_by_slug
 from rookery.transitions import transition_slug_status
@@ -111,14 +111,13 @@ def list_enclosures(
 ) -> list[Enclosure]:
     require_optional_choice(habitat, HABITATS, field="habitat")
     require_optional_choice(status, ENCLOSURE_STATUSES, field="status")
-    rows = store.connection.execute(
-        "SELECT * FROM enclosures"
-        " WHERE (? IS NULL OR habitat = ?)"
-        " AND (? IS NULL OR status = ?)"
-        " ORDER BY name, id",
+    return list_records(
+        store.connection,
+        Enclosure,
+        "SELECT * FROM enclosures WHERE (? IS NULL OR habitat = ?)"
+        " AND (? IS NULL OR status = ?) ORDER BY name, id",
         (habitat, habitat, status, status),
-    ).fetchall()
-    return [row_record(Enclosure, row) for row in rows]
+    )
 
 
 def change_enclosure_status(

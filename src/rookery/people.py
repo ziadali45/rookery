@@ -20,7 +20,7 @@ from rookery.errors import (
     NotFoundError,
     PermissionRuleError,
 )
-from rookery.records import DictRecord, row_record
+from rookery.records import DictRecord, list_records, row_record
 from rookery.store import Store
 from rookery.transitions import transition_slug_status
 from rookery.validation import (
@@ -124,14 +124,13 @@ def list_people(
 ) -> list[Person]:
     require_optional_choice(role, ROLES, field="role")
     require_optional_choice(status, PERSON_STATUSES, field="status")
-    rows = store.connection.execute(
-        "SELECT * FROM people"
-        " WHERE (? IS NULL OR role = ?)"
-        " AND (? IS NULL OR status = ?)"
-        " ORDER BY name, id",
+    return list_records(
+        store.connection,
+        Person,
+        "SELECT * FROM people WHERE (? IS NULL OR role = ?)"
+        " AND (? IS NULL OR status = ?) ORDER BY name, id",
         (role, role, status, status),
-    ).fetchall()
-    return [row_record(Person, row) for row in rows]
+    )
 
 
 def change_person_status(
@@ -206,13 +205,14 @@ def grant_qualification(
 
 def list_qualifications(store: Store, person_slug: str) -> list[Qualification]:
     get_person(store, person_slug)
-    rows = store.connection.execute(
+    return list_records(
+        store.connection,
+        Qualification,
         "SELECT qualifications.*, people.slug AS person_slug FROM qualifications"
         " JOIN people ON people.id = qualifications.person_id"
         " WHERE people.slug = ? ORDER BY qualifications.kind, qualifications.issued_on",
         (person_slug,),
-    ).fetchall()
-    return [row_record(Qualification, row) for row in rows]
+    )
 
 
 def is_qualified_on(store: Store, person_slug: str, kind: str, day: date) -> bool:
