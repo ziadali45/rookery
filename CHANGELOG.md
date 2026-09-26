@@ -5,6 +5,12 @@ Keep a Changelog, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-12-28
+
+### Fixed
+
+- Grant status transitions read back derived spend totals.
+
 ## [0.20.0] - 2026-12-28
 
 ### Added
