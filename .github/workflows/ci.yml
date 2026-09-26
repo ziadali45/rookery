@@ -33,3 +33,6 @@ jobs:
       - name: Dependency audit
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
         run: pip-audit
+      - name: Security lint
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
+        run: bandit -r src

@@ -131,7 +131,8 @@ def insert_row(conn: sqlite3.Connection, table: str, values: Mapping[str, object
         raise InvalidInputError("cannot insert a row with no columns")
     placeholders = ", ".join("?" for _ in columns)
     cursor = conn.execute(
-        f"INSERT INTO {_table(table)} ({', '.join(columns)}) VALUES ({placeholders})",
+        # Allowlisted table, identifier-checked columns, bound values.
+        f"INSERT INTO {_table(table)} ({', '.join(columns)}) VALUES ({placeholders})",  # nosec B608
         tuple(values[column] for column in columns),
     )
     return int(cursor.lastrowid or 0)
@@ -146,7 +147,8 @@ def require_key_free(
     """Refuse a unique key already taken (checked inside the lock)."""
     if column not in _KEY_COLUMNS:
         raise InvalidInputError(f"cannot key-check by {column!r}")
-    row = conn.execute(f"SELECT id FROM {_table(table)} WHERE {column} = ?", (value,)).fetchone()
+    # Allowlisted table and key column; the value stays bound.
+    row = conn.execute(f"SELECT id FROM {_table(table)} WHERE {column} = ?", (value,)).fetchone()  # nosec B608
     if row is not None:
         raise ConflictError(f"{label} already exists: {value}")
 
@@ -158,7 +160,9 @@ def require_slug_free(conn: sqlite3.Connection, table: str, slug: str, *, label:
 def fetch_by_slug(conn: sqlite3.Connection, table: str, slug: str, *, label: str) -> sqlite3.Row:
     """Fetch one row by slug or raise the shared not-found error."""
     row: sqlite3.Row | None = conn.execute(
-        f"SELECT * FROM {_table(table)} WHERE slug = ?", (slug,)
+        # Allowlisted table; the slug stays bound.
+        f"SELECT * FROM {_table(table)} WHERE slug = ?",
+        (slug,),  # nosec B608
     ).fetchone()
     if row is None:
         raise NotFoundError(f"no such {label}: {slug}")
@@ -215,9 +219,9 @@ class Store:
             # version is an int from the migration table above, never
             # caller input.
             if current == 0 and version == MIGRATIONS[0][0]:
-                record = f"INSERT INTO schema_version (version) VALUES ({int(version)});"
+                record = f"INSERT INTO schema_version (version) VALUES ({int(version)});"  # nosec B608
             else:
-                record = f"UPDATE schema_version SET version = {int(version)};"
+                record = f"UPDATE schema_version SET version = {int(version)};"  # nosec B608
             script = f"BEGIN IMMEDIATE;\n{sql}\n{record}\nCOMMIT;"
             try:
                 self.connection.executescript(script)
