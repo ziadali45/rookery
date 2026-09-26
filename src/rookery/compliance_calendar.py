@@ -66,6 +66,21 @@ _SOURCES = (
     " AND research_projects.status IN ('draft', 'active')",
     "SELECT 'obligation' AS kind, slug AS label, due_on"
     " FROM compliance_obligations WHERE status = 'open'",
+    "SELECT 'vehicle-service' AS kind, slug AS label, service_due_on AS due_on"
+    " FROM vehicles WHERE status != 'retired'",
+    "SELECT 'vehicle-mot' AS kind, slug AS label, mot_due_on AS due_on"
+    " FROM vehicles WHERE status != 'retired'",
+    "SELECT 'vehicle-insurance' AS kind, slug AS label, insurance_due_on AS due_on"
+    " FROM vehicles WHERE status != 'retired'",
+    "SELECT 'equipment-calibration' AS kind, slug AS label,"
+    " calibration_due_on AS due_on FROM equipment"
+    " WHERE status != 'retired' AND calibration_due_on IS NOT NULL",
+    "SELECT 'equipment-test' AS kind, slug AS label, test_due_on AS due_on"
+    " FROM equipment WHERE status != 'retired' AND test_due_on IS NOT NULL",
+    "SELECT 'risk-review' AS kind, slug AS label, review_due_on AS due_on"
+    " FROM risk_assessments WHERE status != 'closed'",
+    "SELECT 'coshh-review' AS kind, slug AS label, review_due_on AS due_on"
+    " FROM coshh_substances WHERE status = 'in-use'",
 )
 
 
