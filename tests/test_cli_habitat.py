@@ -217,3 +217,61 @@ def test_invasive_commands(db: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert run_cli_json(db, "habitat", "zone-load") == 0
     assert json_rows(capsys)[0]["zone_slug"] == "north-pond"
     assert run_cli(db, "habitat", "tree-conditions") == 1
+
+
+def test_tree_conditions_with_data(db: str, capsys: pytest.CaptureFixture[str]) -> None:
+    commands = [
+        (
+            "habitat",
+            "zone-add",
+            "--actor",
+            "ada",
+            "--name",
+            "West Wood",
+            "--kind",
+            "woodland",
+            "--area-sqm",
+            "18000",
+        ),
+        (
+            "people",
+            "add",
+            "--actor",
+            "ada",
+            "--name",
+            "Vera Vet",
+            "--email",
+            "vera@example.org",
+            "--role",
+            "vet",
+            "--joined-on",
+            "2026-01-05",
+        ),
+        (
+            "habitat",
+            "tree-record",
+            "--actor",
+            "ada",
+            "--zone",
+            "west-wood",
+            "--by",
+            "vera-vet",
+            "--on",
+            "2026-03-01",
+            "--next-due-on",
+            "2027-03-01",
+            "--tree-count",
+            "420",
+            "--dead-count",
+            "6",
+            "--condition",
+            "healthy",
+        ),
+    ]
+    for command in commands:
+        assert run_cli(db, *command) == 0
+    capsys.readouterr()
+    assert run_cli_json(db, "habitat", "tree-conditions") == 0
+    row = json_rows(capsys)[0]
+    assert row["condition"] == "healthy"
+    assert row["trees"] == 420 and row["dead_trees"] == 6
