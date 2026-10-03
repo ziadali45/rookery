@@ -98,7 +98,7 @@ def admit_patient_cli(
     species: str = "red-kite",
     name: str = "Kite patient",
     actor: str = "ada",
-    extra: tuple[str, ...] = (),
+    extra: tuple[str, ...] = ("--admitted-at", "2026-12-01T09:00:00+00:00"),
 ) -> int:
     return _call(
         db,

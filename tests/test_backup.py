@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import stat
+import sys
 from pathlib import Path
 
 import pytest
@@ -24,7 +25,8 @@ def test_create_backup(tmp_path: Path) -> None:
     assert result.size_bytes == backup.stat().st_size > 0
     assert result.sha256 == file_sha256(backup)
     assert checksum_path(backup).read_text().startswith(result.sha256)
-    assert stat.S_IMODE(os.stat(backup).st_mode) == 0o600
+    if sys.platform != "win32":
+        assert stat.S_IMODE(os.stat(backup).st_mode) == 0o600
     reopened = Store(backup)
     try:
         row = reopened.connection.execute("SELECT slug FROM species").fetchone()
@@ -47,7 +49,8 @@ def test_restore_round_trip_and_refusals(tmp_path: Path) -> None:
     restored = tmp_path / "restored.db"
     result = restore_backup(backup, restored)
     assert result.schema_version > 0
-    assert stat.S_IMODE(os.stat(restored).st_mode) == 0o600
+    if sys.platform != "win32":
+        assert stat.S_IMODE(os.stat(restored).st_mode) == 0o600
     with pytest.raises(ConflictError):
         restore_backup(backup, restored)
     restore_backup(backup, restored, force=True)

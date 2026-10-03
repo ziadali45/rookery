@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -45,6 +46,7 @@ def test_missing_database_is_unusable(tmp_path: Path) -> None:
     assert not (tmp_path / "nope.db").exists()
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows lacks POSIX perms")
 def test_loose_permissions_and_newer_schema(tmp_path: Path) -> None:
     path = tmp_path / "centre.db"
     Store(path).close()

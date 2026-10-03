@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 from rookery.enclosures import Enclosure, create_enclosure
 from rookery.patients import Patient, admit_patient
@@ -61,7 +61,7 @@ def make_patient(
     enclosure_slug: str | None = None,
     quarantined: bool = False,
     weight_g: int | None = None,
-    admitted_at: datetime | None = None,
+    admitted_at: datetime | None = datetime(2026, 12, 1, 9, 0, tzinfo=timezone.utc),
     admission_cause: str = "unknown",
 ) -> Patient:
     return admit_patient(
