@@ -10,10 +10,10 @@ naive timestamps are refused rather than guessed at.
 python -m rookery --db centre.db init
 ```
 
-The database file is created with `0600` permissions. There is no
-configuration file and no environment variable to set: the `--db` path
-is the whole configuration, which is why this project ships no
-`.env.example`.
+The database file is created with `0600` permissions. The `--db` path
+is the only required configuration. Optional environment variables
+(`ROOKERY_DB`, `ROOKERY_LOG_LEVEL`, `ROOKERY_LOG_FORMAT`) are
+documented in `.env.example` and in the README.
 
 ## 2. Register the species and an enclosure
 

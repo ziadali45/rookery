@@ -35,7 +35,6 @@ operator names explicitly.
 
 ## Input handling
 
-- SQL values are always bound parameters; `LIKE` patterns escape
-  wildcards.
+- SQL values are always bound parameters; no `LIKE` queries are used.
 - Money is parsed exactly; fractional cents are refused.
 - Unknown fields in import files are refused, not ignored.
