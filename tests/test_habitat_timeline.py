@@ -1,4 +1,6 @@
-from datetime import UTC, datetime
+from datetime import datetime, timezone
+
+UTC = timezone.utc
 
 from helpers_habitat import make_invasive_case, make_trap, make_water_test
 from rookery.habitat_timeline import zone_timeline

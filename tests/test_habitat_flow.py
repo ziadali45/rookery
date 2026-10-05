@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import date, datetime, timezone
+
+UTC = timezone.utc
 
 from helpers_habitat import make_invasive_case, make_trap, make_tree_survey, make_water_test
 from rookery.camera_traps import change_trap_status, record_battery
