@@ -1,12 +1,11 @@
 from datetime import datetime, timezone
 
-UTC = timezone.utc
-
 from helpers_habitat import make_invasive_case, make_trap, make_water_test
 from rookery.habitat_timeline import zone_timeline
 from rookery.store import Store
 from rookery.trap_captures import record_capture
 
+UTC = timezone.utc
 
 def test_zone_timeline_unions_sources(store: Store) -> None:
     make_water_test(store)

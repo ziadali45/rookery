@@ -1,7 +1,5 @@
 from datetime import datetime, timezone
 
-UTC = timezone.utc
-
 import pytest
 
 from helpers_habitat import make_trap
@@ -10,6 +8,8 @@ from rookery.camera_traps import change_trap_status
 from rookery.errors import InvalidInputError, StateTransitionError
 from rookery.store import Store
 from rookery.trap_captures import list_captures, record_capture
+
+UTC = timezone.utc
 
 NOW = datetime(2026, 7, 1, 12, 0, tzinfo=UTC)
 

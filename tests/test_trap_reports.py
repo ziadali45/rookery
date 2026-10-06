@@ -1,7 +1,5 @@
 from datetime import datetime, timezone
 
-UTC = timezone.utc
-
 from helpers_habitat import make_trap
 from helpers_seed import make_species
 from rookery.camera_traps import record_battery
@@ -14,6 +12,8 @@ from rookery.trap_reports import (
     low_battery_traps,
     traps_by_status,
 )
+
+UTC = timezone.utc
 
 NOW = datetime(2026, 7, 1, 12, 0, tzinfo=UTC)
 

@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-
-UTC = timezone.utc
 from pathlib import Path
 
 from helpers_partnerships import make_mou, make_protocol, make_referral
 from rookery.doctor import inspect_database
 from rookery.store import Store
 
+UTC = timezone.utc
 
 def test_partnership_findings(tmp_path: Path) -> None:
     path = tmp_path / "centre.db"

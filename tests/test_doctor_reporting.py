@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-
-UTC = timezone.utc
 from pathlib import Path
 
 from helpers_reporting import make_pack
@@ -12,6 +10,7 @@ from rookery.doctor import inspect_database
 from rookery.report_figures import record_figure
 from rookery.store import Store
 
+UTC = timezone.utc
 
 def test_reporting_findings(tmp_path: Path) -> None:
     path = tmp_path / "centre.db"

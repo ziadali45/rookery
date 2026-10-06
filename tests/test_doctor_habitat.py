@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-
-UTC = timezone.utc
 from pathlib import Path
 
 from helpers_habitat import make_invasive_case, make_trap, make_zone
@@ -12,6 +10,7 @@ from rookery.camera_traps import record_battery
 from rookery.doctor import inspect_database
 from rookery.store import Store
 
+UTC = timezone.utc
 
 def test_habitat_findings(tmp_path: Path) -> None:
     path = tmp_path / "centre.db"

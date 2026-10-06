@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-
-UTC = timezone.utc
 from pathlib import Path
 
 from helpers_habitat import make_water_test
@@ -12,6 +10,7 @@ from helpers_partnerships import make_mou, make_protocol
 from rookery.doctor import inspect_database
 from rookery.store import Store
 
+UTC = timezone.utc
 
 def test_clean_queues_report_ok(tmp_path: Path) -> None:
     path = tmp_path / "centre.db"

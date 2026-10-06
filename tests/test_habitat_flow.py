@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from datetime import date, datetime, timezone
 
-UTC = timezone.utc
-
 from helpers_habitat import make_invasive_case, make_trap, make_tree_survey, make_water_test
 from rookery.camera_traps import change_trap_status, record_battery
 from rookery.compliance_calendar import compliance_calendar
@@ -17,6 +15,7 @@ from rookery.trap_captures import record_capture
 from rookery.trap_reports import capture_summary, low_battery_traps
 from rookery.water_reports import water_alerts
 
+UTC = timezone.utc
 
 def test_habitat_flow(store: Store) -> None:
     make_water_test(store, ammonia_milli=900)

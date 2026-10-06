@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
-
-UTC = timezone.utc
 from pathlib import Path
 
 from helpers_drops import make_channel
@@ -13,6 +11,7 @@ from rookery.drop_errors import record_error
 from rookery.drop_files import receive_file
 from rookery.store import Store
 
+UTC = timezone.utc
 
 def test_drop_findings(tmp_path: Path) -> None:
     path = tmp_path / "centre.db"

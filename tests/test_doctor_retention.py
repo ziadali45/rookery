@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
-
-UTC = timezone.utc
 from pathlib import Path
 
 from helpers_retention import make_policy
@@ -13,6 +11,7 @@ from rookery.doctor import inspect_database
 from rookery.retention_holds import place_hold
 from rookery.store import Store
 
+UTC = timezone.utc
 
 def test_retention_findings(tmp_path: Path) -> None:
     path = tmp_path / "centre.db"

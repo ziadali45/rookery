@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-
-UTC = timezone.utc
 from pathlib import Path
 
 from helpers_habitat import make_invasive_case, make_trap, make_water_test
@@ -17,6 +15,7 @@ from rookery.partner_timeline import partner_timeline
 from rookery.store import Store
 from rookery.trap_captures import record_capture
 
+UTC = timezone.utc
 
 def test_backup_restore_preserves_habitat_and_partners(tmp_path: Path) -> None:
     database = tmp_path / "centre.db"

@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
-
-UTC = timezone.utc
 from pathlib import Path
 
 from helpers_access import make_profile
@@ -12,6 +10,7 @@ from rookery.access_requests import request_document
 from rookery.doctor import inspect_database
 from rookery.store import Store
 
+UTC = timezone.utc
 
 def test_access_finding(tmp_path: Path) -> None:
     path = tmp_path / "centre.db"
