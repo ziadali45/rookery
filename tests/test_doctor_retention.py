@@ -13,6 +13,7 @@ from rookery.store import Store
 
 UTC = timezone.utc
 
+
 def test_retention_findings(tmp_path: Path) -> None:
     path = tmp_path / "centre.db"
     store = Store(path)

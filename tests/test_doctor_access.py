@@ -12,6 +12,7 @@ from rookery.store import Store
 
 UTC = timezone.utc
 
+
 def test_access_finding(tmp_path: Path) -> None:
     path = tmp_path / "centre.db"
     store = Store(path)

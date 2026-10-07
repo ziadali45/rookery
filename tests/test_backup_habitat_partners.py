@@ -17,6 +17,7 @@ from rookery.trap_captures import record_capture
 
 UTC = timezone.utc
 
+
 def test_backup_restore_preserves_habitat_and_partners(tmp_path: Path) -> None:
     database = tmp_path / "centre.db"
     store = Store(database)

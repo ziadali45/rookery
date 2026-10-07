@@ -17,6 +17,7 @@ from rookery.water_reports import water_alerts
 
 UTC = timezone.utc
 
+
 def test_habitat_flow(store: Store) -> None:
     make_water_test(store, ammonia_milli=900)
     assert water_alerts(store, as_of=date(2026, 6, 15))[0].alert == "failing"
