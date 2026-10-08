@@ -123,7 +123,7 @@ def list_water_tests(
         store.connection,
         WaterTest,
         # _SELECT is a module constant; filter values stay bound.
-        f"SELECT * FROM ({_SELECT})"  # noqa: S608
+        f"SELECT * FROM ({_SELECT})"  # noqa: S608  # nosec B608
         " WHERE (? IS NULL OR zone_slug = ?) AND (? IS NULL OR verdict = ?)"
         " ORDER BY tested_on DESC, id DESC",
         (zone_slug, zone_slug, verdict, verdict),

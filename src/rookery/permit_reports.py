@@ -31,7 +31,7 @@ def renewal_reminders(store: Store, *, as_of: date, within_days: int = 90) -> li
         store.connection,
         Permit,
         # PERMIT_SELECT is a module constant; values stay bound.
-        f"{PERMIT_SELECT} WHERE permits.status = 'active'"  # noqa: S608
+        f"{PERMIT_SELECT} WHERE permits.status = 'active'"  # noqa: S608  # nosec B608
         " AND permits.expires_on BETWEEN ? AND ?"
         " AND NOT EXISTS (SELECT 1 FROM permit_renewals"
         "  WHERE permit_renewals.permit_id = permits.id"

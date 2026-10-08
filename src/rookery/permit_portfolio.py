@@ -34,7 +34,7 @@ def permit_portfolio(store: Store, *, as_of: date) -> list[PermitPortfolioRow]:
         store.connection,
         PermitPortfolioRow,
         # _VALID_EXPIRED is a module constant; values stay bound.
-        "SELECT permit_type, COUNT(*) AS total," + _VALID_EXPIRED + ","  # noqa: S608
+        "SELECT permit_type, COUNT(*) AS total," + _VALID_EXPIRED + ","  # noqa: S608  # nosec B608
         " SUM(status = 'suspended') AS suspended,"
         " SUM(status = 'revoked') AS revoked"
         " FROM permits GROUP BY permit_type ORDER BY permit_type",
@@ -56,7 +56,7 @@ def permits_by_authority(store: Store, *, as_of: date) -> list[AuthorityRow]:
         store.connection,
         AuthorityRow,
         # _VALID_EXPIRED is a module constant; values stay bound.
-        f"SELECT authority, COUNT(*) AS permits,{_VALID_EXPIRED}"  # noqa: S608
+        f"SELECT authority, COUNT(*) AS permits,{_VALID_EXPIRED}"  # noqa: S608  # nosec B608
         " FROM permits GROUP BY authority ORDER BY authority",
         (day, day, day),
     )
@@ -68,7 +68,7 @@ def overdue_inspections(store: Store, *, as_of: date) -> list[PermitInspection]:
         store.connection,
         PermitInspection,
         # INSPECTION_SELECT is a module constant; values stay bound.
-        f"{INSPECTION_SELECT} WHERE permit_inspections.next_due_on IS NOT NULL"  # noqa: S608
+        f"{INSPECTION_SELECT} WHERE permit_inspections.next_due_on IS NOT NULL"  # noqa: S608  # nosec B608
         " AND permit_inspections.next_due_on < ?"
         " AND permit_inspections.id = (SELECT MAX(latest.id) FROM permit_inspections latest"
         "  WHERE latest.permit_id = permit_inspections.permit_id)"

@@ -81,7 +81,7 @@ def unmet_conditions(store: Store) -> list[ConditionCheck]:
         store.connection,
         ConditionCheck,
         # CONDITION_SELECT is a module constant; no caller text reaches SQL.
-        f"{CONDITION_SELECT} WHERE permit_condition_checks.result = 'not-met'"  # noqa: S608
+        f"{CONDITION_SELECT} WHERE permit_condition_checks.result = 'not-met'"  # noqa: S608  # nosec B608
         " AND permit_condition_checks.id = (SELECT MAX(latest.id)"
         "  FROM permit_condition_checks latest"
         "  WHERE latest.permit_id = permit_condition_checks.permit_id"

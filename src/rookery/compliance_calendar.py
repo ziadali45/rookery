@@ -116,7 +116,7 @@ def compliance_calendar(store: Store, *, as_of: date, within_days: int = 90) -> 
         store.connection,
         Deadline,
         # Sources are module constants; every value stays a bound parameter.
-        "SELECT kind, label, due_on,"  # noqa: S608
+        "SELECT kind, label, due_on,"  # noqa: S608  # nosec B608
         " CAST(julianday(due_on) - julianday(?) AS INTEGER) AS days_remaining,"
         " due_on < ? AS overdue FROM (" + union + ")"
         " WHERE due_on <= date(?, '+' || ? || ' days')"

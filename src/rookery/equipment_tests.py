@@ -71,7 +71,7 @@ def record_test(
         if result == "pass":
             # Column name from the closed mapping above; values bound.
             conn.execute(
-                f"UPDATE equipment SET {_DUE_COLUMNS[kind]} = ?, updated_at = ?"  # noqa: S608
+                f"UPDATE equipment SET {_DUE_COLUMNS[kind]} = ?, updated_at = ?"  # noqa: S608  # nosec B608
                 " WHERE id = ?",
                 (next_due_on.isoformat() if next_due_on else None, stamp_now(now), int(row["id"])),
             )

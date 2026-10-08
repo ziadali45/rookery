@@ -80,7 +80,7 @@ def record_service(
         params.append(int(row["id"]))
         # Column names come from the closed mapping above; values bound.
         conn.execute(
-            f"UPDATE vehicles SET {', '.join(updates)} WHERE id = ?",  # noqa: S608
+            f"UPDATE vehicles SET {', '.join(updates)} WHERE id = ?",  # noqa: S608  # nosec B608
             params,
         )
         return {"vehicle_id": int(row["id"])}
